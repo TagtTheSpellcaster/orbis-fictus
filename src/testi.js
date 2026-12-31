@@ -88,6 +88,30 @@ export const T = {
     return fine ? `… – ${T.data(fine, era)}` : '';
   },
 
+  controlli: {
+    titolo: 'Controlli sulle date',
+    link: n => n ? `Controlli (${n.toLocaleString('it')})` : 'Controlli',
+    spiegazione: 'Sono solo segnalazioni: nessuna impedisce di salvare. Le voci e le relazioni false non vengono controllate.',
+    nessuna: 'Nessuna segnalazione.',
+    certa: 'Incoerente',
+    dubbia: 'Da verificare',
+    riepilogo: (certe, dubbie) => `${plurale(certe, 'incoerenza', 'incoerenze')}, ${dubbie.toLocaleString('it')} da verificare`,
+    // n: nome della voce, x e y: date già scritte
+    codici: {
+      fineInizio: (n, x, y) => `la fine (${x}) precede l’inizio (${y})`,
+      relazionePrima: (n, x, y) => `la relazione (${x}) precede l’inizio di ${n} (${y})`,
+      relazioneDopo: (n, x, y) => `la relazione (${x}) va oltre la fine di ${n} (${y})`,
+      genitoreNato: (n, x, y) => `${n} nasce (${x}) dopo il figlio o la figlia (${y})`,
+      genitoreMorto: (n, x, y) => `${n} muore (${x}) più di un anno prima della nascita del figlio o della figlia (${y})`,
+      eventoPrima: (n, x, y) => `l’evento finisce (${x}) prima dell’inizio di ${n} (${y})`,
+      eventoDopo: (n, x, y) => `l’evento comincia (${x}) dopo la fine di ${n} (${y})`,
+      partePrima: (n, x, y) => `l’evento contenuto (${x}) precede l’inizio di ${n} (${y})`,
+      parteDopo: (n, x, y) => `l’evento contenuto (${x}) va oltre la fine di ${n} (${y})`,
+      causaDopo: (n, x, y) => `la causa, ${n}, comincia (${x}) dopo l’effetto (${y})`,
+      origineDopo: (n, x, y) => `l’origine, ${n}, comincia (${x}) dopo ciò che ne deriva (${y})`,
+    },
+  },
+
   relazioni: 'Relazioni',
   nessunaRelazione: 'Nessuna relazione.',
   aggiungiRelazione: 'Aggiungi relazione',

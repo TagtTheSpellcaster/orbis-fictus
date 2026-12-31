@@ -9,7 +9,7 @@ from pathlib import Path
 RADICE = Path(__file__).resolve().parent
 SRC, DOCS = RADICE / 'src', RADICE / 'docs'
 # ogni modulo usa solo quelli che lo precedono
-MODULI = ['testi', 'relazioni', 'dati', 'operazioni', 'ricerca', 'markdown', 'archivio', 'interfaccia']
+MODULI = ['testi', 'relazioni', 'controlli', 'dati', 'operazioni', 'ricerca', 'markdown', 'archivio', 'interfaccia']
 LIMITE = 250 * 1024
 
 

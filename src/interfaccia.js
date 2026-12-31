@@ -1,6 +1,7 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
+import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, annullaEliminazione} from './operazioni.js';
 import {Indice, piega} from './ricerca.js';
@@ -76,6 +77,7 @@ const annuncia = testo => { annunci.textContent = ''; setTimeout(() => { annunci
 const sceltaMondo = h('select', {onchange: () => vaiAlMondo(sceltaMondo.value)});
 const etichettaMondo = h('label', {}, T.mondo, sceltaMondo);
 const linkDati = h('a', {class: 'bottone', href: '#mondo'}, T.datiMondo);
+const linkControlli = h('a', {class: 'bottone', href: '#controlli'});
 const bottoneSalva = bottone(T.salvaFile, scarica);
 const bottoneAnnulla = bottone('', annullaUltima, {hidden: true});
 const bottoneFile = bottone('', azioneFile, {hidden: true});
@@ -96,7 +98,7 @@ const principale = h('main', {}, elenco, scheda);
 function componiPagina() {
   document.body.append(
     h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
-    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati,
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati, linkControlli,
       bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
     principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
 }
@@ -133,6 +135,8 @@ function cambiato() {
   mostraStato();
   clearTimeout(timerSalva);
   timerSalva = setTimeout(salvaOra, 400);
+  clearTimeout(timerControlli);
+  timerControlli = setTimeout(contaControlli, 300);
 }
 
 // Accoda il salvataggio del mondo aperto. → true se la versione nel browser è aggiornata.
@@ -218,10 +222,10 @@ function mostraMondo(m, r = 0) {
     preferenza.scrivi('ultimo', m.id);
   }
   sceltaMondo.value = m?.id ?? '';
-  linkDati.hidden = bottoneSalva.hidden = !m;
+  linkDati.hidden = linkControlli.hidden = bottoneSalva.hidden = !m;
   principale.className = m ? '' : 'solo';
   elenco.hidden = !m;
-  mostraPila(); mostraStato(); mostraElenco(); mostraScheda();
+  mostraPila(); mostraStato(); contaControlli(); mostraElenco(); mostraScheda();
   if (m) aggiornaFile();
 }
 
@@ -379,7 +383,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo, #controlli; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -401,8 +405,9 @@ function mostraScheda(fuoco = false) {
   if (!mondo) contenuto = schedaBenvenuto();
   else if (vista === 'nuova') contenuto = schedaModifica(bozza ??= nuovaVoce(filtro.value ? {tipo: filtro.value} : {}));
   else if ((vista === 'v' || vista === 'm') && indice.voci.has(id)) contenuto = (vista === 'v' ? schedaLettura : schedaModifica)(indice.voci.get(id));
+  else if (vista === 'controlli') contenuto = schedaControlli();
   else contenuto = schedaMondo();
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo'].includes(vista) ? 'scheda' : 'elenco';
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
   titoloPagina();
   segnaAperta();
@@ -463,6 +468,33 @@ function riquadroFile() {
       stato !== 'nessuno' && bottone(T.file.scollega, scollegaFile))];
 }
 
+/* ---------- controlli sulle date ---------- */
+
+let timerControlli = 0;
+function contaControlli() {
+  linkControlli.textContent = T.controlli.link(mondo ? controlla(mondo, indice.voci).length : 0);
+}
+
+const testoControllo = s => T.controlli.codici[s.codice](s.voce && nomeId(s.voce), T.data(s.x, mondo.era), T.data(s.y, mondo.era));
+const etichettaControllo = s => h('strong', {}, `${s.certa ? T.controlli.certa : T.controlli.dubbia}: `);
+const avvisiControllo = segnalazioni => segnalazioni.map(s => h('p', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)));
+const controlliRelazione = r => avvisiControllo(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)));
+
+function schedaControlli() {
+  const tutte = controlla(mondo, indice.voci).sort((x, y) => y.certa - x.certa);
+  const relazioni = new Map(mondo.relazioni.map(r => [r.id, r]));
+  const certe = tutte.filter(s => s.certa).length;
+  const soggetto = s => {
+    const r = relazioni.get(s.relazione);
+    return r ? [collegamento(r.a), ` ${r.rel} `, collegamento(r.b)] : collegamento(s.voce);
+  };
+  return h('div', {class: 'card'},
+    h('div', {class: 'row testata'}, indietro(), h('h2', {tabindex: '-1'}, T.controlli.titolo)),
+    h('p', {class: 'mut'}, T.controlli.spiegazione),
+    h('p', {}, tutte.length ? T.controlli.riepilogo(certe, tutte.length - certe) : T.controlli.nessuna),
+    h('ul', {class: 'rel controlli'}, tutte.map(s => h('li', {}, h('div', {}, soggetto(s), h('div', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)))))));
+}
+
 /* ---------- lettura ---------- */
 
 function inNodi(parti) {
@@ -494,6 +526,7 @@ function schedaLettura(v) {
       h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
         h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
       h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
+      avvisiControllo(controllaVoce(v)),
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
       v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione))),
@@ -595,6 +628,10 @@ function schedaModifica(v) {
     }
     modificaVoce(mondo, v, campi);
     indice.aggiorna(v);
+    if ('inizio' in campi || 'fine' in campi || 'verita' in campi) {
+      controlli.replaceChildren(...avvisiControllo(controllaVoce(v)));
+      relazioni.firstElementChild?.aggiorna();
+    }
     cambiato(); elencoTraPoco();
   };
   const testo = (k, attr = {}) => h(attr.righe ? 'textarea' : 'input', {class: attr.righe > 1 && 'lungo', value: v[k], oninput: e => {
@@ -606,7 +643,7 @@ function schedaModifica(v) {
   const fatto = h('a', {class: 'bottone pri', href: `#v/${v.id}`}, T.fatto);
   const finale = h('div', {class: 'row', hidden: nuova}, fatto, bottone(T.elimina, () => togliVoce(v)));
   const relazioni = h('div', {}, !nuova && riquadroRelazioni(v));
-  const date = h('div', {class: 'g2'});
+  const date = h('div', {class: 'g2'}), controlli = h('div', {role: 'status'}, avvisiControllo(controllaVoce(v)));
   const mostraDate = () => date.replaceChildren(
     campoData(T.inizio(v.tipo), v.inizio, d => cambia({inizio: d})), campoData(T.fine(v.tipo), v.fine, d => cambia({fine: d})));
   mostraDate();
@@ -624,7 +661,7 @@ function schedaModifica(v) {
       h('details', {open: !!compilati}, h('summary', {}, T.altriCampi),
         campo(T.sottotipo, testo('sottotipo'), T.sottotipoAiuto),
         campo(T.descrizione, testo('descrizione', {righe: 2}), T.descrizioneAiuto),
-        date,
+        date, controlli,
         h('div', {class: 'g2'}, campo(T.altriNomi, righe('altriNomi'), T.unoPerRiga), campo(T.etichette, righe('etichette'), T.unoPerRiga)),
         campoVerita(v, cambia),
         campoSecondo(v.secondo, v.id, secondo => cambia({secondo})),
@@ -644,7 +681,8 @@ function rigaRelazione(v, r, modifica) {
     h('div', {}, l.frase ? [collegamento(l.altra), ` ${testo} ${nomeDi(v)}`] : [`${testo} `, collegamento(l.altra)], ' ', segno(r),
       dettagli && h('div', {class: 'mut'}, dettagli),
       r.secondo.length > 0 && h('div', {class: 'mut'}, `${T.secondo}: `, elencoNomi(r.secondo)),
-      a && b && !compatibile(r, a.tipo, b.tipo) && h('div', {class: 'avviso'}, T.nonCompatibile)),
+      a && b && !compatibile(r, a.tipo, b.tipo) && h('div', {class: 'avviso'}, T.nonCompatibile),
+      controlliRelazione(r)),
     h('div', {class: 'row'},
       bottone(T.modifica, () => modifica(r), {'aria-label': T.azioneRelazione(T.modifica, perEsteso)}),
       bottone(T.elimina, () => togliRelazione(r), {'aria-label': T.azioneRelazione(T.elimina, perEsteso)})));
@@ -671,7 +709,9 @@ function riquadroRelazioni(v) {
     m.querySelector(r ? 'select' : 'input').focus();
   };
   mostra();
-  return h('section', {class: 'card', 'aria-label': T.relazioni}, h('h3', {}, T.relazioni), righe, posto, nuova);
+  const riquadro = h('section', {class: 'card', 'aria-label': T.relazioni}, h('h3', {}, T.relazioni), righe, posto, nuova);
+  riquadro.aggiorna = mostra; // le date della voce cambiano gli avvisi sulle sue relazioni
+  return riquadro;
 }
 
 function moduloRelazione(v, r, fine) {
