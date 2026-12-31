@@ -165,7 +165,8 @@ test('conversione impossibile: nessun risultato, nessun errore', () => {
 test('calendari aggiuntivi: lettura del file', () => {
   const uno = {id: 'i', nome: 'I', era: '', mesi: [], origine: null};
   for (const x of [{}, {calendari: null}]) assert.equal('calendari' in normalizza(mondo(x)).mondo, false);
-  assert.deepEqual(normalizza(mondo({calendari: [{id: 'i', nome: 'I'}]})), {...normalizza(mondo({calendari: [uno]}))});
+  const ora = '2026-01-01T00:00:00.000Z'; // fissa, altrimenti le due letture possono cadere in millisecondi diversi
+  assert.deepEqual(normalizza(mondo({calendari: [{id: 'i', nome: 'I'}]}), ora), normalizza(mondo({calendari: [uno]}), ora));
   const {mondo: m, problemi} = normalizza(mondo({calendari: [uno, 'x', {...uno, nome: 'J'}, {id: 'no no', mesi: ['z'], origine: {anno: 'q'}}]},
     [{id: 'no no', tipo: 'luogo', nome: 'V'}], [{id: 'r', a: 'no no', rel: 'x', b: 'no no', libera: true}]));
   assert.deepEqual(m.calendari.map(c => c.nome), ['I', 'J', '']);
