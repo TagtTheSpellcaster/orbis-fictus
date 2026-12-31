@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x/zu9rTtxP5nNoiMTj665jTPo/8K2kn0GJyncAh6lqY='; style-src 'sha256-TxrvPMZuitK9VX0bwUx6Lt7/8NrUoDC6JseNMiZtd9Q='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HhPWDlLCoU3q+HRqq8Y1H117j4pQlQNhf0YZxqqtjbU='; style-src 'sha256-guJgYwrNNQpgypgIJ5Q5c64kt2Kj93yuBvryGBT4jQE='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -114,6 +114,9 @@ dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(-
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin-bottom:10px}
 dialog ul{max-height:30vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere}
+dialog .importa{list-style:none;padding:2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.importa label.spunta{padding:4px 0;font-size:15px;color:var(--ink);align-items:baseline}
+.importa .segno{margin-left:6px}
 .nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
 .indietro{display:none}
@@ -369,6 +372,38 @@ const T = {
     copia: 'Apri come copia',
     titoloCopia: t => `${t} (copia)`,
     aperto: t => `Aperto: ${t}.`,
+  },
+  importa: {
+    titolo: 'Importa da altre app',
+    spiegazione: 'Aggiunge schede a questo mondo da un file di Officina dei Nomi o da un progetto di Arcana Narrativa. Le voci già presenti non cambiano.',
+    scegli: 'Importa',
+    nonRiuscita: n => `${n} non si può importare`,
+    errori: {
+      nonRiconosciuto: 'Non è un file che l’app sa importare.',
+      mondoOrbis: 'È un mondo di Orbis Fictus: aprilo con «Apri file».',
+      schemaFuturo: 'Il file ha un formato più recente di quello conosciuto.',
+    },
+    anteprima: n => `Importa da ${n}`,
+    origini: {
+      officina: 'Si leggono soltanto personaggi e luoghi.',
+    },
+    storia: n => `${plurale(n, 'personaggio ha', 'personaggi hanno')} dati sulla storia (ruolo, desiderio, arco, voce, archetipi…): non vengono importati.`,
+    relazioniInNota: t => `Relazioni: ${t}`,
+    stati: {omonima: 'nome già presente', presente: 'già importata'},
+    scelte: (n, tot) => `${n.toLocaleString('it')} di ${plurale(tot, 'scheda', 'schede')} da importare`,
+    tutte: 'Seleziona tutte',
+    nessuna: 'Deseleziona tutte',
+    conferma: 'Importa',
+    mondoCambiato: 'Nel frattempo il mondo aperto è cambiato: ripeti l’importazione.',
+    cosa: n => plurale(n, 'voce', 'voci'),
+    fatta: (v, r) => `Importazione riuscita: ${T.conteggio(v, r)}`,
+    omesse: n => `${plurale(n, 'relazione omessa', 'relazioni omesse')}: l’altra scheda non è nel mondo`,
+    annulla: cosa => `Annulla: importa ${cosa}`,
+    confermaAnnulla: cosa => `Togliere le voci importate (${cosa})?`,
+    confermaAnnullaTesto: 'Dopo l’importazione sono state modificate o collegate ad altre voci. Quelle modifiche andrebbero perse e non si potrebbero ripristinare.',
+    togli: 'Togli',
+    conserva: 'Conserva',
+    annullata: cosa => `Importazione annullata: ${cosa}.`,
   },
   problemi: {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
@@ -851,6 +886,29 @@ function annullaEliminazione(mondo, tolta) {
   tocca(mondo);
 }
 
+// Aggiunge in blocco voci e relazioni nuove. Il risultato serve ad annullare, e ricorda com'erano appena importate.
+function importa(mondo, voci, relazioni) {
+  mondo.voci.push(...voci);
+  mondo.relazioni.push(...relazioni);
+  tocca(mondo);
+  const copia = elenco => new Map(elenco.map(x => [x.id, JSON.stringify(x)]));
+  return {genere: 'importazione', mondo: mondo.id, voci: copia(voci), relazioni: copia(relazioni)};
+}
+
+// Vero se annullando si perderebbe lavoro fatto dopo l'importazione.
+function importazioneModificata(mondo, x) {
+  return mondo.voci.some(v => x.voci.has(v.id) ? x.voci.get(v.id) !== JSON.stringify(v) : v.secondo.some(id => x.voci.has(id)))
+    || mondo.relazioni.some(r => x.relazioni.has(r.id) ? x.relazioni.get(r.id) !== JSON.stringify(r)
+      : [r.a, r.b, ...r.secondo].some(id => x.voci.has(id)));
+}
+
+function annullaImportazione(mondo, x) {
+  mondo.voci = mondo.voci.filter(v => !x.voci.has(v.id));
+  mondo.relazioni = mondo.relazioni.filter(r => !x.relazioni.has(r.id) && !x.voci.has(r.a) && !x.voci.has(r.b));
+  for (const o of [...mondo.voci, ...mondo.relazioni]) if (o.secondo.some(id => x.voci.has(id))) o.secondo = o.secondo.filter(id => !x.voci.has(id));
+  tocca(mondo);
+}
+
 // Ricerca senza accenti e maiuscole. Nessun accesso al browser.
 
 const LETTERE = {ø: 'o', đ: 'd', ð: 'd', ł: 'l', æ: 'ae', œ: 'oe', ß: 'ss', þ: 'th', ı: 'i', '’': "'"};
@@ -893,6 +951,111 @@ class Indice {
     }
     return gruppi.flat();
   }
+}
+
+// Importazione da altre app nel mondo aperto. Le voci esistenti non cambiano mai. Nessun accesso al browser.
+
+// Campi di un personaggio che riguardano la storia: restano fuori.
+const DI_STORIA = ['ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'sfere', 'archetipi'];
+
+// Testo del file → {origine, schede, legami, problemi, conStoria}. Lancia ErroreFile se il file non è riconosciuto.
+// schede: campi di voce, con id; legami: {a, rel, b}, dove `b` manca se il file cita una scheda che non contiene.
+function leggiImportazione(testo) {
+  let d;
+  try { d = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
+  if (oggetto(d) && d.formato === 'orbis-fictus') throw new ErroreFile('mondoOrbis');
+  return daOfficina(d);
+}
+
+// Officina dei Nomi: progetto (lo stesso formato di Arcana Narrativa), scheda singola o elenco di schede.
+function daOfficina(d) {
+  const personaggi = [], luoghi = [], problemi = [];
+  if (oggetto(d) && (Array.isArray(d.personaggi) || Array.isArray(d.luoghi))) {
+    if (d.schemaDati > 1) throw new ErroreFile('schemaFuturo');
+    for (const [k, dove] of [['personaggi', personaggi], ['luoghi', luoghi]]) {
+      if (Array.isArray(d[k])) dove.push(...d[k]);
+      else if (d[k] !== undefined && d[k] !== null) problemi.push({codice: 'valore', dove: '', campo: k, valore: d[k]});
+    }
+  } else {
+    for (const x of Array.isArray(d) ? d : [d]) {
+      if (!oggetto(x)) continue;
+      if ('tipo' in x || 'dentro' in x) luoghi.push(x);
+      else if (DI_STORIA.some(k => k in x)) personaggi.push(x);
+    }
+    if (!personaggi.length && !luoghi.length) throw new ErroreFile('nonRiconosciuto');
+  }
+
+  const usati = new Set(), schede = [], legami = [], idLuoghi = new Map(), dentro = [];
+  let conStoria = 0;
+  const comune = (x, tipo, posto) => {
+    if (!oggetto(x)) { problemi.push({codice: 'elementoScartato', dove: posto, campo: '', valore: x}); return null; }
+    const dove = typeof x.nome === 'string' && x.nome.trim() || posto;
+    const leggi = k => {
+      const v = x[k];
+      if (typeof v === 'string') return v;
+      if (v !== undefined && v !== null) problemi.push({codice: 'valore', dove, campo: k, valore: v});
+      return '';
+    };
+    const id = idValido(x.id) && !usati.has(x.id) ? x.id : nuovoId();
+    if (id !== x.id && x.id !== undefined) problemi.push({codice: idValido(x.id) ? 'idDoppio' : 'idNonValido', dove, campo: 'id', valore: x.id});
+    usati.add(id);
+    const s = {id, tipo, nome: leggi('nome').trim(), descrizione: leggi('descrizione'), note: leggi('note')};
+    schede.push(s);
+    return {s, leggi};
+  };
+  for (const [i, x] of personaggi.entries()) {
+    const c = comune(x, 'personaggio', `personaggi[${i}]`);
+    if (!c) continue;
+    const relazioni = c.leggi('relazioni');
+    if (relazioni.trim()) c.s.note = [c.s.note, T.importa.relazioniInNota(relazioni)].filter(t => t.trim()).join('\n\n');
+    if (DI_STORIA.some(k => typeof x[k] === 'string' ? x[k].trim() : Array.isArray(x[k]) && x[k].length)) conStoria++;
+  }
+  for (const [i, x] of luoghi.entries()) {
+    const c = comune(x, 'luogo', `luoghi[${i}]`);
+    if (!c) continue;
+    c.s.sottotipo = c.leggi('tipo').trim();
+    if (!idLuoghi.has(x.id)) idLuoghi.set(x.id, c.s.id);
+    const contenitore = c.leggi('dentro');
+    if (contenitore) dentro.push([c.s.id, contenitore]);
+  }
+  // un contenitore assente dal file può essere già nel mondo: lo decide componiImportazione
+  for (const [a, b] of dentro) legami.push({a, rel: 'si trova in', b: idLuoghi.get(b) ?? b});
+  return {origine: 'officina', schede, legami, problemi, conStoria};
+}
+
+// Confronta le schede lette con il mondo. stato: 'nuova', 'omonima' (stesso tipo e nome) o 'presente' (stesso id e tipo).
+function confronta(mondo, lettura) {
+  const chiave = (tipo, nome) => `${tipo}\n${piega(nome.trim())}`;
+  const perId = new Map(mondo.voci.map(v => [v.id, v])), nomi = new Set();
+  for (const v of mondo.voci) for (const n of [v.nome, ...v.altriNomi]) if (n.trim()) nomi.add(chiave(v.tipo, n));
+  // stesso id ma tipo diverso: è un'altra cosa, quindi la scheda riceve un id nuovo
+  const cambiati = new Map();
+  for (const s of lettura.schede) if (perId.has(s.id) && perId.get(s.id).tipo !== s.tipo) cambiati.set(s.id, nuovoId());
+  const id = x => cambiati.get(x) ?? x;
+  return {
+    ...lettura,
+    schede: lettura.schede.map(s => {
+      const stato = perId.has(id(s.id)) ? 'presente' : nomi.has(chiave(s.tipo, s.nome)) ? 'omonima' : 'nuova';
+      return {...s, id: id(s.id), stato, scelta: stato === 'nuova' && !s.facoltativa};
+    }),
+    legami: lettura.legami.map(l => ({...l, a: id(l.a), b: id(l.b)})),
+  };
+}
+
+// Schede scelte (insieme di id) → {voci, relazioni, omesse: [{voce, rel}], cicli}. Non modifica il mondo.
+function componiImportazione(mondo, confronto, scelti) {
+  const voci = confronto.schede.filter(s => s.stato !== 'presente' && scelti.has(s.id))
+    .map(({stato, scelta, facoltativa, ...campi}) => nuovaVoce(campi));
+  const nuove = new Map(voci.map(v => [v.id, v]));
+  const tutte = new Map([...mondo.voci.map(v => [v.id, v]), ...nuove]);
+  const relazioni = [], omesse = [];
+  for (const l of confronto.legami) {
+    const a = nuove.get(l.a), b = tutte.get(l.b);
+    if (!a) continue; // le relazioni delle voci già presenti restano come sono
+    if (b && b.tipo === a.tipo) relazioni.push(nuovaRelazione({a: l.a, rel: l.rel, b: l.b}));
+    else if (!l.facoltativo) omesse.push({voce: a, rel: l.rel});
+  }
+  return {voci, relazioni, omesse, cicli: cicli({relazioni})};
 }
 
 // Markdown essenziale → albero di nodi. L'interfaccia lo trasforma in elementi: qui non si produce HTML.
@@ -1113,7 +1276,7 @@ const avverti = (titolo, testo) => chiedi(titolo, h('p', {}, testo), [['', T.chi
 /* ---------- stato ---------- */
 
 let archivio, mondi = [], mondo = null, rev = 0, indice = new Indice([]);
-let pila = [];                 // eliminazioni annullabili, la più recente in fondo
+let pila = [];                 // eliminazioni e importazioni annullabili, la più recente in fondo
 let bozza = null;              // voce nuova, non ancora aggiunta al mondo
 let sporco = false, timerSalva = 0, codaSalva = Promise.resolve(), esitoSalva = 'ok';
 let timerFile = 0, codaFile = Promise.resolve(), esitoFile = {stato: 'nessuno'}, sceltaRimandata = false;
@@ -1348,7 +1511,7 @@ async function eliminaMondoAperto() {
 function mostraPila() {
   const ultima = pila.at(-1);
   bottoneAnnulla.hidden = !ultima;
-  bottoneAnnulla.textContent = ultima ? T.annullaEliminazione(ultima.cosa) : '';
+  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T.importa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
 }
 
 async function annullaUltima() {
@@ -1369,6 +1532,7 @@ async function annullaUltima() {
   } else {
     if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
     if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
+    if (x.genere === 'importazione') return annullaUltimaImportazione(x);
     pila.pop();
     annullaEliminazione(mondo, x);
     if (x.voce) indice.aggiorna(x.voce);
@@ -1378,6 +1542,20 @@ async function annullaUltima() {
   }
   mostraPila();
   annuncia(T.ripristinata(x.cosa));
+}
+
+async function annullaUltimaImportazione(x) {
+  const m = mondo;
+  if (importazioneModificata(m, x) && !await chiedi(T.importa.confermaAnnulla(x.cosa), h('p', {}, T.importa.confermaAnnullaTesto), [['si', T.importa.togli], ['', T.importa.conserva]])) return;
+  if (mondo !== m || pila.at(-1) !== x) return;
+  pila.pop();
+  annullaImportazione(m, x);
+  for (const id of x.voci.keys()) indice.rimuovi(id);
+  if (bozza) bozza.secondo = bozza.secondo.filter(id => !x.voci.has(id));
+  cambiato();
+  if (x.voci.has(rotta().id)) naviga('');
+  mostraPila(); mostraElenco(); mostraScheda(true);
+  annuncia(T.importa.annullata(x.cosa));
 }
 
 function togliVoce(v) {
@@ -1517,6 +1695,8 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
+    h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
+      h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
     h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
   ];
@@ -2006,6 +2186,57 @@ async function apriDaFile(nome, leggiFile, handle) {
   if (handle && !copia && await chiedi(T.file.chiediCollegamento(nome), h('p', {}, T.file.spiegazione), [['si', T.file.collega], ['', T.file.nonCollegare]])) {
     await stabilisci(handle, testo);
   }
+}
+
+/* ---------- importazione da altre app ---------- */
+
+function scegliImportazione() {
+  h('input', {type: 'file', accept: '.json,application/json', onchange: e => { if (e.target.files[0]) importaDaFile(e.target.files[0]); }}).click();
+}
+
+async function importaDaFile(file) {
+  const I = T.importa, m = mondo;
+  let c;
+  try { c = confronta(m, leggiImportazione(await file.text())); } catch (e) {
+    if (!(e instanceof ErroreFile)) console.error(e);
+    return avverti(I.nonRiuscita(file.name), I.errori[e.codice] ?? T.apertura.errori[e.codice] ?? T.apertura.errori.lettura);
+  }
+  const scelti = new Set(c.schede.filter(s => s.scelta).map(s => s.id));
+  const quante = h('p', {role: 'status', class: 'mut'}), caselle = [];
+  const conta = () => { quante.textContent = I.scelte(scelti.size, c.schede.length); };
+  const righe = c.schede.map(s => {
+    const presente = s.stato === 'presente';
+    const casella = h('input', {type: 'checkbox', checked: s.scelta, disabled: presente, onchange: () => {
+      if (casella.checked) scelti.add(s.id); else scelti.delete(s.id);
+      conta();
+    }});
+    if (!presente) caselle.push(casella);
+    return h('li', {}, h('label', {class: 'spunta'}, casella, h('span', {}, nomeDi(s), h('span', {class: 'mut'}, ` · ${[T.tipi[s.tipo], s.sottotipo].filter(Boolean).join(', ')}`),
+      I.stati[s.stato] && [' ', h('span', {class: 'segno'}, I.stati[s.stato])])));
+  });
+  const tutte = si => { for (const x of caselle) if (x.checked !== si) x.click(); };
+  conta();
+  const si = await chiedi(I.anteprima(file.name), [
+    h('p', {}, I.origini[c.origine]),
+    c.conStoria > 0 && h('p', {}, I.storia(c.conStoria)),
+    gruppo(T.apertura.correzioni(c.problemi.length), c.problemi.map(p => T.problemi[p.codice]({...p, valore: breve(p.valore)}))),
+    quante, caselle.length > 1 && h('div', {class: 'row'}, bottone(I.tutte, () => tutte(true)), bottone(I.nessuna, () => tutte(false))),
+    h('ul', {class: 'importa'}, righe)],
+  [...caselle.length ? [['si', I.conferma]] : [], ['', caselle.length ? T.annulla : T.chiudi]]);
+  if (!si || !scelti.size) return;
+  if (mondo !== m) return avverti(I.nonRiuscita(file.name), I.mondoCambiato);
+  const {voci, relazioni, omesse, cicli} = componiImportazione(m, c, scelti);
+  const x = importa(m, voci, relazioni);
+  x.cosa = I.cosa(voci.length);
+  pila.push(x);
+  for (const v of voci) indice.aggiorna(v);
+  cambiato();
+  mostraPila(); mostraElenco(); mostraScheda();
+  annuncia(I.fatta(voci.length, relazioni.length));
+  const ciclo = r => [...r.voci, r.voci[0]].map(nomeId).join(' → ') + ` (${r.rel})`;
+  if (omesse.length || cicli.length) await chiedi(I.fatta(voci.length, relazioni.length), [
+    gruppo(I.omesse(omesse.length), omesse.map(o => `${nomeDi(o.voce)}: ${o.rel}`)),
+    gruppo(T.apertura.cicli(cicli.length), cicli.map(ciclo))], [['', T.chiudi]]);
 }
 
 async function stabilisci(handle, testo) {

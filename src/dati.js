@@ -10,7 +10,7 @@ export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.te
 export const nuovoId = () => crypto.randomUUID();
 export const adesso = () => new Date().toISOString();
 
-const oggetto = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const oggetto = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export class ErroreFile extends Error {
   constructor(codice) { super(codice); this.name = 'ErroreFile'; this.codice = codice; }

@@ -102,6 +102,9 @@ dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(-
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin-bottom:10px}
 dialog ul{max-height:30vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere}
+dialog .importa{list-style:none;padding:2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.importa label.spunta{padding:4px 0;font-size:15px;color:var(--ink);align-items:baseline}
+.importa .segno{margin-left:6px}
 .nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
 .indietro{display:none}

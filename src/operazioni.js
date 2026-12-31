@@ -68,3 +68,26 @@ export function annullaEliminazione(mondo, tolta) {
   }
   tocca(mondo);
 }
+
+// Aggiunge in blocco voci e relazioni nuove. Il risultato serve ad annullare, e ricorda com'erano appena importate.
+export function importa(mondo, voci, relazioni) {
+  mondo.voci.push(...voci);
+  mondo.relazioni.push(...relazioni);
+  tocca(mondo);
+  const copia = elenco => new Map(elenco.map(x => [x.id, JSON.stringify(x)]));
+  return {genere: 'importazione', mondo: mondo.id, voci: copia(voci), relazioni: copia(relazioni)};
+}
+
+// Vero se annullando si perderebbe lavoro fatto dopo l'importazione.
+export function importazioneModificata(mondo, x) {
+  return mondo.voci.some(v => x.voci.has(v.id) ? x.voci.get(v.id) !== JSON.stringify(v) : v.secondo.some(id => x.voci.has(id)))
+    || mondo.relazioni.some(r => x.relazioni.has(r.id) ? x.relazioni.get(r.id) !== JSON.stringify(r)
+      : [r.a, r.b, ...r.secondo].some(id => x.voci.has(id)));
+}
+
+export function annullaImportazione(mondo, x) {
+  mondo.voci = mondo.voci.filter(v => !x.voci.has(v.id));
+  mondo.relazioni = mondo.relazioni.filter(r => !x.relazioni.has(r.id) && !x.voci.has(r.a) && !x.voci.has(r.b));
+  for (const o of [...mondo.voci, ...mondo.relazioni]) if (o.secondo.some(id => x.voci.has(id))) o.secondo = o.secondo.filter(id => !x.voci.has(id));
+  tocca(mondo);
+}

@@ -4,8 +4,9 @@ import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js'
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, annullaEliminazione} from './operazioni.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {Indice, piega} from './ricerca.js';
+import {leggiImportazione, confronta, componiImportazione} from './importa.js';
 import {markdown} from './markdown.js';
 import {apriArchivio, archivioTemporaneo, Conflitto, collega, sincronizza, chiediPermesso} from './archivio.js';
 
@@ -56,7 +57,7 @@ const avverti = (titolo, testo) => chiedi(titolo, h('p', {}, testo), [['', T.chi
 /* ---------- stato ---------- */
 
 let archivio, mondi = [], mondo = null, rev = 0, indice = new Indice([]);
-let pila = [];                 // eliminazioni annullabili, la più recente in fondo
+let pila = [];                 // eliminazioni e importazioni annullabili, la più recente in fondo
 let bozza = null;              // voce nuova, non ancora aggiunta al mondo
 let sporco = false, timerSalva = 0, codaSalva = Promise.resolve(), esitoSalva = 'ok';
 let timerFile = 0, codaFile = Promise.resolve(), esitoFile = {stato: 'nessuno'}, sceltaRimandata = false;
@@ -291,7 +292,7 @@ async function eliminaMondoAperto() {
 function mostraPila() {
   const ultima = pila.at(-1);
   bottoneAnnulla.hidden = !ultima;
-  bottoneAnnulla.textContent = ultima ? T.annullaEliminazione(ultima.cosa) : '';
+  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T.importa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
 }
 
 async function annullaUltima() {
@@ -312,6 +313,7 @@ async function annullaUltima() {
   } else {
     if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
     if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
+    if (x.genere === 'importazione') return annullaUltimaImportazione(x);
     pila.pop();
     annullaEliminazione(mondo, x);
     if (x.voce) indice.aggiorna(x.voce);
@@ -321,6 +323,20 @@ async function annullaUltima() {
   }
   mostraPila();
   annuncia(T.ripristinata(x.cosa));
+}
+
+async function annullaUltimaImportazione(x) {
+  const m = mondo;
+  if (importazioneModificata(m, x) && !await chiedi(T.importa.confermaAnnulla(x.cosa), h('p', {}, T.importa.confermaAnnullaTesto), [['si', T.importa.togli], ['', T.importa.conserva]])) return;
+  if (mondo !== m || pila.at(-1) !== x) return;
+  pila.pop();
+  annullaImportazione(m, x);
+  for (const id of x.voci.keys()) indice.rimuovi(id);
+  if (bozza) bozza.secondo = bozza.secondo.filter(id => !x.voci.has(id));
+  cambiato();
+  if (x.voci.has(rotta().id)) naviga('');
+  mostraPila(); mostraElenco(); mostraScheda(true);
+  annuncia(T.importa.annullata(x.cosa));
 }
 
 function togliVoce(v) {
@@ -460,6 +476,8 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
+    h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
+      h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
     h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
   ];
@@ -949,6 +967,57 @@ async function apriDaFile(nome, leggiFile, handle) {
   if (handle && !copia && await chiedi(T.file.chiediCollegamento(nome), h('p', {}, T.file.spiegazione), [['si', T.file.collega], ['', T.file.nonCollegare]])) {
     await stabilisci(handle, testo);
   }
+}
+
+/* ---------- importazione da altre app ---------- */
+
+function scegliImportazione() {
+  h('input', {type: 'file', accept: '.json,application/json', onchange: e => { if (e.target.files[0]) importaDaFile(e.target.files[0]); }}).click();
+}
+
+async function importaDaFile(file) {
+  const I = T.importa, m = mondo;
+  let c;
+  try { c = confronta(m, leggiImportazione(await file.text())); } catch (e) {
+    if (!(e instanceof ErroreFile)) console.error(e);
+    return avverti(I.nonRiuscita(file.name), I.errori[e.codice] ?? T.apertura.errori[e.codice] ?? T.apertura.errori.lettura);
+  }
+  const scelti = new Set(c.schede.filter(s => s.scelta).map(s => s.id));
+  const quante = h('p', {role: 'status', class: 'mut'}), caselle = [];
+  const conta = () => { quante.textContent = I.scelte(scelti.size, c.schede.length); };
+  const righe = c.schede.map(s => {
+    const presente = s.stato === 'presente';
+    const casella = h('input', {type: 'checkbox', checked: s.scelta, disabled: presente, onchange: () => {
+      if (casella.checked) scelti.add(s.id); else scelti.delete(s.id);
+      conta();
+    }});
+    if (!presente) caselle.push(casella);
+    return h('li', {}, h('label', {class: 'spunta'}, casella, h('span', {}, nomeDi(s), h('span', {class: 'mut'}, ` · ${[T.tipi[s.tipo], s.sottotipo].filter(Boolean).join(', ')}`),
+      I.stati[s.stato] && [' ', h('span', {class: 'segno'}, I.stati[s.stato])])));
+  });
+  const tutte = si => { for (const x of caselle) if (x.checked !== si) x.click(); };
+  conta();
+  const si = await chiedi(I.anteprima(file.name), [
+    h('p', {}, I.origini[c.origine]),
+    c.conStoria > 0 && h('p', {}, I.storia(c.conStoria)),
+    gruppo(T.apertura.correzioni(c.problemi.length), c.problemi.map(p => T.problemi[p.codice]({...p, valore: breve(p.valore)}))),
+    quante, caselle.length > 1 && h('div', {class: 'row'}, bottone(I.tutte, () => tutte(true)), bottone(I.nessuna, () => tutte(false))),
+    h('ul', {class: 'importa'}, righe)],
+  [...caselle.length ? [['si', I.conferma]] : [], ['', caselle.length ? T.annulla : T.chiudi]]);
+  if (!si || !scelti.size) return;
+  if (mondo !== m) return avverti(I.nonRiuscita(file.name), I.mondoCambiato);
+  const {voci, relazioni, omesse, cicli} = componiImportazione(m, c, scelti);
+  const x = importa(m, voci, relazioni);
+  x.cosa = I.cosa(voci.length);
+  pila.push(x);
+  for (const v of voci) indice.aggiorna(v);
+  cambiato();
+  mostraPila(); mostraElenco(); mostraScheda();
+  annuncia(I.fatta(voci.length, relazioni.length));
+  const ciclo = r => [...r.voci, r.voci[0]].map(nomeId).join(' → ') + ` (${r.rel})`;
+  if (omesse.length || cicli.length) await chiedi(I.fatta(voci.length, relazioni.length), [
+    gruppo(I.omesse(omesse.length), omesse.map(o => `${nomeDi(o.voce)}: ${o.rel}`)),
+    gruppo(T.apertura.cicli(cicli.length), cicli.map(ciclo))], [['', T.chiudi]]);
 }
 
 async function stabilisci(handle, testo) {
