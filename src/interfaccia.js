@@ -1,0 +1,933 @@
+// Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
+import {T} from './testi.js';
+import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
+import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, annullaEliminazione} from './operazioni.js';
+import {Indice, piega} from './ricerca.js';
+import {markdown} from './markdown.js';
+import {apriArchivio, archivioTemporaneo, Conflitto, collega, sincronizza, chiediPermesso} from './archivio.js';
+
+const VERSIONE = '{{VERSIONE}}';
+
+/* ---------- elementi ---------- */
+
+function h(nome, attributi = {}, ...figli) {
+  const e = document.createElement(nome), proprieta = [];
+  for (const [k, v] of Object.entries(attributi)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') proprieta.push([k, v]);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...figli.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false && x !== ''));
+  for (const [k, v] of proprieta) e[k] = v; // dopo i figli: un select ha bisogno delle opzioni
+  return e;
+}
+const bottone = (testo, onclick, altro = {}) => h('button', {type: 'button', onclick, ...altro}, testo);
+const opzioni = (coppie, scelta) => coppie.map(([v, t]) => h('option', {value: v, selected: v === scelta}, t));
+
+let contatore = 0;
+function campo(etichetta, controllo, aiuto = '') {
+  if (!aiuto) return h('label', {}, etichetta, controllo);
+  const id = `aiuto-${++contatore}`;
+  controllo.setAttribute('aria-describedby', id);
+  return h('label', {}, etichetta, controllo, h('span', {id, class: 'mut'}, aiuto));
+}
+
+let codaDialoghi = Promise.resolve();
+// scelte: [[valore, testo], …]. L'ultima è quella predefinita e vale anche per Esc.
+function chiedi(titolo, contenuto, scelte) {
+  const esito = codaDialoghi.then(() => new Promise(ok => {
+    const ultima = scelte.at(-1)[0], id = `dialogo-${++contatore}`, prima = document.activeElement;
+    const chiudi = v => { d.close(); d.remove(); if (prima?.isConnected) prima.focus(); ok(v); };
+    const d = h('dialog', {'aria-labelledby': id, oncancel: e => { e.preventDefault(); chiudi(ultima); }},
+      h('h2', {id}, titolo), contenuto,
+      h('div', {class: 'row'}, scelte.map(([v, t]) => bottone(t, () => chiudi(v), v === ultima ? {class: 'pri', autofocus: true} : {}))));
+    document.body.append(d);
+    d.showModal();
+  }));
+  codaDialoghi = esito.catch(() => {});
+  return esito;
+}
+const avverti = (titolo, testo) => chiedi(titolo, h('p', {}, testo), [['', T.chiudi]]);
+
+/* ---------- stato ---------- */
+
+let archivio, mondi = [], mondo = null, rev = 0, indice = new Indice([]);
+let pila = [];                 // eliminazioni annullabili, la più recente in fondo
+let bozza = null;              // voce nuova, non ancora aggiunta al mondo
+let sporco = false, timerSalva = 0, codaSalva = Promise.resolve(), esitoSalva = 'ok';
+let timerFile = 0, codaFile = Promise.resolve(), esitoFile = {stato: 'nessuno'}, sceltaRimandata = false;
+const canale = 'BroadcastChannel' in window ? new BroadcastChannel('orbis-fictus') : null;
+const conFile = () => 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+
+const preferenza = {
+  leggi(k) { try { return localStorage.getItem(`orbis-${k}`); } catch { return null; } },
+  scrivi(k, v) { try { localStorage.setItem(`orbis-${k}`, v); } catch { /* preferenza non essenziale */ } },
+};
+const nomeDi = v => v.nome.trim() || T.senzaNome;
+const nomeId = id => indice.voci.has(id) ? nomeDi(indice.voci.get(id)) : T.voceAssente(id);
+const titoloDi = m => m.titolo.trim() || T.senzaTitolo;
+
+/* ---------- struttura della pagina ---------- */
+
+const annunci = h('p', {role: 'status', class: 'nascosto'});
+const annuncia = testo => { annunci.textContent = ''; setTimeout(() => { annunci.textContent = testo; }, 50); };
+const sceltaMondo = h('select', {onchange: () => vaiAlMondo(sceltaMondo.value)});
+const etichettaMondo = h('label', {}, T.mondo, sceltaMondo);
+const linkDati = h('a', {class: 'bottone', href: '#mondo'}, T.datiMondo);
+const bottoneSalva = bottone(T.salvaFile, scarica);
+const bottoneAnnulla = bottone('', annullaUltima, {hidden: true});
+const bottoneFile = bottone('', azioneFile, {hidden: true});
+const bottoneTema = bottone('', cambiaTema);
+const salvato = h('span', {id: 'salvato', class: 'mut'});
+const cerca = h('input', {type: 'search', placeholder: T.cercaAiuto, oninput: () => mostraElenco(), onkeydown: e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); lista.querySelector('a')?.focus(); }
+}});
+const filtro = h('select', {onchange: () => mostraElenco()}, opzioni([['', T.tuttiTipi], ...TIPI.map(t => [t, T.tipi[t]])]));
+const conta = h('span', {class: 'mut', role: 'status'});
+const lista = h('ul', {onkeydown: frecce});
+const elenco = h('nav', {id: 'elenco', 'aria-label': T.elenco},
+  h('div', {class: 'g2'}, campo(T.cerca, cerca), campo(T.filtroTipo, filtro)),
+  h('div', {class: 'row'}, h('a', {class: 'bottone pri', href: '#nuova'}, T.nuovaVoce), conta), lista);
+const scheda = h('section', {id: 'scheda', tabindex: '-1', 'aria-label': T.scheda});
+const principale = h('main', {}, elenco, scheda);
+
+function componiPagina() {
+  document.body.append(
+    h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati,
+      bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
+    principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
+}
+
+/* ---------- tema ---------- */
+
+const scuro = matchMedia('(prefers-color-scheme: dark)');
+const temaScelto = () => ['chiaro', 'scuro'].includes(preferenza.leggi('tema')) ? preferenza.leggi('tema') : 'auto';
+function applicaTema() {
+  const t = temaScelto();
+  document.documentElement.dataset.tema = t === 'auto' ? (scuro.matches ? 'scuro' : 'chiaro') : t;
+  bottoneTema.textContent = T.tema[t];
+}
+function cambiaTema() {
+  preferenza.scrivi('tema', {auto: 'chiaro', chiaro: 'scuro', scuro: 'auto'}[temaScelto()]);
+  applicaTema();
+}
+
+/* ---------- salvataggio ---------- */
+
+function mostraStato() {
+  const parti = [];
+  if (mondo) parti.push(sporco && esitoSalva !== 'errore' ? T.salvataggio.attesa : T.salvataggio[archivio.temporaneo ? 'temporaneo' : esitoSalva]);
+  if (mondo && esitoFile.stato !== 'nessuno') parti.push(T.file[esitoFile.stato](esitoFile.nome));
+  salvato.textContent = parti.join(' · ');
+  salvato.className = esitoSalva === 'errore' || archivio.temporaneo ? 'avviso' : 'mut';
+  const azione = T.file.azione[esitoFile.stato];
+  bottoneFile.hidden = !mondo || !azione;
+  bottoneFile.textContent = azione ?? '';
+}
+
+function cambiato() {
+  sporco = true;
+  mostraStato();
+  clearTimeout(timerSalva);
+  timerSalva = setTimeout(salvaOra, 400);
+}
+
+// Accoda il salvataggio del mondo aperto. → true se la versione nel browser è aggiornata.
+function salvaOra() {
+  clearTimeout(timerSalva);
+  codaSalva = codaSalva.then(async () => {
+    const m = mondo;
+    if (!m || !sporco) return true;
+    sporco = false;
+    try {
+      const nuova = await archivio.salva(m, rev);
+      if (mondo === m) rev = nuova;
+      esitoSalva = 'ok';
+      canale?.postMessage(m.id);
+      programmaFile();
+    } catch (e) {
+      sporco = true;
+      if (e instanceof Conflitto) return risolviConflitto(m);
+      console.error(e);
+      esitoSalva = 'errore';
+      return false;
+    } finally { mostraStato(); }
+    return true;
+  });
+  return codaSalva;
+}
+
+async function risolviConflitto(m) {
+  const altra = await archivio.leggi(m.id);
+  const V = T.versioni;
+  // chi chiude la finestra senza scegliere non deve perdere nulla
+  const scelta = altra
+    ? await chiedi(V.altroveTitolo, h('p', {}, V.altroveTesto), [['altra', V.altra], ['questa', V.questa], ['entrambe', V.entrambe]])
+    : await chiedi(V.altroveTitolo, h('p', {}, V.eliminatoAltrove), [['altra', V.scarta], ['questa', V.conserva]]);
+  sporco = false;
+  if (scelta === 'entrambe') {
+    const copia = {...m, id: nuovoId(), titolo: T.apertura.titoloCopia(titoloDi(m))};
+    const r = await archivio.salva(copia, null);
+    naviga('');
+    mostraMondo(copia, r);
+    await aggiornaMondi();
+  } else if (scelta === 'questa') {
+    rev = await archivio.salva(m, null);
+    canale?.postMessage(m.id);
+    await aggiornaMondi();
+    programmaFile();
+  } else if (altra) mostraMondo(altra.mondo, altra.rev);
+  else { mostraMondo(null); await aggiornaMondi(); await apriPrimo(); }
+  return true;
+}
+
+async function daAltraFinestra(id) {
+  await aggiornaMondi();
+  if (id !== mondo?.id || sporco) return; // con modifiche in sospeso decide risolviConflitto
+  await codaSalva;
+  const altra = await archivio.leggi(id);
+  if (sporco || mondo?.id !== id) return;
+  if (!altra) { mostraMondo(null); return apriPrimo(); }
+  if (altra.rev === rev) return;
+  mostraMondo(altra.mondo, altra.rev);
+  annuncia(T.versioni.aggiornata);
+}
+
+/* ---------- mondi ---------- */
+
+async function aggiornaMondi() {
+  mondi = await archivio.elenco();
+  mostraMondi();
+}
+function mostraMondi() {
+  mondi.sort((x, y) => x.titolo.localeCompare(y.titolo, 'it'));
+  sceltaMondo.replaceChildren(...opzioni(mondi.map(m => [m.id, titoloDi(m)])));
+  sceltaMondo.value = mondo?.id ?? '';
+  etichettaMondo.hidden = !mondi.length;
+}
+
+// Rende corrente un mondo già salvato. Le eliminazioni di una versione precedente non sono più annullabili.
+function mostraMondo(m, r = 0) {
+  mondo = m; rev = r; sporco = false; bozza = null; esitoFile = {stato: 'nessuno'}; sceltaRimandata = false;
+  indice = new Indice(m?.voci ?? []);
+  if (m) {
+    pila = pila.filter(x => x.mondo !== m.id || x.genere === 'mondo');
+    preferenza.scrivi('ultimo', m.id);
+  }
+  sceltaMondo.value = m?.id ?? '';
+  linkDati.hidden = bottoneSalva.hidden = !m;
+  principale.className = m ? '' : 'solo';
+  elenco.hidden = !m;
+  mostraPila(); mostraStato(); mostraElenco(); mostraScheda();
+  if (m) aggiornaFile();
+}
+
+// Prima di lasciare un mondo si salvano le modifiche in sospeso, anche sul file.
+async function lascia() {
+  if (!await salvaOra()) { annuncia(T.salvataggio.errore); return false; }
+  if (timerFile) await aggiornaFile();
+  return true;
+}
+
+async function vaiAlMondo(id) {
+  if (!await lascia()) { sceltaMondo.value = mondo.id; return; }
+  const r = await archivio.leggi(id);
+  if (!r) return aggiornaMondi();
+  const eliminazioni = pila;
+  naviga('');
+  mostraMondo(r.mondo, r.rev);
+  pila = eliminazioni; // cambiare mondo e tornare non rende definitive le eliminazioni
+  mostraPila();
+}
+
+async function apriPrimo() {
+  const ultimo = preferenza.leggi('ultimo');
+  const m = mondi.find(x => x.id === ultimo) ?? mondi[0];
+  const r = m && await archivio.leggi(m.id);
+  mostraMondo(r?.mondo ?? null, r?.rev);
+}
+
+async function creaMondo() {
+  if (mondo && !await lascia()) return;
+  const m = nuovoMondo(T.mondoPredefinito);
+  navigator.storage?.persist?.().catch(() => {});
+  const r = await archivio.salva(m, 0);
+  naviga('mondo');
+  mostraMondo(m, r);
+  await aggiornaMondi();
+  scheda.querySelector('input')?.select();
+}
+
+async function eliminaMondoAperto() {
+  const m = mondo;
+  const si = await chiedi(T.confermaMondo(titoloDi(m)), h('p', {}, T.confermaMondoDettagli(m.voci.length, m.relazioni.length)), [['si', T.elimina], ['', T.annulla]]);
+  if (!si || !await lascia()) return;
+  const file = await archivio.leggiFile(m.id);
+  await archivio.elimina(m.id);
+  canale?.postMessage(m.id);
+  pila.push({genere: 'mondo', mondo: m.id, contenuto: m, file, cosa: T.cosaMondo(titoloDi(m))});
+  const eliminazioni = pila;
+  naviga('');
+  await aggiornaMondi();
+  await apriPrimo();
+  pila = eliminazioni;
+  mostraPila();
+  annuncia(T.eliminata(T.cosaMondo(titoloDi(m)), 0));
+  bottoneAnnulla.focus();
+}
+
+/* ---------- annullamento ---------- */
+
+function mostraPila() {
+  const ultima = pila.at(-1);
+  bottoneAnnulla.hidden = !ultima;
+  bottoneAnnulla.textContent = ultima ? T.annullaEliminazione(ultima.cosa) : '';
+}
+
+async function annullaUltima() {
+  const x = pila.at(-1);
+  if (!x) return;
+  if (x.genere === 'mondo') {
+    if (mondo && !await lascia()) return;
+    pila.pop();
+    // se intanto lo stesso mondo è stato riaperto da un file, si ripristina come copia
+    if (await archivio.leggi(x.mondo)) Object.assign(x.contenuto, {id: nuovoId(), titolo: T.apertura.titoloCopia(titoloDi(x.contenuto))}), x.file = null;
+    const altre = pila, r = await archivio.salva(x.contenuto, null);
+    if (x.file) await archivio.scriviFile(x.file);
+    canale?.postMessage(x.contenuto.id);
+    naviga('');
+    mostraMondo(x.contenuto, r);
+    pila = altre;
+    await aggiornaMondi();
+  } else {
+    if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
+    if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
+    pila.pop();
+    annullaEliminazione(mondo, x);
+    if (x.voce) indice.aggiorna(x.voce);
+    cambiato();
+    if (x.voce) naviga(`v/${x.voce.id}`);
+    mostraElenco(); mostraScheda(true);
+  }
+  mostraPila();
+  annuncia(T.ripristinata(x.cosa));
+}
+
+function togliVoce(v) {
+  const x = eliminaVoce(mondo, v.id);
+  x.cosa = T.cosaVoce(nomeDi(v));
+  pila.push(x);
+  indice.rimuovi(v.id);
+  cambiato();
+  naviga('');
+  mostraPila(); mostraElenco(); mostraScheda();
+  annuncia(T.eliminata(x.cosa, x.relazioni.length));
+  bottoneAnnulla.focus();
+}
+
+function togliRelazione(r) {
+  const x = eliminaRelazione(mondo, r.id);
+  x.cosa = T.cosaRelazione;
+  pila.push(x);
+  cambiato();
+  mostraPila(); mostraScheda();
+  annuncia(T.eliminata(x.cosa, 0));
+  bottoneAnnulla.focus();
+}
+
+/* ---------- elenco ---------- */
+
+function mostraElenco() {
+  if (!mondo) return lista.replaceChildren();
+  const aperta = rotta().id, trovate = indice.cerca(cerca.value, filtro.value);
+  conta.textContent = mondo.voci.length ? T.trovate(trovate.length) : '';
+  const righe = trovate.map(({voce: v, campo: dove}) => {
+    const altrove = T.trovatoIn[dove];
+    return h('li', {}, h('a', {href: `#v/${v.id}`, tabindex: '-1', 'aria-current': v.id === aperta && 'true'}, nomeDi(v),
+      h('small', {}, [T.tipi[v.tipo] + (altrove ? `, ${altrove}` : ''), v.sintesi].filter(Boolean).join(' · '))));
+  });
+  // con Tab si entra nell'elenco una volta sola; dentro ci si muove con le frecce
+  lista.replaceChildren(...righe);
+  (lista.querySelector('[aria-current]') ?? lista.querySelector('a'))?.setAttribute('tabindex', '0');
+}
+
+function frecce(e) {
+  const riga = e.target.closest('li');
+  const verso = {ArrowDown: riga?.nextSibling, ArrowUp: riga?.previousSibling, Home: lista.firstChild, End: lista.lastChild};
+  if (!riga || !(e.key in verso)) return;
+  e.preventDefault();
+  if (verso[e.key]) verso[e.key].firstChild.focus(); else if (e.key === 'ArrowUp') cerca.focus();
+}
+
+function segnaAperta() {
+  const {id} = rotta();
+  const prima = lista.querySelector('[aria-current]'), ora = id && lista.querySelector(`a[href="#v/${id}"]`);
+  if (prima === ora) return;
+  prima?.removeAttribute('aria-current');
+  if (!ora) return;
+  lista.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1');
+  ora.setAttribute('aria-current', 'true');
+  ora.setAttribute('tabindex', '0');
+  ora.scrollIntoView({block: 'nearest'});
+}
+
+let timerElenco = 0;
+const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeout(mostraElenco, 200); };
+
+/* ---------- navigazione ---------- */
+
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo; vuoto = elenco
+function rotta() {
+  const [vista, id = ''] = location.hash.slice(1).split('/');
+  return {vista, id};
+}
+// Cambia l'indirizzo senza ridisegnare: lo fa chi chiama.
+function naviga(dove) {
+  if (location.hash.slice(1) !== dove) history.pushState(null, '', `#${dove}`);
+}
+
+function titoloPagina() {
+  const {id} = rotta();
+  document.title = [indice.voci.has(id) && nomeId(id), mondo && titoloDi(mondo), T.app].filter(Boolean).join(' – ');
+}
+
+function mostraScheda(fuoco = false) {
+  const {vista, id} = rotta();
+  if (vista !== 'nuova') bozza = null;
+  let contenuto;
+  if (!mondo) contenuto = schedaBenvenuto();
+  else if (vista === 'nuova') contenuto = schedaModifica(bozza ??= nuovaVoce(filtro.value ? {tipo: filtro.value} : {}));
+  else if ((vista === 'v' || vista === 'm') && indice.voci.has(id)) contenuto = (vista === 'v' ? schedaLettura : schedaModifica)(indice.voci.get(id));
+  else contenuto = schedaMondo();
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo'].includes(vista) ? 'scheda' : 'elenco';
+  scheda.replaceChildren(...[contenuto].flat());
+  titoloPagina();
+  segnaAperta();
+  if (fuoco) {
+    const bersaglio = scheda.querySelector(['nuova', 'm'].includes(vista) ? 'input' : 'h2');
+    (principale.dataset.vista === 'elenco' && getComputedStyle(scheda).display === 'none' ? cerca : bersaglio)?.focus();
+    if (principale.dataset.vista === 'scheda') window.scrollTo(0, 0);
+  }
+}
+
+const indietro = () => h('a', {class: 'bottone indietro', href: '#'}, T.tornaElenco);
+
+function schedaBenvenuto() {
+  return h('div', {class: 'card'}, h('h2', {tabindex: '-1'}, T.app), h('p', {}, T.benvenuto), h('p', {}, T.benvenutoAiuto),
+    h('div', {class: 'row'}, bottone(T.nuovoMondo, creaMondo, {class: 'pri'}), bottone(T.apriFile, scegliFile)));
+}
+
+/* ---------- scheda del mondo ---------- */
+
+function schedaMondo() {
+  const m = mondo;
+  const cambia = (k, v) => { modificaMondo(m, {[k]: v}); cambiato(); };
+  const avviso = h('p', {class: 'avviso', role: 'status'});
+  const titolo = h('h2', {tabindex: '-1'}, titoloDi(m));
+  const anno = h('input', {value: m.annoCorrente ?? '', oninput: () => {
+    const {data} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
+    avviso.textContent = data || !anno.value.trim() ? '' : T.annoNonIntero;
+    if (!avviso.textContent) cambia('annoCorrente', data?.anno ?? null);
+  }});
+  return [
+    h('div', {class: 'card'},
+      h('div', {class: 'row'}, indietro(), titolo),
+      h('p', {class: 'mut'}, T.conteggio(m.voci.length, m.relazioni.length)),
+      !m.voci.length && h('p', {}, T.mondoVuoto),
+      campo(T.titolo, h('input', {value: m.titolo, oninput: e => {
+        cambia('titolo', e.target.value);
+        titolo.textContent = titoloDi(m);
+        titoloPagina();
+        const voce = mondi.find(x => x.id === m.id);
+        if (voce) voce.titolo = m.titolo;
+        mostraMondi();
+      }})),
+      campo(T.descrizione, h('textarea', {value: m.descrizione, oninput: e => cambia('descrizione', e.target.value)})),
+      h('div', {class: 'g2'},
+        campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
+        campo(T.annoCorrente, anno)),
+      avviso),
+    h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
+    h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
+  ];
+}
+
+function riquadroFile() {
+  if (!conFile() || archivio.temporaneo) return h('p', {class: 'mut'}, T.file.nonDisponibile);
+  const {stato, nome} = esitoFile;
+  return [h('p', {class: 'mut'}, T.file.spiegazione), h('p', {}, stato === 'nessuno' ? T.file.nessuno : T.file[stato](nome)),
+    h('div', {class: 'row'}, bottone(T.file.nuovo, () => collegaFile(true)), bottone(T.file.esistente, () => collegaFile(false)),
+      stato !== 'nessuno' && bottone(T.file.scollega, scollegaFile))];
+}
+
+/* ---------- lettura ---------- */
+
+function inNodi(parti) {
+  return parti.map(p => typeof p === 'string' ? p
+    : p.t === 'a' ? h('a', {href: p.href, target: '_blank', rel: 'noopener noreferrer'}, inNodi(p.c))
+    : h(p.t === 'b' ? 'strong' : 'em', {}, inNodi(p.c)));
+}
+const rendi = testo => markdown(testo).map(b => {
+  if (b.t === 'riga') return h('hr');
+  if (b.t === 'titolo') return h('h4', {class: `t${b.livello}`}, inNodi(b.c));
+  if (b.t === 'ul' || b.t === 'ol') return h(b.t, {}, b.c.map(x => h('li', {}, inNodi(x))));
+  return h(b.t === 'p' ? 'p' : 'blockquote', {}, inNodi(b.c));
+});
+
+const collegamento = id => indice.voci.has(id) ? h('a', {href: `#v/${id}`}, nomeId(id)) : h('span', {class: 'avviso'}, nomeId(id));
+const elencoNomi = ids => ids.map((id, i) => [i ? ', ' : '', collegamento(id)]);
+const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o.verita]);
+
+function schedaLettura(v) {
+  const righe = [
+    [T.altriNomi, v.altriNomi.join(', ')],
+    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo.era)],
+    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo.era)],
+    [T.secondo, v.secondo.length && elencoNomi(v.secondo)],
+    [T.etichette, v.etichette.join(', ')],
+  ].filter(([, x]) => x);
+  return [
+    h('article', {class: 'card'},
+      h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
+        h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
+      h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
+      v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
+      righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
+      v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione))),
+    riquadroRelazioni(v),
+  ];
+}
+
+/* ---------- modifica ---------- */
+
+function campoVerita(o, cambia) {
+  return campo(T.statoVerita, h('select', {value: o.verita, onchange: e => cambia({verita: e.target.value})}, opzioni(VERITA.map(x => [x, T.verita[x]]))));
+}
+
+function campoData(etichetta, data, alCambio) {
+  const avviso = h('p', {class: 'avviso', role: 'status'});
+  const leggiCampi = () => {
+    const r = componiData({anno: anno.value, mese: mese.value, giorno: giorno.value, circa: circa.checked}, data);
+    const testo = r.avviso ? T.avvisiData[r.avviso] : '';
+    if (avviso.textContent !== testo) avviso.textContent = testo;
+    alCambio(r.data);
+  };
+  const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
+  const anno = numero('anno'), mese = numero('mese'), giorno = numero('giorno');
+  const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
+  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: 'data'},
+    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), h('label', {class: 'spunta'}, circa, T.circa), avviso));
+}
+
+// Campo di ricerca con elenco (combobox ARIA). alScegliere riceve una voce esistente o {nuova: true, nome, tipo}.
+function sceltaVoce(etichetta, aiuto, escludi, alScegliere) {
+  const id = `scelta-${++contatore}`;
+  let voci = [], attiva = -1;
+  const riquadro = h('ul', {id, role: 'listbox', 'aria-label': etichetta, hidden: true, onmousedown: e => e.preventDefault()});
+  const chiudi = () => { riquadro.hidden = true; attiva = -1; casella.setAttribute('aria-expanded', 'false'); casella.removeAttribute('aria-activedescendant'); };
+  const evidenzia = n => {
+    riquadro.children[attiva]?.setAttribute('aria-selected', 'false');
+    attiva = (n + voci.length) % voci.length;
+    const o = riquadro.children[attiva];
+    o.setAttribute('aria-selected', 'true');
+    o.scrollIntoView({block: 'nearest'});
+    casella.setAttribute('aria-activedescendant', o.id);
+  };
+  const prendi = v => { casella.value = ''; chiudi(); alScegliere(v); };
+  const apri = () => {
+    const testo = casella.value.trim();
+    const trovate = indice.cerca(testo).map(r => r.voce).filter(v => !escludi(v.id)).slice(0, 8);
+    voci = [...trovate, ...testo ? TIPI.map(tipo => ({nuova: true, nome: testo, tipo})) : []];
+    riquadro.replaceChildren(...voci.map((v, i) => h('li', {id: `${id}-${i}`, role: 'option', 'aria-selected': 'false', onclick: () => prendi(v)},
+      v.nuova ? T.crea(v.nome, T.tipi[v.tipo]) : [nomeDi(v), h('span', {class: 'mut'}, ` · ${T.tipi[v.tipo]}`)])));
+    chiudi();
+    riquadro.hidden = !voci.length;
+    casella.setAttribute('aria-expanded', String(!!voci.length));
+  };
+  const casella = h('input', {role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id, autocomplete: 'off',
+    oninput: () => casella.value.trim() ? apri() : chiudi(), onblur: chiudi, onkeydown: e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (riquadro.hidden) apri();
+        if (voci.length) evidenzia(e.key === 'ArrowDown' ? attiva + 1 : attiva < 0 ? -1 : attiva - 1);
+      } else if (e.key === 'Enter' && !riquadro.hidden) {
+        e.preventDefault();
+        if (attiva >= 0) prendi(voci[attiva]);
+      } else if (e.key === 'Escape' && !riquadro.hidden) { e.preventDefault(); chiudi(); }
+    }});
+  return {elemento: h('div', {class: 'scelta'}, campo(etichetta, casella, aiuto), riquadro), casella};
+}
+
+function creaVoce(campi) {
+  const v = aggiungiVoce(mondo, nuovaVoce(campi));
+  indice.aggiorna(v);
+  cambiato(); mostraElenco();
+  return v;
+}
+
+function campoSecondo(ids, escludiId, alCambio) {
+  const gettoni = h('ul', {class: 'gettoni'});
+  const imposta = nuovi => { ids = nuovi; alCambio(ids); mostra(); };
+  const mostra = () => {
+    gettoni.hidden = !ids.length;
+    gettoni.replaceChildren(...ids.map((id, i) => h('li', {}, nomeId(id),
+      bottone('×', () => { imposta(ids.filter((_, j) => j !== i)); scelta.casella.focus(); }, {'aria-label': T.togli(nomeId(id))}))));
+  };
+  const scelta = sceltaVoce(T.aggiungiSecondo, '', id => id === escludiId || ids.includes(id),
+    v => imposta([...ids, (v.nuova ? creaVoce({nome: v.nome, tipo: v.tipo}) : v).id]));
+  mostra();
+  return h('fieldset', {}, h('legend', {}, T.secondo), h('p', {class: 'mut'}, T.secondoAiuto), gettoni, scelta.elemento);
+}
+
+function schedaModifica(v) {
+  const nuova = v === bozza;
+  const cambia = campi => {
+    if (v === bozza) {
+      // la voce entra nel mondo quando si scrive qualcosa: una scheda aperta e lasciata vuota non resta
+      bozza = null;
+      aggiungiVoce(mondo, v);
+      history.replaceState(null, '', `#m/${v.id}`);
+      finale.hidden = false;
+      relazioni.replaceChildren(riquadroRelazioni(v));
+    }
+    modificaVoce(mondo, v, campi);
+    indice.aggiorna(v);
+    cambiato(); elencoTraPoco();
+  };
+  const testo = (k, attr = {}) => h(attr.righe ? 'textarea' : 'input', {class: attr.righe > 1 && 'lungo', value: v[k], oninput: e => {
+    cambia({[k]: e.target.value});
+    if (k === 'nome') { titolo.textContent = nomeDi(v); titoloPagina(); }
+  }});
+  const righe = k => h('textarea', {value: v[k].join('\n'), oninput: e => cambia({[k]: e.target.value.split('\n').map(x => x.trim()).filter(Boolean)})});
+  const titolo = h('h2', {tabindex: '-1'}, nuova ? T.nuovaVoce : nomeDi(v));
+  const fatto = h('a', {class: 'bottone pri', href: `#v/${v.id}`}, T.fatto);
+  const finale = h('div', {class: 'row', hidden: nuova}, fatto, bottone(T.elimina, () => togliVoce(v)));
+  const relazioni = h('div', {}, !nuova && riquadroRelazioni(v));
+  const date = h('div', {class: 'g2'});
+  const mostraDate = () => date.replaceChildren(
+    campoData(T.inizio(v.tipo), v.inizio, d => cambia({inizio: d})), campoData(T.fine(v.tipo), v.fine, d => cambia({fine: d})));
+  mostraDate();
+  const compilati = v.sottotipo || v.altriNomi.length || v.descrizione || v.note || v.etichette.length || v.inizio || v.fine || v.verita !== 'vero' || v.secondo.length;
+  return [
+    h('div', {class: 'card', role: 'group', 'aria-label': T.modificaVoce(nuova ? T.nuovaVoce : nomeDi(v))},
+      h('div', {class: 'row testata'}, indietro(), titolo, finale),
+      h('div', {class: 'g2'}, campo(T.nome, testo('nome')),
+        campo(T.tipo, h('select', {value: v.tipo, onchange: e => {
+          cambia({tipo: e.target.value});
+          mostraDate();
+          relazioni.replaceChildren(riquadroRelazioni(v));
+        }}, opzioni(TIPI.map(t => [t, T.tipi[t]]))))),
+      campo(T.sintesi, testo('sintesi'), T.sintesiAiuto),
+      h('details', {open: !!compilati}, h('summary', {}, T.altriCampi),
+        campo(T.sottotipo, testo('sottotipo'), T.sottotipoAiuto),
+        campo(T.descrizione, testo('descrizione', {righe: 2}), T.descrizioneAiuto),
+        date,
+        h('div', {class: 'g2'}, campo(T.altriNomi, righe('altriNomi'), T.unoPerRiga), campo(T.etichette, righe('etichette'), T.unoPerRiga)),
+        campoVerita(v, cambia),
+        campoSecondo(v.secondo, v.id, secondo => cambia({secondo})),
+        campo(T.note, testo('note', {righe: 1}), T.noteAiuto))),
+    relazioni,
+  ];
+}
+
+/* ---------- relazioni ---------- */
+
+function rigaRelazione(v, r, modifica) {
+  const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
+  const a = indice.voci.get(r.a), b = indice.voci.get(r.b);
+  const dettagli = [T.periodo(r.inizio, r.fine, mondo.era), r.note].filter(Boolean).join(' · ');
+  const perEsteso = l.frase ? `${nomeId(l.altra)} ${testo} ${nomeDi(v)}` : `${testo} ${nomeId(l.altra)}`;
+  return h('li', {},
+    h('div', {}, l.frase ? [collegamento(l.altra), ` ${testo} ${nomeDi(v)}`] : [`${testo} `, collegamento(l.altra)], ' ', segno(r),
+      dettagli && h('div', {class: 'mut'}, dettagli),
+      r.secondo.length > 0 && h('div', {class: 'mut'}, `${T.secondo}: `, elencoNomi(r.secondo)),
+      a && b && !compatibile(r, a.tipo, b.tipo) && h('div', {class: 'avviso'}, T.nonCompatibile)),
+    h('div', {class: 'row'},
+      bottone(T.modifica, () => modifica(r), {'aria-label': T.azioneRelazione(T.modifica, perEsteso)}),
+      bottone(T.elimina, () => togliRelazione(r), {'aria-label': T.azioneRelazione(T.elimina, perEsteso)})));
+}
+
+function riquadroRelazioni(v) {
+  const posto = h('div'), righe = h('ul', {class: 'rel'});
+  const nuova = bottone(T.aggiungiRelazione, () => apriModulo(null));
+  const mostra = () => {
+    const tutte = relazioniDi(mondo, v.id);
+    righe.replaceChildren(...tutte.map(r => rigaRelazione(v, r, apriModulo)));
+    if (!tutte.length) righe.replaceChildren(h('li', {class: 'mut'}, T.nessunaRelazione));
+  };
+  const apriModulo = r => {
+    nuova.hidden = true;
+    const m = moduloRelazione(v, r, salvata => {
+      posto.replaceChildren();
+      nuova.hidden = false;
+      if (salvata) { mostra(); annuncia(T.relazioneAggiunta); }
+      nuova.focus();
+    });
+    posto.replaceChildren(m);
+    m.scrollIntoView({block: 'nearest'});
+    m.querySelector(r ? 'select' : 'input').focus();
+  };
+  mostra();
+  return h('section', {class: 'card', 'aria-label': T.relazioni}, h('h3', {}, T.relazioni), righe, posto, nuova);
+}
+
+function moduloRelazione(v, r, fine) {
+  const l = r && leggi(r, v.id);
+  const libera = r && (r.libera || !TABELLA.has(r.rel));
+  let altra = l ? indice.voci.get(l.altra) ?? {id: l.altra, assente: true} : null;
+  const dati = r ? {inizio: r.inizio, fine: r.fine, verita: r.verita, secondo: r.secondo, note: r.note} : {inizio: null, fine: null, verita: 'vero', secondo: [], note: ''};
+  const scelta = h('p', {role: 'status'}), errore = h('p', {class: 'avviso', role: 'alert'});
+  const tipoRel = h('select', {onchange: () => { gruppoLibero.hidden = tipoRel.value !== 'libera'; }});
+  const testo = h('input', {value: libera ? r.rel : ''});
+  const verso = h('select', {});
+  const gruppoLibero = h('div', {class: 'g2'}, campo(T.testoLibero, testo), campo(T.verso, verso));
+  const campoTipo = campo(T.relazione, tipoRel);
+  const nomeAltra = () => altra.assente ? T.voceAssente(altra.id) : nomeDi(altra);
+
+  const aggiorna = () => {
+    const primo = verso.value || l?.verso || 'd', prima = tipoRel.value;
+    campoTipo.hidden = !altra;
+    gruppoLibero.hidden = true;
+    if (!altra) return;
+    scelta.textContent = T.altraScelta(altra.nuova ? T.daCreare(altra.nome, T.tipi[altra.tipo]) : nomeAltra());
+    const voci = altra.assente ? [] : letture(v.tipo, altra.tipo).map(x => [`${x.verso}|${x.rel}`, x.testo]);
+    const attuale = r && !libera ? `${l.verso}|${r.rel}` : '';
+    // una relazione simmetrica letta dall'altra scheda è la stessa opzione
+    const equivale = attuale && (voci.find(([k]) => k === attuale) ?? voci.find(([k, t]) => t === l.testo && k.slice(2) === r.rel));
+    if (attuale && !equivale) voci.push([attuale, `${l.testo} (${T.nonCompatibile})`]);
+    voci.push(['libera', T.relazioneLibera]);
+    const valore = voci.some(([k]) => k === prima) ? prima : libera ? 'libera' : equivale?.[0] ?? (attuale || voci[0][0]);
+    tipoRel.replaceChildren(...opzioni(voci));
+    tipoRel.value = valore;
+    verso.replaceChildren(...opzioni([['d', `${nomeDi(v)} … ${nomeAltra()}`], ['i', `${nomeAltra()} … ${nomeDi(v)}`]]));
+    verso.value = primo;
+    gruppoLibero.hidden = valore !== 'libera';
+  };
+  const ricerca = sceltaVoce(T.altraVoce, T.altraVoceAiuto, id => id === v.id, x => { altra = x; errore.textContent = ''; aggiorna(); tipoRel.focus(); });
+  const salva = e => {
+    e.preventDefault();
+    const eLibera = tipoRel.value === 'libera';
+    errore.textContent = !altra ? T.serveVoce : eLibera && !testo.value.trim() ? T.serveTesto : '';
+    if (errore.textContent) return (altra ? testo : ricerca.casella).focus();
+    const [direzione, rel] = eLibera ? [verso.value, testo.value.trim()] : [tipoRel.value[0], tipoRel.value.slice(2)];
+    if (altra.nuova) altra = creaVoce({nome: altra.nome, tipo: altra.tipo});
+    let [a, b] = direzione === 'd' ? [v.id, altra.id] : [altra.id, v.id];
+    // non si scambiano a e b di una relazione simmetrica che già c'è
+    if (r && !eLibera && r.rel === rel && r.a === b && r.b === a && l.testo === rel) [a, b] = [b, a];
+    const campi = {a, rel, b, libera: eLibera, ...dati};
+    if (r) modificaRelazione(mondo, r, campi); else aggiungiRelazione(mondo, nuovaRelazione(campi));
+    cambiato();
+    fine(true);
+  };
+  aggiorna();
+  return h('form', {class: 'modulo', 'aria-label': r ? T.modificaRelazione : T.aggiungiRelazione, onsubmit: salva, onkeydown: e => {
+    if (e.key === 'Escape' && !e.defaultPrevented) fine(false);
+  }},
+  ricerca.elemento, scelta, campoTipo, gruppoLibero,
+  h('details', {open: !!(dati.inizio || dati.fine || dati.verita !== 'vero' || dati.secondo.length || dati.note)}, h('summary', {}, T.altriDati),
+    h('div', {class: 'g2'}, campoData(T.inizio(''), dati.inizio, d => { dati.inizio = d; }), campoData(T.fine(''), dati.fine, d => { dati.fine = d; })),
+    campoVerita(dati, x => Object.assign(dati, x)),
+    campoSecondo(dati.secondo, '', x => { dati.secondo = x; }),
+    campo(T.noteRelazione, h('textarea', {value: dati.note, oninput: e => { dati.note = e.target.value; }}))),
+  errore,
+  h('div', {class: 'row'}, h('button', {class: 'pri'}, r ? T.salva : T.aggiungi), bottone(T.annulla, () => fine(false))));
+}
+
+/* ---------- file ---------- */
+
+const nomeFile = m => `${piega(m.titolo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'mondo'}.orbis.json`;
+
+function scarica() {
+  if (!mondo) return;
+  const url = URL.createObjectURL(new Blob([scriviMondo(mondo)], {type: 'application/json'}));
+  h('a', {href: url, download: nomeFile(mondo)}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+const TIPO_FILE = {types: [{description: T.file.descrizioneTipo, accept: {'application/json': ['.json']}}]};
+async function finestraFile(apri) {
+  try { return await apri(); } catch (e) {
+    if (e.name !== 'AbortError') { console.error(e); await avverti(T.file.titolo, T.file.nonApribile); }
+    return null;
+  }
+}
+
+async function scegliFile() {
+  if (conFile()) {
+    const scelti = await finestraFile(() => showOpenFilePicker(TIPO_FILE));
+    if (scelti) await apriDaFile(scelti[0].name, () => scelti[0].getFile(), archivio.temporaneo ? null : scelti[0]);
+    return;
+  }
+  h('input', {type: 'file', accept: '.json,application/json', onchange: e => {
+    const f = e.target.files[0];
+    if (f) apriDaFile(f.name, async () => f, null);
+  }}).click();
+}
+
+const breve = v => { const t = JSON.stringify(v) ?? '–'; return t.length > 60 ? `${t.slice(0, 60)}…` : t; };
+function gruppo(titolo, righe) {
+  return righe.length > 0 && [h('h3', {}, titolo), h('ul', {}, righe.slice(0, 50).map(x => h('li', {}, x)), righe.length > 50 && h('li', {}, T.apertura.altri(righe.length - 50)))];
+}
+
+// Legge e controlla il testo di un file. → mondo, oppure null se non valido o se l'autore rinuncia.
+async function esamina(nome, testo) {
+  const A = T.apertura;
+  let r;
+  try { r = leggiMondo(testo); } catch (e) {
+    if (!(e instanceof ErroreFile)) console.error(e);
+    await avverti(A.nonRiuscita(nome), A.errori[e.codice] ?? A.errori.struttura);
+    return null;
+  }
+  if (!r.problemi.length && !r.orfane.length && !r.cicli.length) return r.mondo;
+  const nomi = new Map(r.mondo.voci.map(v => [v.id, nomeDi(v)]));
+  const scelta = await chiedi(A.riepilogo(nome), [
+    gruppo(A.correzioni(r.problemi.length), r.problemi.map(p => T.problemi[p.codice]({...p, valore: breve(p.valore)}))),
+    gruppo(A.orfane(r.orfane.length), r.orfane.map(o => o.dove)),
+    gruppo(A.cicli(r.cicli.length), r.cicli.map(c => [...c.voci, c.voci[0]].map(id => nomi.get(id) ?? id).join(` → `) + ` (${c.rel})`)),
+    h('p', {}, A.intatto)],
+  [...r.orfane.length ? [['escludi', A.escludi], ['conserva', A.conserva]] : [['apri', A.apri]], ['', T.annulla]]);
+  if (!scelta) return null;
+  if (scelta === 'escludi') escludiRelazioni(r.mondo, r.orfane);
+  return r.mondo;
+}
+
+async function apriDaFile(nome, leggiFile, handle) {
+  const A = T.apertura;
+  let testo;
+  try { testo = await (await leggiFile()).text(); } catch (e) { console.error(e); return avverti(A.nonRiuscita(nome), A.errori.lettura); }
+  const m = await esamina(nome, testo);
+  if (!m || (mondo && !await lascia())) return;
+  const qui = (await archivio.elenco()).find(x => x.id === m.id);
+  let copia = false;
+  if (qui) {
+    const scelta = await chiedi(A.esisteTitolo(titoloDi(qui)), h('p', {}, A.esisteTesto(T.dataReale(qui.modificato), T.dataReale(m.modificato))),
+      [['sostituisci', A.sostituisci], ['copia', A.copia], ['', T.annulla]]);
+    if (!scelta) return;
+    copia = scelta === 'copia';
+    if (copia) { m.id = nuovoId(); m.titolo = A.titoloCopia(titoloDi(m)); }
+  }
+  // il collegamento a un altro file non segue un mondo sostituito: verrebbe sovrascritto
+  if (qui && !copia) await archivio.togliFile(m.id);
+  const r = await archivio.salva(m, null);
+  canale?.postMessage(m.id);
+  naviga('');
+  mostraMondo(m, r);
+  await aggiornaMondi();
+  annuncia(A.aperto(titoloDi(m)));
+  if (handle && !copia && await chiedi(T.file.chiediCollegamento(nome), h('p', {}, T.file.spiegazione), [['si', T.file.collega], ['', T.file.nonCollegare]])) {
+    await stabilisci(handle, testo);
+  }
+}
+
+async function stabilisci(handle, testo) {
+  const m = mondo;
+  await collega(archivio, m.id, handle, testo);
+  if (await handle.queryPermission({mode: 'readwrite'}) !== 'granted') await chiediPermesso(archivio, m.id).catch(() => false);
+  sceltaRimandata = false;
+  await aggiornaFile();
+}
+
+async function collegaFile(nuovo) {
+  const m = mondo;
+  const scelto = await finestraFile(async () => nuovo ? showSaveFilePicker({...TIPO_FILE, suggestedName: nomeFile(m)}) : (await showOpenFilePicker(TIPO_FILE))[0]);
+  if (!scelto || mondo !== m) return;
+  let testo;
+  try { testo = await (await scelto.getFile()).text(); } catch { return avverti(T.file.titolo, T.apertura.errori.lettura); }
+  if (testo.trim()) {
+    let id;
+    try { id = leggiMondo(testo).mondo.id; } catch { /* non è un mondo */ }
+    if (id !== m.id) return avverti(T.file.titolo, T.file.altroMondo(scelto.name));
+    // stesso mondo, contenuto forse diverso: con un'impronta che non corrisponde l'app chiede quale versione tenere
+    if (testo.replace(/\r\n/g, '\n') !== scriviMondo(m)) return stabilisci(scelto, `${testo}\0`);
+  }
+  await stabilisci(scelto, testo);
+}
+
+async function scollegaFile() {
+  await archivio.togliFile(mondo.id);
+  esitoFile = {stato: 'nessuno'};
+  mostraStato(); mostraScheda();
+}
+
+function programmaFile() {
+  clearTimeout(timerFile);
+  timerFile = setTimeout(aggiornaFile, 1500);
+}
+
+function aggiornaFile(forza = false) {
+  clearTimeout(timerFile);
+  timerFile = 0;
+  codaFile = codaFile.then(async () => {
+    const m = mondo;
+    if (!m) return;
+    const prima = esitoFile.stato, esito = await sincronizza(archivio, m, {forza: forza === true});
+    if (mondo !== m) return;
+    esitoFile = esito;
+    if (esito.errore) console.error(esito.errore);
+    mostraStato();
+    if (esito.stato !== prima && rotta().vista === 'mondo') mostraScheda();
+    if (esito.stato === 'cambiato' && !sceltaRimandata) { sceltaRimandata = true; scegliVersione(m, esito); }
+  }).catch(e => console.error(e));
+  return codaFile;
+}
+
+async function scegliVersione(m, {nome, testo}) {
+  const V = T.versioni;
+  let data = V.illeggibile;
+  try { data = T.dataReale(leggiMondo(testo).mondo.modificato); } catch { /* resta «non leggibile» */ }
+  const scelta = await chiedi(V.fileTitolo(nome), h('p', {}, V.fileTesto), [['app', V.app(T.dataReale(m.modificato))], ['file', V.file(data)], ['', V.dopo]]);
+  if (!scelta || mondo !== m) return;
+  if (scelta === 'app') { sceltaRimandata = false; return aggiornaFile(true); }
+  const dalFile = await esamina(nome, testo);
+  if (!dalFile || mondo !== m) return;
+  if (dalFile.id !== m.id) return avverti(V.fileTitolo(nome), T.file.altroMondo(nome));
+  const {handle} = await archivio.leggiFile(m.id);
+  await codaSalva;
+  const r = await archivio.salva(dalFile, null);
+  await collega(archivio, m.id, handle, testo);
+  canale?.postMessage(m.id);
+  mostraMondo(dalFile, r);
+  await aggiornaMondi();
+}
+
+async function azioneFile() {
+  const {stato} = esitoFile;
+  if (stato === 'mancante') { naviga('mondo'); return mostraScheda(true); }
+  if (stato === 'permesso') await chiediPermesso(archivio, mondo.id).catch(e => console.error(e));
+  sceltaRimandata = false;
+  await aggiornaFile();
+}
+
+/* ---------- avvio ---------- */
+
+async function avvia() {
+  applicaTema();
+  scuro.addEventListener('change', applicaTema);
+  try { archivio = await apriArchivio(() => location.reload()); } catch (e) { console.error(e); archivio = archivioTemporaneo(); }
+  componiPagina(); // solo ora: ogni comando ha bisogno dell'archivio
+  await aggiornaMondi();
+  await apriPrimo();
+
+  addEventListener('hashchange', () => mostraScheda(true));
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (esitoFile.stato === 'ok') salvaOra().then(() => aggiornaFile()); else scarica();
+    } else if (e.key === '/' && mondo && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest('input,textarea,select')) {
+      e.preventDefault();
+      if (getComputedStyle(elenco).display === 'none') { naviga(''); mostraScheda(); }
+      cerca.focus();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') salvaOra(); else if (mondo) aggiornaFile();
+  });
+  addEventListener('focus', () => { if (mondo && !sporco) aggiornaFile(); });
+  addEventListener('beforeunload', e => { if (sporco || (archivio.temporaneo && mondo)) { salvaOra(); e.preventDefault(); } });
+  canale?.addEventListener('message', e => daAltraFinestra(e.data));
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+}
+avvia();

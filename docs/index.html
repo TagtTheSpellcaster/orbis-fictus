@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<!-- Orbis Fictus. Copyright (C) 2026 Alessandro Valli. Licenza GPL-3.0-or-later: https://www.gnu.org/licenses/
+     File prodotto da build.py a partire da src/: non modificarlo a mano. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5JtzsnCth2Hi9+JWDKyyK3zhm0qQLO4jd4YlZaDYT8k='; style-src 'sha256-8aQnexVZORWhX1+keyFTxF25f+VNe0yH5/gM1Dh98Ko='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Orbis Fictus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%234a5a70' stroke-width='2'/%3E%3Cellipse cx='8' cy='8' rx='2.6' ry='6.5' fill='none' stroke='%234a5a70'/%3E%3Cpath d='M1.5 8h13' stroke='%234a5a70'/%3E%3C/svg%3E">
+<style>
+/* Palette di Arcana Narrativa. --bordo delimita i campi: contrasto di almeno 3:1 con --pan */
+:root{color-scheme:light;--bg:#efece6;--pan:#faf8f5;--ink:#2b2b2b;--mut:#625f58;--line:#d9d4ca;--bordo:#8a857b;--acc:#4a5a70;--on:#faf8f5;--warn:#8a5a14}
+:root[data-tema=scuro]{color-scheme:dark;--bg:#1b1c1e;--pan:#242527;--ink:#d8d5ce;--mut:#a09d96;--line:#3b3c40;--bordo:#7d7e84;--acc:#a3b4cb;--on:#1b1c1e;--warn:#d3a356}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h2[tabindex]:focus{outline:none}
+a{color:var(--acc)}
+.salta{position:absolute;left:-999px}
+.salta:focus{left:8px;top:8px;z-index:9;background:var(--pan);padding:6px 10px}
+header{background:var(--pan);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0 8px 0 0}
+header label{display:flex;align-items:center;gap:6px;margin:0}
+header select{width:auto;max-width:220px;margin:0}
+#salvato{margin-left:auto}
+button,select,input,textarea,.bottone{font:inherit;color:inherit;background:var(--pan);border:1px solid var(--bordo);border-radius:6px;padding:6px 10px}
+button,.bottone{cursor:pointer;text-decoration:none;display:inline-block}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+input,textarea,select{width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--acc)}
+textarea{resize:vertical;min-height:64px}
+textarea.lungo{min-height:200px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}
+label>input,label>textarea,label>select{margin-top:3px;color:var(--ink);font-size:15px}
+label.spunta{display:flex;gap:6px;align-items:center;margin:0;align-self:end;padding:8px 0}
+label.spunta>input{margin:0}
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+main.solo{grid-template-columns:minmax(0,1fr)}
+#elenco{position:sticky;top:16px;display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+#elenco .g2{grid-template-columns:3fr 2fr}
+#elenco ul{list-style:none;margin:8px 0 0;padding:2px;overflow:auto;flex:1}
+#elenco li{content-visibility:auto;contain-intrinsic-size:auto 52px;margin-bottom:4px;padding:2px}
+#elenco li a{display:block;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--pan);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+#elenco li a[aria-current]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+#elenco li small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#elenco li a[aria-current] small{color:inherit}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.g2>*{min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mut{color:var(--mut);font-size:13px}
+.avviso{color:var(--warn);font-size:13px;margin:4px 0}
+h2{font-size:20px;margin:0;overflow-wrap:anywhere;flex:1;min-width:0}
+.testata{margin-bottom:12px}
+h3{font-size:16px;margin:0 0 8px}
+.sintesi{font-size:16px}
+.testo{overflow-wrap:anywhere;font:16px/1.65 Georgia,serif;max-width:44rem}
+.testo p,.testo blockquote{white-space:pre-line}
+.testo blockquote{margin-left:0;padding-left:14px;border-left:3px solid var(--line)}
+.testo h4{margin:18px 0 6px;font-size:1.05em}.testo h4.t1{font-size:1.3em}.testo h4.t2{font-size:1.15em}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:12px 0}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.segno{border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 6px;font-size:13px}
+.rel{list-style:none;margin:0 0 12px;padding:0}
+.rel>li{display:flex;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.rel>li>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.rel button{padding:2px 8px;font-size:13px}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px 10px;min-width:0}
+legend{font-size:13px;color:var(--mut)}
+.data{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:0 10px}
+.data label{margin:0}
+.data input:not([type=checkbox]){min-width:0;padding:6px 8px}
+.data .avviso{grid-column:1/-1}
+details{margin:0 0 12px}
+summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
+.modulo{border:1px solid var(--bordo);border-radius:8px;padding:12px;margin:8px 0}
+.gettoni{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0}
+.gettoni li{border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 8px;overflow-wrap:anywhere}
+.gettoni button{border:0;padding:0 6px}
+.scelta{position:relative}
+.scelta [role=listbox]{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;max-height:280px;overflow:auto;background:var(--pan);border:1px solid var(--bordo);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.scelta [role=option]{padding:5px 8px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
+.scelta [role=option][aria-selected=true]{background:var(--acc);color:var(--on)}
+.scelta [role=option][aria-selected=true] .mut{color:inherit}
+dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin-bottom:10px}
+dialog ul{max-height:30vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere}
+.nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+.indietro{display:none}
+@media (max-width:720px){
+  main{grid-template-columns:minmax(0,1fr);padding:10px}
+  main[data-vista=elenco] #scheda,main[data-vista=scheda] #elenco{display:none}
+  main.solo #scheda{display:block!important}
+  #elenco{position:static;max-height:none}
+  .indietro{display:inline-block}
+  .row>h2{order:1;flex-basis:100%}
+  .g2{grid-template-columns:minmax(0,1fr)}
+  .rel>li{flex-wrap:wrap}
+  .rel>li>div:first-child{flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<noscript>Orbis Fictus richiede JavaScript.</noscript>
+<script type="module">
+// Tutti i testi dell'interfaccia. Le letture delle relazioni stanno in relazioni.js, perché fanno parte del formato.
+
+const plurale = (n, uno, molti) => `${n.toLocaleString('it')} ${n === 1 ? uno : molti}`;
+const giornoAnno = d => [d.giorno, d.mese, d.anno].filter(x => x !== null).join('/');
+const conEra = (t, era) => era ? `${t} ${era}` : t;
+const senzaEra = d => (d.circa ? 'circa ' : '') + giornoAnno(d);
+
+const T = {
+  app: 'Orbis Fictus',
+  copyright: 'Officina degli Enigmi – Copyright © 2026 by Alessandro Valli',
+  versione: v => `Orbis Fictus ${v} · GPL-3.0`,
+
+  saltaAllaScheda: 'Vai alla scheda',
+  scheda: 'Scheda',
+  mondo: 'Mondo',
+  nuovoMondo: 'Nuovo mondo',
+  datiMondo: 'Dati del mondo',
+  apriFile: 'Apri file',
+  salvaFile: 'Salva file',
+  tema: {chiaro: 'Tema: chiaro', scuro: 'Tema: scuro', auto: 'Tema: automatico'},
+  senzaTitolo: '(senza titolo)',
+  senzaNome: '(senza nome)',
+  voceAssente: id => `(voce inesistente: ${id})`,
+
+  benvenuto: 'Un archivio di schede collegate per descrivere un mondo immaginario.',
+  benvenutoAiuto: 'Crea un mondo oppure apri un file .orbis.json.',
+  mondoVuoto: 'Il mondo è vuoto. Comincia da «Nuova voce».',
+  titolo: 'Titolo',
+  descrizione: 'Descrizione',
+  era: 'Sigla dell’era',
+  eraAiuto: 'Compare dopo l’anno, per esempio «d.F.».',
+  annoCorrente: 'Anno corrente',
+  annoNonIntero: 'L’anno deve essere un numero intero, anche negativo: finché non lo è, non viene salvato.',
+  conteggio: (v, r) => `${plurale(v, 'voce', 'voci')}, ${plurale(r, 'relazione', 'relazioni')}`,
+  eliminaMondo: 'Elimina il mondo',
+  confermaMondo: t => `Eliminare «${t}» da questo browser?`,
+  confermaMondoDettagli: (v, r) => `Contiene ${T.conteggio(v, r)}. I file su disco non vengono toccati. Si può annullare fino alla chiusura della pagina.`,
+  elimina: 'Elimina',
+  annulla: 'Annulla',
+  chiudi: 'Chiudi',
+
+  elenco: 'Elenco delle voci',
+  cerca: 'Cerca',
+  cercaAiuto: 'Nome, etichette, testo',
+  filtroTipo: 'Tipo',
+  tuttiTipi: 'Tutti i tipi',
+  trovate: n => n ? plurale(n, 'voce', 'voci') : 'Nessuna voce trovata',
+  trovatoIn: {altriNomi: 'negli altri nomi', etichette: 'nelle etichette', sottotipo: 'nel sottotipo', sintesi: 'nella sintesi', descrizione: 'nella descrizione', note: 'nelle note'},
+  nuovaVoce: 'Nuova voce',
+  tornaElenco: '← Elenco',
+
+  tipi: {luogo: 'Luogo', popolo: 'Popolo', stato: 'Stato o fazione', religione: 'Religione', lingua: 'Lingua', personaggio: 'Personaggio', evento: 'Evento', altro: 'Altro'},
+  verita: {vero: 'Vero', falso: 'Falso', incerto: 'Incerto'},
+  nome: 'Nome',
+  tipo: 'Tipo',
+  sintesi: 'Sintesi',
+  sintesiAiuto: 'Una riga, per la consultazione rapida.',
+  altriCampi: 'Altri campi',
+  sottotipo: 'Sottotipo',
+  sottotipoAiuto: 'Testo libero: città, monarchia, guerra…',
+  altriNomi: 'Altri nomi',
+  unoPerRiga: 'Uno per riga.',
+  etichette: 'Etichette',
+  descrizioneAiuto: 'Markdown: titoli, **grassetto**, *corsivo*, elenchi, citazioni e link.',
+  note: 'Note dell’autore',
+  noteAiuto: 'Visibili solo in modifica.',
+  inizio: t => t === 'personaggio' ? 'Nascita' : 'Inizio',
+  fine: t => t === 'personaggio' ? 'Morte' : 'Fine',
+  anno: 'Anno', mese: 'Mese', giorno: 'Giorno', circa: 'Circa',
+  avvisiData: {
+    nonIntero: 'Servono numeri interi; mese e giorno partono da 1. La parte non valida non viene salvata.',
+    annoMancante: 'Senza l’anno la data non viene salvata.',
+    meseMancante: 'Il giorno richiede il mese: finché manca, non viene salvato.',
+  },
+  statoVerita: 'Nel mondo è',
+  secondo: 'Secondo',
+  secondoAiuto: 'Chi sostiene questo contenuto, vero o falso che sia.',
+  aggiungiSecondo: 'Aggiungi chi lo sostiene',
+  togli: nome => `Togli ${nome}`,
+  modifica: 'Modifica',
+  fatto: 'Fatto',
+  modificaVoce: nome => `Modifica di ${nome}`,
+
+  data: (d, era) => conEra(senzaEra(d), era),
+  periodo(inizio, fine, era) {
+    if (inizio && fine) return conEra(`${senzaEra(inizio)} – ${senzaEra(fine)}`, era);
+    if (inizio) return `${T.data(inizio, era)} – …`;
+    return fine ? `… – ${T.data(fine, era)}` : '';
+  },
+
+  relazioni: 'Relazioni',
+  nessunaRelazione: 'Nessuna relazione.',
+  aggiungiRelazione: 'Aggiungi relazione',
+  modificaRelazione: 'Modifica relazione',
+  altraVoce: 'Altra voce',
+  altraVoceAiuto: 'Scrivi per cercare. Se la voce non esiste puoi crearla dall’elenco.',
+  altraScelta: nome => `Scelta: ${nome}`,
+  daCreare: (nome, tipo) => `${nome} (nuova voce: ${tipo})`,
+  crea: (nome, tipo) => `Crea «${nome}» come ${tipo.toLowerCase()}`,
+  relazione: 'Relazione',
+  relazioneLibera: 'Testo libero…',
+  relazioneSenzaTesto: '(relazione senza testo)',
+  nonCompatibile: 'non compatibile con i tipi delle due voci',
+  testoLibero: 'Testo della relazione',
+  verso: 'Verso',
+  altriDati: 'Periodo, verità e note',
+  noteRelazione: 'Note',
+  aggiungi: 'Aggiungi',
+  salva: 'Salva',
+  serveVoce: 'Scegli l’altra voce dall’elenco dei risultati.',
+  serveTesto: 'Scrivi il testo della relazione.',
+  azioneRelazione: (azione, testo) => `${azione}: ${testo}`,
+  relazioneAggiunta: 'Relazione salvata.',
+
+  annullaEliminazione: cosa => `Annulla: elimina ${cosa}`,
+  cosaVoce: nome => `«${nome}»`,
+  cosaRelazione: 'relazione',
+  cosaMondo: nome => `mondo «${nome}»`,
+  eliminata: (cosa, n) => `Eliminata: ${cosa}${n ? `, con ${plurale(n, 'relazione', 'relazioni')}` : ''}. Si può annullare.`,
+  ripristinata: cosa => `Ripristinato: ${cosa}.`,
+
+  salvataggio: {
+    attesa: 'Salvataggio…',
+    ok: 'Salvato nel browser',
+    errore: 'NON salvato nel browser: usa «Salva file»',
+    temporaneo: 'Il browser non permette l’archivio: usa «Salva file» prima di chiudere',
+  },
+  file: {
+    titolo: 'File collegato',
+    spiegazione: 'L’app aggiorna il file poco dopo ogni modifica, e chiede che cosa fare se è cambiato altrove.',
+    nonDisponibile: 'Questo browser non permette di collegare un file. Usa «Salva file» e «Apri file».',
+    nuovo: 'Collega a un file nuovo',
+    esistente: 'Collega a un file esistente',
+    scollega: 'Scollega',
+    nessuno: 'Nessun file collegato.',
+    ok: n => `${n} aggiornato`,
+    permesso: n => `${n}: serve il permesso`,
+    cambiato: n => `${n} è cambiato fuori dall’app`,
+    mancante: n => `${n} non si trova più`,
+    errore: n => `${n}: scrittura non riuscita`,
+    azione: {permesso: 'Riattiva il file', cambiato: 'Scegli la versione', mancante: 'Dati del mondo', errore: 'Riprova'},
+    chiediCollegamento: n => `Collegare il mondo a ${n}?`,
+    collega: 'Collega',
+    nonCollegare: 'Non collegare',
+    altroMondo: n => `${n} contiene un altro mondo. Aprilo con «Apri file» oppure scegli un file diverso.`,
+    nonApribile: 'La finestra di scelta del file non si apre qui.',
+    descrizioneTipo: 'Mondo di Orbis Fictus',
+  },
+  versioni: {
+    fileTitolo: n => `${n} è cambiato fuori dall’app`,
+    altroveTitolo: 'Mondo modificato in un’altra finestra',
+    altroveTesto: 'Le due finestre contengono versioni diverse. Quale vuoi tenere?',
+    fileTesto: 'Quale versione vuoi tenere? L’altra viene sostituita.',
+    app: d => `Quella dell’app (${d})`,
+    file: d => `Quella del file (${d})`,
+    questa: 'Quella di questa finestra',
+    altra: 'Quella dell’altra finestra',
+    entrambe: 'Conserva entrambe (questa diventa una copia)',
+    dopo: 'Decidi più tardi',
+    illeggibile: 'non leggibile',
+    eliminatoAltrove: 'Il mondo è stato eliminato in un’altra finestra. Vuoi conservarlo?',
+    conserva: 'Conserva',
+    scarta: 'Lascialo eliminato',
+    aggiornata: 'Mondo aggiornato da un’altra finestra.',
+  },
+  apertura: {
+    nonRiuscita: n => `${n} non si può aprire`,
+    errori: {
+      nonJson: 'Il contenuto non è JSON valido: il file potrebbe essere incompleto o danneggiato.',
+      formatoDiverso: 'Non è un file di Orbis Fictus.',
+      schemaFuturo: 'È stato creato con una versione più recente dell’app. Aprirlo qui farebbe perdere dati.',
+      schemaNonValido: 'Il numero di schema non è valido.',
+      struttura: 'Le voci o le relazioni non sono un elenco.',
+      lettura: 'Il browser non riesce a leggere il file.',
+    },
+    riepilogo: n => `${n}: da controllare`,
+    intatto: 'Il file originale non cambia, a meno che tu non lo salvi o lo colleghi.',
+    correzioni: n => plurale(n, 'segnalazione', 'segnalazioni'),
+    orfane: n => `${plurale(n, 'relazione punta', 'relazioni puntano')} a voci inesistenti`,
+    cicli: n => `${plurale(n, 'ciclo', 'cicli')} nelle relazioni (non vengono corretti)`,
+    altri: n => `…e altre ${n}`,
+    apri: 'Apri',
+    escludi: 'Apri escludendo le relazioni orfane',
+    conserva: 'Apri conservandole',
+    esisteTitolo: t => `«${t}» è già in questo browser`,
+    esisteTesto: (qui, file) => `Nel browser: modificato il ${qui}. Nel file: ${file}. Se sostituisci, la versione nel browser va persa.`,
+    sostituisci: 'Sostituisci',
+    copia: 'Apri come copia',
+    titoloCopia: t => `${t} (copia)`,
+    aperto: t => `Aperto: ${t}.`,
+  },
+  problemi: {
+    valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
+    data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
+    tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
+    idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,
+    idDoppio: p => `${p.dove}: identificatore già usato (${p.valore}), sostituito`,
+    elementoScartato: p => `${p.dove}: non è una scheda o una relazione (${p.valore}), escluso`,
+    relSconosciuta: p => `${p.dove}: relazione non prevista, letta come testo libero`,
+    secondoAssente: p => `${p.dove}: «secondo» cita una voce inesistente (${p.valore}), conservata`,
+  },
+  dataReale: iso => new Date(iso).toLocaleString('it', {dateStyle: 'short', timeStyle: 'short'}),
+  mondoPredefinito: 'Nuovo mondo',
+};
+
+// Relazioni tra voci: tabella di FORMATO.md, letture inverse, compatibilità e cicli. Nessun accesso al browser.
+
+const ALLEABILI = ['popolo', 'stato', 'religione', 'personaggio'];
+const DERIVABILI = ['popolo', 'stato', 'religione', 'lingua'];
+const COMPONIBILI = ['popolo', 'stato', 'evento'];
+const tra = (da, a) => (x, y) => da.includes(x) && a.includes(y);
+
+// inversa null = relazione simmetrica
+const TABELLA = new Map([
+  ['si trova in', {inversa: 'contiene', ammette: tra(['luogo', 'evento'], ['luogo'])}],
+  ['vive in', {inversa: 'è abitato da', ammette: tra(['personaggio', 'popolo'], ['luogo'])}],
+  ['controlla', {inversa: 'è controllato da', ammette: tra(['stato'], ['luogo'])}],
+  ['fa parte di', {inversa: 'comprende', ammette: (x, y) => x === y && COMPONIBILI.includes(x)}],
+  ['appartiene a', {inversa: 'ha tra i membri', ammette: tra(['personaggio'], ['popolo', 'stato', 'religione'])}],
+  ['guida', {inversa: 'è guidato da', ammette: tra(['personaggio'], ['popolo', 'stato', 'religione'])}],
+  ['parla', {inversa: 'è parlata da', ammette: tra(['personaggio', 'popolo'], ['lingua'])}],
+  ['professa', {inversa: 'è professata da', ammette: tra(['personaggio', 'popolo', 'stato'], ['religione'])}],
+  ['deriva da', {inversa: 'ha dato origine a', ammette: (x, y) => x === y && DERIVABILI.includes(x)}],
+  ['è genitore di', {inversa: 'è figlio o figlia di', ammette: tra(['personaggio'], ['personaggio'])}],
+  ['è coniuge di', {inversa: null, ammette: tra(['personaggio'], ['personaggio'])}],
+  ['è alleato di', {inversa: null, ammette: tra(ALLEABILI, ALLEABILI)}],
+  ['è in conflitto con', {inversa: null, ammette: tra(ALLEABILI, ALLEABILI)}],
+  ['coinvolge', {inversa: 'è coinvolto in', ammette: (x, y) => x === 'evento' && !!y && y !== 'evento'}],
+  ['ha causato', {inversa: 'è stato causato da', ammette: tra(['evento'], ['evento'])}],
+]);
+
+const SENZA_CICLI = ['si trova in', 'fa parte di', 'deriva da', 'è genitore di'];
+
+const predefinita = r => !r.libera && TABELLA.has(r.rel);
+
+// Come si legge la relazione dalla scheda `id`. frase = va letta per intero («altra» testo «questa»),
+// perché una relazione libera non ha una lettura inversa.
+function leggi(r, id) {
+  const diretta = r.a === id;
+  const voce = predefinita(r) ? TABELLA.get(r.rel) : null;
+  return {
+    altra: diretta ? r.b : r.a,
+    verso: diretta ? 'd' : 'i',
+    testo: diretta || !voce ? r.rel : voce.inversa ?? r.rel,
+    frase: !diretta && !voce,
+  };
+}
+
+const relazioniDi = (mondo, id) => mondo.relazioni.filter(r => r.a === id || r.b === id);
+
+// Letture ammesse da una voce di tipo `questa` verso una di tipo `altra`, nei due versi.
+function letture(questa, altra) {
+  const esito = [];
+  for (const [rel, {inversa, ammette}] of TABELLA) {
+    if (ammette(questa, altra)) esito.push({rel, verso: 'd', testo: rel});
+    if (inversa && ammette(altra, questa)) esito.push({rel, verso: 'i', testo: inversa});
+  }
+  return esito;
+}
+
+const compatibile = (r, tipoA, tipoB) => !predefinita(r) || TABELLA.get(r.rel).ammette(tipoA, tipoB);
+
+// Cicli nelle relazioni che non dovrebbero averne: [{rel, voci: [id, …]}]. Visita iterativa: regge catene lunghe.
+function cicli(mondo) {
+  const esito = [];
+  for (const rel of SENZA_CICLI) {
+    const archi = new Map();
+    for (const r of mondo.relazioni) {
+      if (r.rel !== rel || r.libera) continue;
+      if (!archi.has(r.a)) archi.set(r.a, []);
+      archi.get(r.a).push(r.b);
+    }
+    const visti = new Set();
+    for (const radice of archi.keys()) {
+      if (visti.has(radice)) continue;
+      const cammino = [radice], posto = new Map([[radice, 0]]), indici = [0];
+      visti.add(radice);
+      while (cammino.length) {
+        const n = cammino.at(-1), prossimo = (archi.get(n) ?? [])[indici[indici.length - 1]++];
+        if (prossimo === undefined) {
+          posto.delete(n); cammino.pop(); indici.pop();
+        } else if (posto.has(prossimo)) {
+          esito.push({rel, voci: cammino.slice(posto.get(prossimo))});
+        } else if (!visti.has(prossimo)) {
+          visti.add(prossimo); posto.set(prossimo, cammino.length); cammino.push(prossimo); indici.push(0);
+        }
+      }
+    }
+  }
+  return esito;
+}
+
+// Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
+
+const FORMATO = 'orbis-fictus';
+const SCHEMA = 1;
+const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
+const VERITA = ['vero', 'falso', 'incerto'];
+
+const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+const nuovoId = () => crypto.randomUUID();
+const adesso = () => new Date().toISOString();
+
+const oggetto = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+class ErroreFile extends Error {
+  constructor(codice) { super(codice); this.name = 'ErroreFile'; this.codice = codice; }
+}
+
+// Testo del file → {mondo, problemi, orfane, cicli}. Lancia ErroreFile se il file non è utilizzabile.
+function leggiMondo(testo) {
+  let grezzo;
+  try { grezzo = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
+  return normalizza(grezzo);
+}
+
+// Completa i campi mancanti senza dirlo; ogni altra correzione finisce in `problemi`.
+// I campi sconosciuti e l'ordine delle chiavi restano come nel file.
+function normalizza(grezzo, ora = adesso()) {
+  if (!oggetto(grezzo) || grezzo.formato !== FORMATO) throw new ErroreFile('formatoDiverso');
+  const schema = grezzo.schemaDati ?? SCHEMA;
+  if (!Number.isInteger(schema) || schema < 1) throw new ErroreFile('schemaNonValido');
+  if (schema > SCHEMA) throw new ErroreFile('schemaFuturo');
+  for (const k of ['voci', 'relazioni']) {
+    if (grezzo[k] !== undefined && !Array.isArray(grezzo[k])) throw new ErroreFile('struttura');
+  }
+
+  const problemi = [];
+  const segnala = (codice, dove, campo, valore) => problemi.push({codice, dove, campo, valore});
+
+  const testo = (o, k, dove, base = '') => {
+    const v = o[k];
+    if (typeof v === 'string') return;
+    o[k] = base;
+    if (v === undefined || v === null) return;
+    if (typeof v === 'number' || typeof v === 'boolean') o[k] = String(v);
+    segnala('valore', dove, k, v);
+  };
+  const istante = (o, k, dove) => {
+    const v = o[k];
+    if (typeof v === 'string' && !Number.isNaN(Date.parse(v))) return;
+    o[k] = ora;
+    if (v !== undefined && v !== null) segnala('valore', dove, k, v);
+  };
+  const elenco = (o, k, dove) => {
+    const v = o[k];
+    if (v === undefined || v === null) { o[k] = []; return; }
+    if (!Array.isArray(v)) { o[k] = []; segnala('valore', dove, k, v); return; }
+    o[k] = v.filter(x => typeof x === 'string');
+    if (o[k].length !== v.length) segnala('valore', dove, k, v.filter(x => typeof x !== 'string'));
+  };
+  const data = (o, k, dove) => {
+    const v = o[k];
+    if (v === undefined || v === null) { o[k] = null; return; }
+    if (!oggetto(v) || !Number.isSafeInteger(v.anno)) { o[k] = null; segnala('data', dove, k, v); return; }
+    const d = {...v};
+    let guasta = false;
+    for (const p of ['mese', 'giorno']) {
+      if (d[p] === undefined || d[p] === null) d[p] = null;
+      else if (!Number.isSafeInteger(d[p]) || d[p] < 1) { d[p] = null; guasta = true; }
+    }
+    if (d.giorno !== null && d.mese === null) { d.giorno = null; guasta = true; }
+    if (typeof d.circa !== 'boolean') { guasta ||= d.circa !== undefined && d.circa !== null; d.circa = !!d.circa; }
+    if (guasta) segnala('data', dove, k, v);
+    o[k] = d;
+  };
+  const verita = (o, dove) => {
+    const v = o.verita;
+    if (VERITA.includes(v)) return;
+    o.verita = 'vero';
+    if (v !== undefined && v !== null) segnala('valore', dove, 'verita', v);
+  };
+  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa
+  const cambiati = new Map();
+  const identifica = (o, usati, dove) => {
+    const v = o.id;
+    if (idValido(v) && !usati.has(v)) { usati.add(v); return; }
+    o.id = nuovoId();
+    usati.add(o.id);
+    if (idValido(v)) segnala('idDoppio', dove, 'id', v);
+    else {
+      segnala('idNonValido', dove, 'id', v);
+      if (v !== undefined && usati !== idRelazioni && !cambiati.has(v)) cambiati.set(v, o.id);
+    }
+  };
+  const idVoci = new Set(), idRelazioni = new Set();
+
+  const mondo = {...grezzo, schemaDati: SCHEMA};
+  if (!idValido(mondo.id)) { segnala('idNonValido', '', 'id', mondo.id); mondo.id = nuovoId(); }
+  for (const k of ['titolo', 'descrizione', 'era']) testo(mondo, k, '');
+  if (!Number.isSafeInteger(mondo.annoCorrente)) {
+    if (mondo.annoCorrente !== undefined && mondo.annoCorrente !== null) segnala('valore', '', 'annoCorrente', mondo.annoCorrente);
+    mondo.annoCorrente = null;
+  }
+  for (const k of ['creato', 'modificato']) istante(mondo, k, '');
+
+  mondo.voci = [];
+  for (const [i, g] of (grezzo.voci ?? []).entries()) {
+    if (!oggetto(g)) { segnala('elementoScartato', `voci[${i}]`, '', g); continue; }
+    const v = {...g};
+    testo(v, 'nome', `voci[${i}]`);
+    const dove = v.nome || `voci[${i}]`;
+    identifica(v, idVoci, dove);
+    testo(v, 'sottotipo', dove);
+    if (!TIPI.includes(v.tipo)) {
+      segnala('tipo', dove, 'tipo', v.tipo);
+      if (!v.sottotipo && typeof v.tipo === 'string') v.sottotipo = v.tipo;
+      v.tipo = 'altro';
+    }
+    elenco(v, 'altriNomi', dove);
+    for (const k of ['sintesi', 'descrizione', 'note']) testo(v, k, dove);
+    elenco(v, 'etichette', dove);
+    data(v, 'inizio', dove); data(v, 'fine', dove);
+    verita(v, dove);
+    elenco(v, 'secondo', dove);
+    istante(v, 'creato', dove); istante(v, 'modificato', dove);
+    mondo.voci.push(v);
+  }
+
+  mondo.relazioni = [];
+  const nomi = new Map(mondo.voci.map(v => [v.id, v.nome || v.id]));
+  const orfane = [];
+  for (const [i, g] of (grezzo.relazioni ?? []).entries()) {
+    if (!oggetto(g)) { segnala('elementoScartato', `relazioni[${i}]`, '', g); continue; }
+    const r = {...g};
+    for (const k of ['a', 'b']) {
+      if (cambiati.has(r[k])) r[k] = cambiati.get(r[k]);
+      testo(r, k, `relazioni[${i}]`);
+    }
+    testo(r, 'rel', `relazioni[${i}]`);
+    const dove = `${nomi.get(r.a) ?? r.a} ${r.rel} ${nomi.get(r.b) ?? r.b}`;
+    identifica(r, idRelazioni, dove);
+    if (typeof r.libera !== 'boolean') {
+      if (r.libera !== undefined && r.libera !== null) segnala('valore', dove, 'libera', r.libera);
+      r.libera = !TABELLA.has(r.rel);
+    } else if (!r.libera && !TABELLA.has(r.rel)) segnala('relSconosciuta', dove, 'rel', r.rel);
+    data(r, 'inizio', dove); data(r, 'fine', dove);
+    verita(r, dove);
+    elenco(r, 'secondo', dove);
+    testo(r, 'note', dove);
+    mondo.relazioni.push(r);
+    if (!nomi.has(r.a) || !nomi.has(r.b)) orfane.push({id: r.id, dove});
+  }
+
+  for (const o of [...mondo.voci, ...mondo.relazioni]) {
+    o.secondo = o.secondo.map(id => cambiati.get(id) ?? id);
+    for (const id of o.secondo) if (!nomi.has(id)) segnala('secondoAssente', o.nome ?? `${nomi.get(o.a) ?? o.a} ${o.rel} ${nomi.get(o.b) ?? o.b}`, 'secondo', id);
+  }
+  return {mondo, problemi, orfane, cicli: cicli(mondo)};
+}
+
+function escludiRelazioni(mondo, orfane) {
+  const via = new Set(orfane.map(o => o.id));
+  mondo.relazioni = mondo.relazioni.filter(r => !via.has(r.id));
+}
+
+const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
+  : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
+  : JSON.stringify(v ?? null);
+
+// Una voce per riga: le differenze tra due versioni del file restano leggibili.
+function scriviMondo(mondo) {
+  const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
+    const righe = (k === 'voci' || k === 'relazioni') && v.length;
+    return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
+  });
+  return `{\n${campi.join(',\n')}\n}\n`;
+}
+
+// Data scritta a mano nei campi di testo → {data, avviso}. L'avviso non impedisce il salvataggio.
+function componiData(campi, base = null) {
+  const intero = t => /^[-+]?\d+$/.test(t.trim()) && Number.isSafeInteger(Number(t)) ? Number(t) : null;
+  const vuoto = t => t.trim() === '';
+  const anno = intero(campi.anno), mese = intero(campi.mese), giorno = intero(campi.giorno);
+  const guasto = (t, n, minimo) => !vuoto(t) && (n === null || n < minimo);
+  if (guasto(campi.anno, anno, -Infinity)) return {data: null, avviso: 'nonIntero'};
+  if (anno === null) return {data: null, avviso: vuoto(campi.mese) && vuoto(campi.giorno) ? '' : 'annoMancante'};
+  const buonMese = guasto(campi.mese, mese, 1) ? null : mese;
+  const buonGiorno = guasto(campi.giorno, giorno, 1) ? null : giorno;
+  const data = {...base, anno, mese: buonMese, giorno: buonMese === null ? null : buonGiorno, circa: campi.circa};
+  const avviso = guasto(campi.mese, mese, 1) || guasto(campi.giorno, giorno, 1) ? 'nonIntero'
+    : giorno !== null && mese === null ? 'meseMancante' : '';
+  return {data, avviso};
+}
+
+// Modifiche al mondo e annullamento delle eliminazioni. Nessun accesso al browser.
+
+function nuovoMondo(titolo) {
+  const ora = adesso();
+  return {
+    formato: FORMATO, schemaDati: SCHEMA, id: nuovoId(), titolo, descrizione: '', era: '', annoCorrente: null,
+    creato: ora, modificato: ora, voci: [], relazioni: [],
+  };
+}
+
+function nuovaVoce(campi = {}) {
+  const ora = adesso();
+  return {
+    id: nuovoId(), tipo: 'luogo', sottotipo: '', nome: '', altriNomi: [], sintesi: '', descrizione: '', note: '',
+    etichette: [], inizio: null, fine: null, verita: 'vero', secondo: [], creato: ora, modificato: ora, ...campi,
+  };
+}
+
+function nuovaRelazione(campi) {
+  return {id: nuovoId(), a: '', rel: '', b: '', libera: false, inizio: null, fine: null, verita: 'vero', secondo: [], note: '', ...campi};
+}
+
+const tocca = mondo => { mondo.modificato = adesso(); };
+
+function modificaMondo(mondo, campi) { Object.assign(mondo, campi); tocca(mondo); }
+function aggiungiVoce(mondo, voce) { mondo.voci.push(voce); tocca(mondo); return voce; }
+function modificaVoce(mondo, voce, campi) { Object.assign(voce, campi, {modificato: adesso()}); tocca(mondo); }
+function aggiungiRelazione(mondo, r) { mondo.relazioni.push(r); tocca(mondo); return r; }
+function modificaRelazione(mondo, r, campi) { Object.assign(r, campi); tocca(mondo); }
+
+// Le eliminazioni restituiscono quanto serve ad annullarle; vanno annullate dalla più recente alla più vecchia.
+function eliminaVoce(mondo, id) {
+  const indice = mondo.voci.findIndex(v => v.id === id);
+  if (indice < 0) return null;
+  const tolta = {genere: 'voce', mondo: mondo.id, voce: mondo.voci[indice], indice, relazioni: [], citazioni: []};
+  mondo.voci.splice(indice, 1);
+  mondo.relazioni = mondo.relazioni.filter((r, i) => {
+    if (r.a !== id && r.b !== id) return true;
+    tolta.relazioni.push([i, r]);
+    return false;
+  });
+  for (const o of [...mondo.voci, ...mondo.relazioni]) {
+    const posto = o.secondo.indexOf(id);
+    if (posto < 0) continue;
+    tolta.citazioni.push([o.id, posto]);
+    o.secondo = o.secondo.filter(x => x !== id);
+  }
+  tocca(mondo);
+  return tolta;
+}
+
+function eliminaRelazione(mondo, id) {
+  const indice = mondo.relazioni.findIndex(r => r.id === id);
+  if (indice < 0) return null;
+  const [relazione] = mondo.relazioni.splice(indice, 1);
+  tocca(mondo);
+  return {genere: 'relazione', mondo: mondo.id, relazioni: [[indice, relazione]]};
+}
+
+function annullaEliminazione(mondo, tolta) {
+  if (tolta.genere === 'voce') mondo.voci.splice(tolta.indice, 0, tolta.voce);
+  for (const [i, r] of tolta.relazioni) mondo.relazioni.splice(i, 0, r);
+  for (const [id, posto] of tolta.citazioni ?? []) {
+    for (const o of [...mondo.voci, ...mondo.relazioni]) {
+      if (o.id === id && !o.secondo.includes(tolta.voce.id)) o.secondo = o.secondo.toSpliced(posto, 0, tolta.voce.id);
+    }
+  }
+  tocca(mondo);
+}
+
+// Ricerca senza accenti e maiuscole. Nessun accesso al browser.
+
+const LETTERE = {ø: 'o', đ: 'd', ð: 'd', ł: 'l', æ: 'ae', œ: 'oe', ß: 'ss', þ: 'th', ı: 'i', '’': "'"};
+const piega = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[øđðłæœßþı’]/g, c => LETTERE[c]);
+
+const ordine = new Intl.Collator('it', {numeric: true, sensitivity: 'base'});
+// dal più al meno importante: decide l'ordine dei risultati
+const CAMPI = ['nome', 'altriNomi', 'etichette', 'sottotipo', 'sintesi', 'descrizione', 'note'];
+
+class Indice {
+  constructor(voci) {
+    this.voci = new Map();
+    this.testi = new Map();
+    for (const v of voci) this.aggiorna(v);
+  }
+  aggiorna(v) {
+    this.voci.set(v.id, v);
+    this.testi.set(v.id, CAMPI.map(k => piega(Array.isArray(v[k]) ? v[k].join('\n') : v[k])));
+    this.ordinate = null;
+  }
+  rimuovi(id) { this.voci.delete(id); this.testi.delete(id); this.ordinate = null; }
+
+  // Ogni parola deve comparire in qualche campo. `campo` è il meno importante tra quelli necessari a trovarla.
+  cerca(testo, tipo = '') {
+    this.ordinate ??= [...this.voci.values()].sort((x, y) => ordine.compare(x.nome, y.nome));
+    const parole = piega(testo).split(/\s+/).filter(Boolean);
+    const gruppi = [[], ...CAMPI.map(() => [])];
+    for (const voce of this.ordinate) {
+      if (tipo && voce.tipo !== tipo) continue;
+      const testi = this.testi.get(voce.id);
+      let peggiore = 0;
+      for (const p of parole) {
+        const i = testi.findIndex(t => t.includes(p));
+        peggiore = i < 0 ? Infinity : Math.max(peggiore, i);
+        if (i < 0) break;
+      }
+      if (peggiore === Infinity) continue;
+      const inizia = peggiore === 0 && testi[0].startsWith(parole[0] ?? '');
+      gruppi[inizia ? 0 : peggiore + 1].push({voce, campo: parole.length ? CAMPI[peggiore] : 'nome'});
+    }
+    return gruppi.flat();
+  }
+}
+
+// Markdown essenziale → albero di nodi. L'interfaccia lo trasforma in elementi: qui non si produce HTML.
+// Blocchi: {t: 'titolo'|'p'|'citazione'|'ul'|'ol'|'riga', …}. In linea: stringhe o {t: 'b'|'i'|'a', c, href}.
+
+const INLINE = /\\([\\*_[\]()#>+.!-])|\*\*(?=\S)(.+?)\*\*|(?<![\p{L}\p{N}_])__(?=\S)(.+?)__(?![\p{L}\p{N}_])|\*(?=\S)([^*]+)\*|(?<![\p{L}\p{N}_])_(?=\S)([^_]+)_(?![\p{L}\p{N}_])|\[([^[\]]+)\]\(([^()\s]+)\)/su;
+
+function inLinea(testo) {
+  const esito = [];
+  const aggiungi = t => {
+    if (!t) return;
+    if (typeof esito.at(-1) === 'string') esito[esito.length - 1] += t; else esito.push(t);
+  };
+  for (let m; (m = INLINE.exec(testo)); testo = testo.slice(m.index + m[0].length)) {
+    aggiungi(testo.slice(0, m.index));
+    const [tutto, letterale, b1, b2, i1, i2, nome, href] = m;
+    if (letterale) aggiungi(letterale);
+    else if (b1 ?? b2) esito.push({t: 'b', c: inLinea(b1 ?? b2)});
+    else if (i1 ?? i2) esito.push({t: 'i', c: inLinea(i1 ?? i2)});
+    else if (/^(https?:\/\/|mailto:)/i.test(href)) esito.push({t: 'a', href, c: inLinea(nome)});
+    else aggiungi(tutto);
+  }
+  aggiungi(testo);
+  return esito;
+}
+
+const PUNTO = /^\s{0,3}[-*+]\s+(.*)$/, NUMERO = /^\s{0,3}\d+[.)]\s+(.*)$/, TITOLO = /^(#{1,6})\s+(.*)$/;
+const RIGA = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/, CITA = /^>\s?(.*)$/;
+
+function markdown(testo) {
+  const esito = [], righe = testo.replace(/\r\n?/g, '\n').split('\n');
+  const raccogli = (i, schema) => {
+    const presi = [];
+    for (let m; i < righe.length && !RIGA.test(righe[i]) && (m = schema.exec(righe[i])); i++) presi.push(m[1]);
+    return presi;
+  };
+  for (let i = 0; i < righe.length;) {
+    const r = righe[i];
+    let m;
+    if (!r.trim()) i++;
+    else if (RIGA.test(r)) { esito.push({t: 'riga'}); i++; }
+    else if ((m = TITOLO.exec(r))) { esito.push({t: 'titolo', livello: m[1].length, c: inLinea(m[2])}); i++; }
+    else if (CITA.test(r)) { const p = raccogli(i, CITA); i += p.length; esito.push({t: 'citazione', c: inLinea(p.join('\n'))}); }
+    else if (PUNTO.test(r)) { const p = raccogli(i, PUNTO); i += p.length; esito.push({t: 'ul', c: p.map(inLinea)}); }
+    else if (NUMERO.test(r)) { const p = raccogli(i, NUMERO); i += p.length; esito.push({t: 'ol', c: p.map(inLinea)}); }
+    else {
+      const p = [];
+      while (i < righe.length && righe[i].trim() && (!p.length || ![RIGA, TITOLO, CITA, PUNTO, NUMERO].some(x => x.test(righe[i])))) p.push(righe[i++]);
+      esito.push({t: 'p', c: inLinea(p.join('\n'))});
+    }
+  }
+  return esito;
+}
+
+// Archivio nel browser (IndexedDB) e file collegati. Le funzioni sui file ricevono l'archivio, così si provano senza browser.
+
+const NOME_DB = 'orbis-fictus';
+
+class Conflitto extends Error {
+  constructor() { super('mondo modificato altrove'); this.name = 'Conflitto'; }
+}
+
+const richiesta = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const conclusa = t => new Promise((ok, no) => {
+  t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error ?? new Error('transazione interrotta'));
+});
+
+// `rev` riconosce le modifiche fatte da un'altra finestra: cresce sempre, anche dopo un'eliminazione.
+const nuovaRev = vecchia => Math.max(Date.now(), (vecchia ?? 0) + 1);
+const verifica = (attuale, attesa) => { if (attesa !== null && (attuale?.rev ?? 0) !== attesa) throw new Conflitto(); };
+const riassunto = (m, rev) => ({id: m.id, titolo: m.titolo, modificato: m.modificato, rev});
+
+async function apriArchivio(alBlocco = () => {}) {
+  const apertura = indexedDB.open(NOME_DB, 1);
+  apertura.onupgradeneeded = () => {
+    for (const nome of ['elenco', 'mondi', 'file']) apertura.result.createObjectStore(nome, {keyPath: 'id'});
+  };
+  const db = await richiesta(apertura);
+  db.onversionchange = () => { db.close(); alBlocco(); };
+  const leggi = (nome, id) => richiesta(db.transaction(nome).objectStore(nome).get(id));
+  return {
+    elenco: () => richiesta(db.transaction('elenco').objectStore('elenco').getAll()),
+    async leggi(id) {
+      const t = db.transaction(['elenco', 'mondi']);
+      const [capo, corpo] = await Promise.all([richiesta(t.objectStore('elenco').get(id)), richiesta(t.objectStore('mondi').get(id))]);
+      return capo && corpo ? {mondo: corpo, rev: capo.rev} : null;
+    },
+    // attesa null = scrive comunque
+    async salva(mondo, attesa) {
+      const t = db.transaction(['elenco', 'mondi'], 'readwrite'), fine = conclusa(t);
+      fine.catch(() => {});
+      const attuale = await richiesta(t.objectStore('elenco').get(mondo.id));
+      try { verifica(attuale, attesa); } catch (e) { t.abort(); throw e; }
+      const rev = nuovaRev(attuale?.rev);
+      t.objectStore('elenco').put(riassunto(mondo, rev));
+      t.objectStore('mondi').put(mondo);
+      await fine;
+      return rev;
+    },
+    async elimina(id) {
+      const t = db.transaction(['elenco', 'mondi', 'file'], 'readwrite'), fine = conclusa(t);
+      for (const nome of ['elenco', 'mondi', 'file']) t.objectStore(nome).delete(id);
+      await fine;
+    },
+    leggiFile: id => leggi('file', id),
+    scriviFile: rec => richiesta(db.transaction('file', 'readwrite').objectStore('file').put(rec)),
+    togliFile: id => richiesta(db.transaction('file', 'readwrite').objectStore('file').delete(id)),
+  };
+}
+
+// Stesse funzioni, senza persistenza: per le prove e per i browser che negano IndexedDB.
+function archivioTemporaneo() {
+  const mondi = new Map(), file = new Map();
+  return {
+    temporaneo: true,
+    elenco: async () => [...mondi.values()].map(({mondo, rev}) => riassunto(mondo, rev)),
+    leggi: async id => mondi.has(id) ? structuredClone(mondi.get(id)) : null,
+    async salva(mondo, attesa) {
+      verifica(mondi.get(mondo.id), attesa);
+      const rev = nuovaRev(mondi.get(mondo.id)?.rev);
+      mondi.set(mondo.id, {mondo: structuredClone(mondo), rev});
+      return rev;
+    },
+    async elimina(id) { mondi.delete(id); file.delete(id); },
+    leggiFile: async id => file.get(id),
+    async scriviFile(rec) { file.set(rec.id, {...rec}); },
+    async togliFile(id) { file.delete(id); },
+  };
+}
+
+async function impronta(testo) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+const PERMESSO = {mode: 'readwrite'};
+
+// `testo` è il contenuto già noto del file: se poi sul disco ce n'è un altro, qualcuno lo ha cambiato.
+async function collega(archivio, id, handle, testo) {
+  await archivio.scriviFile({id, handle, visto: await impronta(testo)});
+}
+
+// Aggiorna il file collegato, se è rimasto come l'app lo aveva lasciato.
+// → {stato: 'nessuno' | 'ok' | 'permesso' | 'cambiato' | 'mancante' | 'errore', nome, testo}
+async function sincronizza(archivio, mondo, {forza = false} = {}) {
+  const rec = await archivio.leggiFile(mondo.id);
+  if (!rec) return {stato: 'nessuno'};
+  const nome = rec.handle.name;
+  try {
+    if (await rec.handle.queryPermission(PERMESSO) !== 'granted') return {stato: 'permesso', nome};
+    const nuovo = scriviMondo(mondo);
+    const sulDisco = await (await rec.handle.getFile()).text();
+    // un file convertito in CRLF, per esempio da Git, ha lo stesso contenuto
+    if (sulDisco.replace(/\r\n/g, '\n') !== nuovo) {
+      if (!forza && await impronta(sulDisco) !== rec.visto) return {stato: 'cambiato', nome, testo: sulDisco};
+      const w = await rec.handle.createWritable();
+      await w.write(nuovo);
+      await w.close();
+      await archivio.scriviFile({...rec, visto: await impronta(nuovo)});
+    } else await archivio.scriviFile({...rec, visto: await impronta(sulDisco)});
+    return {stato: 'ok', nome};
+  } catch (e) {
+    return {stato: e?.name === 'NotFoundError' ? 'mancante' : 'errore', nome, errore: e};
+  }
+}
+
+async function chiediPermesso(archivio, id) {
+  const rec = await archivio.leggiFile(id);
+  return !!rec && await rec.handle.requestPermission(PERMESSO) === 'granted';
+}
+
+// Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
+
+const VERSIONE = '0.1.0';
+
+/* ---------- elementi ---------- */
+
+function h(nome, attributi = {}, ...figli) {
+  const e = document.createElement(nome), proprieta = [];
+  for (const [k, v] of Object.entries(attributi)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') proprieta.push([k, v]);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...figli.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false && x !== ''));
+  for (const [k, v] of proprieta) e[k] = v; // dopo i figli: un select ha bisogno delle opzioni
+  return e;
+}
+const bottone = (testo, onclick, altro = {}) => h('button', {type: 'button', onclick, ...altro}, testo);
+const opzioni = (coppie, scelta) => coppie.map(([v, t]) => h('option', {value: v, selected: v === scelta}, t));
+
+let contatore = 0;
+function campo(etichetta, controllo, aiuto = '') {
+  if (!aiuto) return h('label', {}, etichetta, controllo);
+  const id = `aiuto-${++contatore}`;
+  controllo.setAttribute('aria-describedby', id);
+  return h('label', {}, etichetta, controllo, h('span', {id, class: 'mut'}, aiuto));
+}
+
+let codaDialoghi = Promise.resolve();
+// scelte: [[valore, testo], …]. L'ultima è quella predefinita e vale anche per Esc.
+function chiedi(titolo, contenuto, scelte) {
+  const esito = codaDialoghi.then(() => new Promise(ok => {
+    const ultima = scelte.at(-1)[0], id = `dialogo-${++contatore}`, prima = document.activeElement;
+    const chiudi = v => { d.close(); d.remove(); if (prima?.isConnected) prima.focus(); ok(v); };
+    const d = h('dialog', {'aria-labelledby': id, oncancel: e => { e.preventDefault(); chiudi(ultima); }},
+      h('h2', {id}, titolo), contenuto,
+      h('div', {class: 'row'}, scelte.map(([v, t]) => bottone(t, () => chiudi(v), v === ultima ? {class: 'pri', autofocus: true} : {}))));
+    document.body.append(d);
+    d.showModal();
+  }));
+  codaDialoghi = esito.catch(() => {});
+  return esito;
+}
+const avverti = (titolo, testo) => chiedi(titolo, h('p', {}, testo), [['', T.chiudi]]);
+
+/* ---------- stato ---------- */
+
+let archivio, mondi = [], mondo = null, rev = 0, indice = new Indice([]);
+let pila = [];                 // eliminazioni annullabili, la più recente in fondo
+let bozza = null;              // voce nuova, non ancora aggiunta al mondo
+let sporco = false, timerSalva = 0, codaSalva = Promise.resolve(), esitoSalva = 'ok';
+let timerFile = 0, codaFile = Promise.resolve(), esitoFile = {stato: 'nessuno'}, sceltaRimandata = false;
+const canale = 'BroadcastChannel' in window ? new BroadcastChannel('orbis-fictus') : null;
+const conFile = () => 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+
+const preferenza = {
+  leggi(k) { try { return localStorage.getItem(`orbis-${k}`); } catch { return null; } },
+  scrivi(k, v) { try { localStorage.setItem(`orbis-${k}`, v); } catch { /* preferenza non essenziale */ } },
+};
+const nomeDi = v => v.nome.trim() || T.senzaNome;
+const nomeId = id => indice.voci.has(id) ? nomeDi(indice.voci.get(id)) : T.voceAssente(id);
+const titoloDi = m => m.titolo.trim() || T.senzaTitolo;
+
+/* ---------- struttura della pagina ---------- */
+
+const annunci = h('p', {role: 'status', class: 'nascosto'});
+const annuncia = testo => { annunci.textContent = ''; setTimeout(() => { annunci.textContent = testo; }, 50); };
+const sceltaMondo = h('select', {onchange: () => vaiAlMondo(sceltaMondo.value)});
+const etichettaMondo = h('label', {}, T.mondo, sceltaMondo);
+const linkDati = h('a', {class: 'bottone', href: '#mondo'}, T.datiMondo);
+const bottoneSalva = bottone(T.salvaFile, scarica);
+const bottoneAnnulla = bottone('', annullaUltima, {hidden: true});
+const bottoneFile = bottone('', azioneFile, {hidden: true});
+const bottoneTema = bottone('', cambiaTema);
+const salvato = h('span', {id: 'salvato', class: 'mut'});
+const cerca = h('input', {type: 'search', placeholder: T.cercaAiuto, oninput: () => mostraElenco(), onkeydown: e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); lista.querySelector('a')?.focus(); }
+}});
+const filtro = h('select', {onchange: () => mostraElenco()}, opzioni([['', T.tuttiTipi], ...TIPI.map(t => [t, T.tipi[t]])]));
+const conta = h('span', {class: 'mut', role: 'status'});
+const lista = h('ul', {onkeydown: frecce});
+const elenco = h('nav', {id: 'elenco', 'aria-label': T.elenco},
+  h('div', {class: 'g2'}, campo(T.cerca, cerca), campo(T.filtroTipo, filtro)),
+  h('div', {class: 'row'}, h('a', {class: 'bottone pri', href: '#nuova'}, T.nuovaVoce), conta), lista);
+const scheda = h('section', {id: 'scheda', tabindex: '-1', 'aria-label': T.scheda});
+const principale = h('main', {}, elenco, scheda);
+
+function componiPagina() {
+  document.body.append(
+    h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati,
+      bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
+    principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
+}
+
+/* ---------- tema ---------- */
+
+const scuro = matchMedia('(prefers-color-scheme: dark)');
+const temaScelto = () => ['chiaro', 'scuro'].includes(preferenza.leggi('tema')) ? preferenza.leggi('tema') : 'auto';
+function applicaTema() {
+  const t = temaScelto();
+  document.documentElement.dataset.tema = t === 'auto' ? (scuro.matches ? 'scuro' : 'chiaro') : t;
+  bottoneTema.textContent = T.tema[t];
+}
+function cambiaTema() {
+  preferenza.scrivi('tema', {auto: 'chiaro', chiaro: 'scuro', scuro: 'auto'}[temaScelto()]);
+  applicaTema();
+}
+
+/* ---------- salvataggio ---------- */
+
+function mostraStato() {
+  const parti = [];
+  if (mondo) parti.push(sporco && esitoSalva !== 'errore' ? T.salvataggio.attesa : T.salvataggio[archivio.temporaneo ? 'temporaneo' : esitoSalva]);
+  if (mondo && esitoFile.stato !== 'nessuno') parti.push(T.file[esitoFile.stato](esitoFile.nome));
+  salvato.textContent = parti.join(' · ');
+  salvato.className = esitoSalva === 'errore' || archivio.temporaneo ? 'avviso' : 'mut';
+  const azione = T.file.azione[esitoFile.stato];
+  bottoneFile.hidden = !mondo || !azione;
+  bottoneFile.textContent = azione ?? '';
+}
+
+function cambiato() {
+  sporco = true;
+  mostraStato();
+  clearTimeout(timerSalva);
+  timerSalva = setTimeout(salvaOra, 400);
+}
+
+// Accoda il salvataggio del mondo aperto. → true se la versione nel browser è aggiornata.
+function salvaOra() {
+  clearTimeout(timerSalva);
+  codaSalva = codaSalva.then(async () => {
+    const m = mondo;
+    if (!m || !sporco) return true;
+    sporco = false;
+    try {
+      const nuova = await archivio.salva(m, rev);
+      if (mondo === m) rev = nuova;
+      esitoSalva = 'ok';
+      canale?.postMessage(m.id);
+      programmaFile();
+    } catch (e) {
+      sporco = true;
+      if (e instanceof Conflitto) return risolviConflitto(m);
+      console.error(e);
+      esitoSalva = 'errore';
+      return false;
+    } finally { mostraStato(); }
+    return true;
+  });
+  return codaSalva;
+}
+
+async function risolviConflitto(m) {
+  const altra = await archivio.leggi(m.id);
+  const V = T.versioni;
+  // chi chiude la finestra senza scegliere non deve perdere nulla
+  const scelta = altra
+    ? await chiedi(V.altroveTitolo, h('p', {}, V.altroveTesto), [['altra', V.altra], ['questa', V.questa], ['entrambe', V.entrambe]])
+    : await chiedi(V.altroveTitolo, h('p', {}, V.eliminatoAltrove), [['altra', V.scarta], ['questa', V.conserva]]);
+  sporco = false;
+  if (scelta === 'entrambe') {
+    const copia = {...m, id: nuovoId(), titolo: T.apertura.titoloCopia(titoloDi(m))};
+    const r = await archivio.salva(copia, null);
+    naviga('');
+    mostraMondo(copia, r);
+    await aggiornaMondi();
+  } else if (scelta === 'questa') {
+    rev = await archivio.salva(m, null);
+    canale?.postMessage(m.id);
+    await aggiornaMondi();
+    programmaFile();
+  } else if (altra) mostraMondo(altra.mondo, altra.rev);
+  else { mostraMondo(null); await aggiornaMondi(); await apriPrimo(); }
+  return true;
+}
+
+async function daAltraFinestra(id) {
+  await aggiornaMondi();
+  if (id !== mondo?.id || sporco) return; // con modifiche in sospeso decide risolviConflitto
+  await codaSalva;
+  const altra = await archivio.leggi(id);
+  if (sporco || mondo?.id !== id) return;
+  if (!altra) { mostraMondo(null); return apriPrimo(); }
+  if (altra.rev === rev) return;
+  mostraMondo(altra.mondo, altra.rev);
+  annuncia(T.versioni.aggiornata);
+}
+
+/* ---------- mondi ---------- */
+
+async function aggiornaMondi() {
+  mondi = await archivio.elenco();
+  mostraMondi();
+}
+function mostraMondi() {
+  mondi.sort((x, y) => x.titolo.localeCompare(y.titolo, 'it'));
+  sceltaMondo.replaceChildren(...opzioni(mondi.map(m => [m.id, titoloDi(m)])));
+  sceltaMondo.value = mondo?.id ?? '';
+  etichettaMondo.hidden = !mondi.length;
+}
+
+// Rende corrente un mondo già salvato. Le eliminazioni di una versione precedente non sono più annullabili.
+function mostraMondo(m, r = 0) {
+  mondo = m; rev = r; sporco = false; bozza = null; esitoFile = {stato: 'nessuno'}; sceltaRimandata = false;
+  indice = new Indice(m?.voci ?? []);
+  if (m) {
+    pila = pila.filter(x => x.mondo !== m.id || x.genere === 'mondo');
+    preferenza.scrivi('ultimo', m.id);
+  }
+  sceltaMondo.value = m?.id ?? '';
+  linkDati.hidden = bottoneSalva.hidden = !m;
+  principale.className = m ? '' : 'solo';
+  elenco.hidden = !m;
+  mostraPila(); mostraStato(); mostraElenco(); mostraScheda();
+  if (m) aggiornaFile();
+}
+
+// Prima di lasciare un mondo si salvano le modifiche in sospeso, anche sul file.
+async function lascia() {
+  if (!await salvaOra()) { annuncia(T.salvataggio.errore); return false; }
+  if (timerFile) await aggiornaFile();
+  return true;
+}
+
+async function vaiAlMondo(id) {
+  if (!await lascia()) { sceltaMondo.value = mondo.id; return; }
+  const r = await archivio.leggi(id);
+  if (!r) return aggiornaMondi();
+  const eliminazioni = pila;
+  naviga('');
+  mostraMondo(r.mondo, r.rev);
+  pila = eliminazioni; // cambiare mondo e tornare non rende definitive le eliminazioni
+  mostraPila();
+}
+
+async function apriPrimo() {
+  const ultimo = preferenza.leggi('ultimo');
+  const m = mondi.find(x => x.id === ultimo) ?? mondi[0];
+  const r = m && await archivio.leggi(m.id);
+  mostraMondo(r?.mondo ?? null, r?.rev);
+}
+
+async function creaMondo() {
+  if (mondo && !await lascia()) return;
+  const m = nuovoMondo(T.mondoPredefinito);
+  navigator.storage?.persist?.().catch(() => {});
+  const r = await archivio.salva(m, 0);
+  naviga('mondo');
+  mostraMondo(m, r);
+  await aggiornaMondi();
+  scheda.querySelector('input')?.select();
+}
+
+async function eliminaMondoAperto() {
+  const m = mondo;
+  const si = await chiedi(T.confermaMondo(titoloDi(m)), h('p', {}, T.confermaMondoDettagli(m.voci.length, m.relazioni.length)), [['si', T.elimina], ['', T.annulla]]);
+  if (!si || !await lascia()) return;
+  const file = await archivio.leggiFile(m.id);
+  await archivio.elimina(m.id);
+  canale?.postMessage(m.id);
+  pila.push({genere: 'mondo', mondo: m.id, contenuto: m, file, cosa: T.cosaMondo(titoloDi(m))});
+  const eliminazioni = pila;
+  naviga('');
+  await aggiornaMondi();
+  await apriPrimo();
+  pila = eliminazioni;
+  mostraPila();
+  annuncia(T.eliminata(T.cosaMondo(titoloDi(m)), 0));
+  bottoneAnnulla.focus();
+}
+
+/* ---------- annullamento ---------- */
+
+function mostraPila() {
+  const ultima = pila.at(-1);
+  bottoneAnnulla.hidden = !ultima;
+  bottoneAnnulla.textContent = ultima ? T.annullaEliminazione(ultima.cosa) : '';
+}
+
+async function annullaUltima() {
+  const x = pila.at(-1);
+  if (!x) return;
+  if (x.genere === 'mondo') {
+    if (mondo && !await lascia()) return;
+    pila.pop();
+    // se intanto lo stesso mondo è stato riaperto da un file, si ripristina come copia
+    if (await archivio.leggi(x.mondo)) Object.assign(x.contenuto, {id: nuovoId(), titolo: T.apertura.titoloCopia(titoloDi(x.contenuto))}), x.file = null;
+    const altre = pila, r = await archivio.salva(x.contenuto, null);
+    if (x.file) await archivio.scriviFile(x.file);
+    canale?.postMessage(x.contenuto.id);
+    naviga('');
+    mostraMondo(x.contenuto, r);
+    pila = altre;
+    await aggiornaMondi();
+  } else {
+    if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
+    if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
+    pila.pop();
+    annullaEliminazione(mondo, x);
+    if (x.voce) indice.aggiorna(x.voce);
+    cambiato();
+    if (x.voce) naviga(`v/${x.voce.id}`);
+    mostraElenco(); mostraScheda(true);
+  }
+  mostraPila();
+  annuncia(T.ripristinata(x.cosa));
+}
+
+function togliVoce(v) {
+  const x = eliminaVoce(mondo, v.id);
+  x.cosa = T.cosaVoce(nomeDi(v));
+  pila.push(x);
+  indice.rimuovi(v.id);
+  cambiato();
+  naviga('');
+  mostraPila(); mostraElenco(); mostraScheda();
+  annuncia(T.eliminata(x.cosa, x.relazioni.length));
+  bottoneAnnulla.focus();
+}
+
+function togliRelazione(r) {
+  const x = eliminaRelazione(mondo, r.id);
+  x.cosa = T.cosaRelazione;
+  pila.push(x);
+  cambiato();
+  mostraPila(); mostraScheda();
+  annuncia(T.eliminata(x.cosa, 0));
+  bottoneAnnulla.focus();
+}
+
+/* ---------- elenco ---------- */
+
+function mostraElenco() {
+  if (!mondo) return lista.replaceChildren();
+  const aperta = rotta().id, trovate = indice.cerca(cerca.value, filtro.value);
+  conta.textContent = mondo.voci.length ? T.trovate(trovate.length) : '';
+  const righe = trovate.map(({voce: v, campo: dove}) => {
+    const altrove = T.trovatoIn[dove];
+    return h('li', {}, h('a', {href: `#v/${v.id}`, tabindex: '-1', 'aria-current': v.id === aperta && 'true'}, nomeDi(v),
+      h('small', {}, [T.tipi[v.tipo] + (altrove ? `, ${altrove}` : ''), v.sintesi].filter(Boolean).join(' · '))));
+  });
+  // con Tab si entra nell'elenco una volta sola; dentro ci si muove con le frecce
+  lista.replaceChildren(...righe);
+  (lista.querySelector('[aria-current]') ?? lista.querySelector('a'))?.setAttribute('tabindex', '0');
+}
+
+function frecce(e) {
+  const riga = e.target.closest('li');
+  const verso = {ArrowDown: riga?.nextSibling, ArrowUp: riga?.previousSibling, Home: lista.firstChild, End: lista.lastChild};
+  if (!riga || !(e.key in verso)) return;
+  e.preventDefault();
+  if (verso[e.key]) verso[e.key].firstChild.focus(); else if (e.key === 'ArrowUp') cerca.focus();
+}
+
+function segnaAperta() {
+  const {id} = rotta();
+  const prima = lista.querySelector('[aria-current]'), ora = id && lista.querySelector(`a[href="#v/${id}"]`);
+  if (prima === ora) return;
+  prima?.removeAttribute('aria-current');
+  if (!ora) return;
+  lista.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1');
+  ora.setAttribute('aria-current', 'true');
+  ora.setAttribute('tabindex', '0');
+  ora.scrollIntoView({block: 'nearest'});
+}
+
+let timerElenco = 0;
+const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeout(mostraElenco, 200); };
+
+/* ---------- navigazione ---------- */
+
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo; vuoto = elenco
+function rotta() {
+  const [vista, id = ''] = location.hash.slice(1).split('/');
+  return {vista, id};
+}
+// Cambia l'indirizzo senza ridisegnare: lo fa chi chiama.
+function naviga(dove) {
+  if (location.hash.slice(1) !== dove) history.pushState(null, '', `#${dove}`);
+}
+
+function titoloPagina() {
+  const {id} = rotta();
+  document.title = [indice.voci.has(id) && nomeId(id), mondo && titoloDi(mondo), T.app].filter(Boolean).join(' – ');
+}
+
+function mostraScheda(fuoco = false) {
+  const {vista, id} = rotta();
+  if (vista !== 'nuova') bozza = null;
+  let contenuto;
+  if (!mondo) contenuto = schedaBenvenuto();
+  else if (vista === 'nuova') contenuto = schedaModifica(bozza ??= nuovaVoce(filtro.value ? {tipo: filtro.value} : {}));
+  else if ((vista === 'v' || vista === 'm') && indice.voci.has(id)) contenuto = (vista === 'v' ? schedaLettura : schedaModifica)(indice.voci.get(id));
+  else contenuto = schedaMondo();
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo'].includes(vista) ? 'scheda' : 'elenco';
+  scheda.replaceChildren(...[contenuto].flat());
+  titoloPagina();
+  segnaAperta();
+  if (fuoco) {
+    const bersaglio = scheda.querySelector(['nuova', 'm'].includes(vista) ? 'input' : 'h2');
+    (principale.dataset.vista === 'elenco' && getComputedStyle(scheda).display === 'none' ? cerca : bersaglio)?.focus();
+    if (principale.dataset.vista === 'scheda') window.scrollTo(0, 0);
+  }
+}
+
+const indietro = () => h('a', {class: 'bottone indietro', href: '#'}, T.tornaElenco);
+
+function schedaBenvenuto() {
+  return h('div', {class: 'card'}, h('h2', {tabindex: '-1'}, T.app), h('p', {}, T.benvenuto), h('p', {}, T.benvenutoAiuto),
+    h('div', {class: 'row'}, bottone(T.nuovoMondo, creaMondo, {class: 'pri'}), bottone(T.apriFile, scegliFile)));
+}
+
+/* ---------- scheda del mondo ---------- */
+
+function schedaMondo() {
+  const m = mondo;
+  const cambia = (k, v) => { modificaMondo(m, {[k]: v}); cambiato(); };
+  const avviso = h('p', {class: 'avviso', role: 'status'});
+  const titolo = h('h2', {tabindex: '-1'}, titoloDi(m));
+  const anno = h('input', {value: m.annoCorrente ?? '', oninput: () => {
+    const {data} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
+    avviso.textContent = data || !anno.value.trim() ? '' : T.annoNonIntero;
+    if (!avviso.textContent) cambia('annoCorrente', data?.anno ?? null);
+  }});
+  return [
+    h('div', {class: 'card'},
+      h('div', {class: 'row'}, indietro(), titolo),
+      h('p', {class: 'mut'}, T.conteggio(m.voci.length, m.relazioni.length)),
+      !m.voci.length && h('p', {}, T.mondoVuoto),
+      campo(T.titolo, h('input', {value: m.titolo, oninput: e => {
+        cambia('titolo', e.target.value);
+        titolo.textContent = titoloDi(m);
+        titoloPagina();
+        const voce = mondi.find(x => x.id === m.id);
+        if (voce) voce.titolo = m.titolo;
+        mostraMondi();
+      }})),
+      campo(T.descrizione, h('textarea', {value: m.descrizione, oninput: e => cambia('descrizione', e.target.value)})),
+      h('div', {class: 'g2'},
+        campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
+        campo(T.annoCorrente, anno)),
+      avviso),
+    h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
+    h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
+  ];
+}
+
+function riquadroFile() {
+  if (!conFile() || archivio.temporaneo) return h('p', {class: 'mut'}, T.file.nonDisponibile);
+  const {stato, nome} = esitoFile;
+  return [h('p', {class: 'mut'}, T.file.spiegazione), h('p', {}, stato === 'nessuno' ? T.file.nessuno : T.file[stato](nome)),
+    h('div', {class: 'row'}, bottone(T.file.nuovo, () => collegaFile(true)), bottone(T.file.esistente, () => collegaFile(false)),
+      stato !== 'nessuno' && bottone(T.file.scollega, scollegaFile))];
+}
+
+/* ---------- lettura ---------- */
+
+function inNodi(parti) {
+  return parti.map(p => typeof p === 'string' ? p
+    : p.t === 'a' ? h('a', {href: p.href, target: '_blank', rel: 'noopener noreferrer'}, inNodi(p.c))
+    : h(p.t === 'b' ? 'strong' : 'em', {}, inNodi(p.c)));
+}
+const rendi = testo => markdown(testo).map(b => {
+  if (b.t === 'riga') return h('hr');
+  if (b.t === 'titolo') return h('h4', {class: `t${b.livello}`}, inNodi(b.c));
+  if (b.t === 'ul' || b.t === 'ol') return h(b.t, {}, b.c.map(x => h('li', {}, inNodi(x))));
+  return h(b.t === 'p' ? 'p' : 'blockquote', {}, inNodi(b.c));
+});
+
+const collegamento = id => indice.voci.has(id) ? h('a', {href: `#v/${id}`}, nomeId(id)) : h('span', {class: 'avviso'}, nomeId(id));
+const elencoNomi = ids => ids.map((id, i) => [i ? ', ' : '', collegamento(id)]);
+const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o.verita]);
+
+function schedaLettura(v) {
+  const righe = [
+    [T.altriNomi, v.altriNomi.join(', ')],
+    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo.era)],
+    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo.era)],
+    [T.secondo, v.secondo.length && elencoNomi(v.secondo)],
+    [T.etichette, v.etichette.join(', ')],
+  ].filter(([, x]) => x);
+  return [
+    h('article', {class: 'card'},
+      h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
+        h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
+      h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
+      v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
+      righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
+      v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione))),
+    riquadroRelazioni(v),
+  ];
+}
+
+/* ---------- modifica ---------- */
+
+function campoVerita(o, cambia) {
+  return campo(T.statoVerita, h('select', {value: o.verita, onchange: e => cambia({verita: e.target.value})}, opzioni(VERITA.map(x => [x, T.verita[x]]))));
+}
+
+function campoData(etichetta, data, alCambio) {
+  const avviso = h('p', {class: 'avviso', role: 'status'});
+  const leggiCampi = () => {
+    const r = componiData({anno: anno.value, mese: mese.value, giorno: giorno.value, circa: circa.checked}, data);
+    const testo = r.avviso ? T.avvisiData[r.avviso] : '';
+    if (avviso.textContent !== testo) avviso.textContent = testo;
+    alCambio(r.data);
+  };
+  const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
+  const anno = numero('anno'), mese = numero('mese'), giorno = numero('giorno');
+  const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
+  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: 'data'},
+    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), h('label', {class: 'spunta'}, circa, T.circa), avviso));
+}
+
+// Campo di ricerca con elenco (combobox ARIA). alScegliere riceve una voce esistente o {nuova: true, nome, tipo}.
+function sceltaVoce(etichetta, aiuto, escludi, alScegliere) {
+  const id = `scelta-${++contatore}`;
+  let voci = [], attiva = -1;
+  const riquadro = h('ul', {id, role: 'listbox', 'aria-label': etichetta, hidden: true, onmousedown: e => e.preventDefault()});
+  const chiudi = () => { riquadro.hidden = true; attiva = -1; casella.setAttribute('aria-expanded', 'false'); casella.removeAttribute('aria-activedescendant'); };
+  const evidenzia = n => {
+    riquadro.children[attiva]?.setAttribute('aria-selected', 'false');
+    attiva = (n + voci.length) % voci.length;
+    const o = riquadro.children[attiva];
+    o.setAttribute('aria-selected', 'true');
+    o.scrollIntoView({block: 'nearest'});
+    casella.setAttribute('aria-activedescendant', o.id);
+  };
+  const prendi = v => { casella.value = ''; chiudi(); alScegliere(v); };
+  const apri = () => {
+    const testo = casella.value.trim();
+    const trovate = indice.cerca(testo).map(r => r.voce).filter(v => !escludi(v.id)).slice(0, 8);
+    voci = [...trovate, ...testo ? TIPI.map(tipo => ({nuova: true, nome: testo, tipo})) : []];
+    riquadro.replaceChildren(...voci.map((v, i) => h('li', {id: `${id}-${i}`, role: 'option', 'aria-selected': 'false', onclick: () => prendi(v)},
+      v.nuova ? T.crea(v.nome, T.tipi[v.tipo]) : [nomeDi(v), h('span', {class: 'mut'}, ` · ${T.tipi[v.tipo]}`)])));
+    chiudi();
+    riquadro.hidden = !voci.length;
+    casella.setAttribute('aria-expanded', String(!!voci.length));
+  };
+  const casella = h('input', {role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id, autocomplete: 'off',
+    oninput: () => casella.value.trim() ? apri() : chiudi(), onblur: chiudi, onkeydown: e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (riquadro.hidden) apri();
+        if (voci.length) evidenzia(e.key === 'ArrowDown' ? attiva + 1 : attiva < 0 ? -1 : attiva - 1);
+      } else if (e.key === 'Enter' && !riquadro.hidden) {
+        e.preventDefault();
+        if (attiva >= 0) prendi(voci[attiva]);
+      } else if (e.key === 'Escape' && !riquadro.hidden) { e.preventDefault(); chiudi(); }
+    }});
+  return {elemento: h('div', {class: 'scelta'}, campo(etichetta, casella, aiuto), riquadro), casella};
+}
+
+function creaVoce(campi) {
+  const v = aggiungiVoce(mondo, nuovaVoce(campi));
+  indice.aggiorna(v);
+  cambiato(); mostraElenco();
+  return v;
+}
+
+function campoSecondo(ids, escludiId, alCambio) {
+  const gettoni = h('ul', {class: 'gettoni'});
+  const imposta = nuovi => { ids = nuovi; alCambio(ids); mostra(); };
+  const mostra = () => {
+    gettoni.hidden = !ids.length;
+    gettoni.replaceChildren(...ids.map((id, i) => h('li', {}, nomeId(id),
+      bottone('×', () => { imposta(ids.filter((_, j) => j !== i)); scelta.casella.focus(); }, {'aria-label': T.togli(nomeId(id))}))));
+  };
+  const scelta = sceltaVoce(T.aggiungiSecondo, '', id => id === escludiId || ids.includes(id),
+    v => imposta([...ids, (v.nuova ? creaVoce({nome: v.nome, tipo: v.tipo}) : v).id]));
+  mostra();
+  return h('fieldset', {}, h('legend', {}, T.secondo), h('p', {class: 'mut'}, T.secondoAiuto), gettoni, scelta.elemento);
+}
+
+function schedaModifica(v) {
+  const nuova = v === bozza;
+  const cambia = campi => {
+    if (v === bozza) {
+      // la voce entra nel mondo quando si scrive qualcosa: una scheda aperta e lasciata vuota non resta
+      bozza = null;
+      aggiungiVoce(mondo, v);
+      history.replaceState(null, '', `#m/${v.id}`);
+      finale.hidden = false;
+      relazioni.replaceChildren(riquadroRelazioni(v));
+    }
+    modificaVoce(mondo, v, campi);
+    indice.aggiorna(v);
+    cambiato(); elencoTraPoco();
+  };
+  const testo = (k, attr = {}) => h(attr.righe ? 'textarea' : 'input', {class: attr.righe > 1 && 'lungo', value: v[k], oninput: e => {
+    cambia({[k]: e.target.value});
+    if (k === 'nome') { titolo.textContent = nomeDi(v); titoloPagina(); }
+  }});
+  const righe = k => h('textarea', {value: v[k].join('\n'), oninput: e => cambia({[k]: e.target.value.split('\n').map(x => x.trim()).filter(Boolean)})});
+  const titolo = h('h2', {tabindex: '-1'}, nuova ? T.nuovaVoce : nomeDi(v));
+  const fatto = h('a', {class: 'bottone pri', href: `#v/${v.id}`}, T.fatto);
+  const finale = h('div', {class: 'row', hidden: nuova}, fatto, bottone(T.elimina, () => togliVoce(v)));
+  const relazioni = h('div', {}, !nuova && riquadroRelazioni(v));
+  const date = h('div', {class: 'g2'});
+  const mostraDate = () => date.replaceChildren(
+    campoData(T.inizio(v.tipo), v.inizio, d => cambia({inizio: d})), campoData(T.fine(v.tipo), v.fine, d => cambia({fine: d})));
+  mostraDate();
+  const compilati = v.sottotipo || v.altriNomi.length || v.descrizione || v.note || v.etichette.length || v.inizio || v.fine || v.verita !== 'vero' || v.secondo.length;
+  return [
+    h('div', {class: 'card', role: 'group', 'aria-label': T.modificaVoce(nuova ? T.nuovaVoce : nomeDi(v))},
+      h('div', {class: 'row testata'}, indietro(), titolo, finale),
+      h('div', {class: 'g2'}, campo(T.nome, testo('nome')),
+        campo(T.tipo, h('select', {value: v.tipo, onchange: e => {
+          cambia({tipo: e.target.value});
+          mostraDate();
+          relazioni.replaceChildren(riquadroRelazioni(v));
+        }}, opzioni(TIPI.map(t => [t, T.tipi[t]]))))),
+      campo(T.sintesi, testo('sintesi'), T.sintesiAiuto),
+      h('details', {open: !!compilati}, h('summary', {}, T.altriCampi),
+        campo(T.sottotipo, testo('sottotipo'), T.sottotipoAiuto),
+        campo(T.descrizione, testo('descrizione', {righe: 2}), T.descrizioneAiuto),
+        date,
+        h('div', {class: 'g2'}, campo(T.altriNomi, righe('altriNomi'), T.unoPerRiga), campo(T.etichette, righe('etichette'), T.unoPerRiga)),
+        campoVerita(v, cambia),
+        campoSecondo(v.secondo, v.id, secondo => cambia({secondo})),
+        campo(T.note, testo('note', {righe: 1}), T.noteAiuto))),
+    relazioni,
+  ];
+}
+
+/* ---------- relazioni ---------- */
+
+function rigaRelazione(v, r, modifica) {
+  const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
+  const a = indice.voci.get(r.a), b = indice.voci.get(r.b);
+  const dettagli = [T.periodo(r.inizio, r.fine, mondo.era), r.note].filter(Boolean).join(' · ');
+  const perEsteso = l.frase ? `${nomeId(l.altra)} ${testo} ${nomeDi(v)}` : `${testo} ${nomeId(l.altra)}`;
+  return h('li', {},
+    h('div', {}, l.frase ? [collegamento(l.altra), ` ${testo} ${nomeDi(v)}`] : [`${testo} `, collegamento(l.altra)], ' ', segno(r),
+      dettagli && h('div', {class: 'mut'}, dettagli),
+      r.secondo.length > 0 && h('div', {class: 'mut'}, `${T.secondo}: `, elencoNomi(r.secondo)),
+      a && b && !compatibile(r, a.tipo, b.tipo) && h('div', {class: 'avviso'}, T.nonCompatibile)),
+    h('div', {class: 'row'},
+      bottone(T.modifica, () => modifica(r), {'aria-label': T.azioneRelazione(T.modifica, perEsteso)}),
+      bottone(T.elimina, () => togliRelazione(r), {'aria-label': T.azioneRelazione(T.elimina, perEsteso)})));
+}
+
+function riquadroRelazioni(v) {
+  const posto = h('div'), righe = h('ul', {class: 'rel'});
+  const nuova = bottone(T.aggiungiRelazione, () => apriModulo(null));
+  const mostra = () => {
+    const tutte = relazioniDi(mondo, v.id);
+    righe.replaceChildren(...tutte.map(r => rigaRelazione(v, r, apriModulo)));
+    if (!tutte.length) righe.replaceChildren(h('li', {class: 'mut'}, T.nessunaRelazione));
+  };
+  const apriModulo = r => {
+    nuova.hidden = true;
+    const m = moduloRelazione(v, r, salvata => {
+      posto.replaceChildren();
+      nuova.hidden = false;
+      if (salvata) { mostra(); annuncia(T.relazioneAggiunta); }
+      nuova.focus();
+    });
+    posto.replaceChildren(m);
+    m.scrollIntoView({block: 'nearest'});
+    m.querySelector(r ? 'select' : 'input').focus();
+  };
+  mostra();
+  return h('section', {class: 'card', 'aria-label': T.relazioni}, h('h3', {}, T.relazioni), righe, posto, nuova);
+}
+
+function moduloRelazione(v, r, fine) {
+  const l = r && leggi(r, v.id);
+  const libera = r && (r.libera || !TABELLA.has(r.rel));
+  let altra = l ? indice.voci.get(l.altra) ?? {id: l.altra, assente: true} : null;
+  const dati = r ? {inizio: r.inizio, fine: r.fine, verita: r.verita, secondo: r.secondo, note: r.note} : {inizio: null, fine: null, verita: 'vero', secondo: [], note: ''};
+  const scelta = h('p', {role: 'status'}), errore = h('p', {class: 'avviso', role: 'alert'});
+  const tipoRel = h('select', {onchange: () => { gruppoLibero.hidden = tipoRel.value !== 'libera'; }});
+  const testo = h('input', {value: libera ? r.rel : ''});
+  const verso = h('select', {});
+  const gruppoLibero = h('div', {class: 'g2'}, campo(T.testoLibero, testo), campo(T.verso, verso));
+  const campoTipo = campo(T.relazione, tipoRel);
+  const nomeAltra = () => altra.assente ? T.voceAssente(altra.id) : nomeDi(altra);
+
+  const aggiorna = () => {
+    const primo = verso.value || l?.verso || 'd', prima = tipoRel.value;
+    campoTipo.hidden = !altra;
+    gruppoLibero.hidden = true;
+    if (!altra) return;
+    scelta.textContent = T.altraScelta(altra.nuova ? T.daCreare(altra.nome, T.tipi[altra.tipo]) : nomeAltra());
+    const voci = altra.assente ? [] : letture(v.tipo, altra.tipo).map(x => [`${x.verso}|${x.rel}`, x.testo]);
+    const attuale = r && !libera ? `${l.verso}|${r.rel}` : '';
+    // una relazione simmetrica letta dall'altra scheda è la stessa opzione
+    const equivale = attuale && (voci.find(([k]) => k === attuale) ?? voci.find(([k, t]) => t === l.testo && k.slice(2) === r.rel));
+    if (attuale && !equivale) voci.push([attuale, `${l.testo} (${T.nonCompatibile})`]);
+    voci.push(['libera', T.relazioneLibera]);
+    const valore = voci.some(([k]) => k === prima) ? prima : libera ? 'libera' : equivale?.[0] ?? (attuale || voci[0][0]);
+    tipoRel.replaceChildren(...opzioni(voci));
+    tipoRel.value = valore;
+    verso.replaceChildren(...opzioni([['d', `${nomeDi(v)} … ${nomeAltra()}`], ['i', `${nomeAltra()} … ${nomeDi(v)}`]]));
+    verso.value = primo;
+    gruppoLibero.hidden = valore !== 'libera';
+  };
+  const ricerca = sceltaVoce(T.altraVoce, T.altraVoceAiuto, id => id === v.id, x => { altra = x; errore.textContent = ''; aggiorna(); tipoRel.focus(); });
+  const salva = e => {
+    e.preventDefault();
+    const eLibera = tipoRel.value === 'libera';
+    errore.textContent = !altra ? T.serveVoce : eLibera && !testo.value.trim() ? T.serveTesto : '';
+    if (errore.textContent) return (altra ? testo : ricerca.casella).focus();
+    const [direzione, rel] = eLibera ? [verso.value, testo.value.trim()] : [tipoRel.value[0], tipoRel.value.slice(2)];
+    if (altra.nuova) altra = creaVoce({nome: altra.nome, tipo: altra.tipo});
+    let [a, b] = direzione === 'd' ? [v.id, altra.id] : [altra.id, v.id];
+    // non si scambiano a e b di una relazione simmetrica che già c'è
+    if (r && !eLibera && r.rel === rel && r.a === b && r.b === a && l.testo === rel) [a, b] = [b, a];
+    const campi = {a, rel, b, libera: eLibera, ...dati};
+    if (r) modificaRelazione(mondo, r, campi); else aggiungiRelazione(mondo, nuovaRelazione(campi));
+    cambiato();
+    fine(true);
+  };
+  aggiorna();
+  return h('form', {class: 'modulo', 'aria-label': r ? T.modificaRelazione : T.aggiungiRelazione, onsubmit: salva, onkeydown: e => {
+    if (e.key === 'Escape' && !e.defaultPrevented) fine(false);
+  }},
+  ricerca.elemento, scelta, campoTipo, gruppoLibero,
+  h('details', {open: !!(dati.inizio || dati.fine || dati.verita !== 'vero' || dati.secondo.length || dati.note)}, h('summary', {}, T.altriDati),
+    h('div', {class: 'g2'}, campoData(T.inizio(''), dati.inizio, d => { dati.inizio = d; }), campoData(T.fine(''), dati.fine, d => { dati.fine = d; })),
+    campoVerita(dati, x => Object.assign(dati, x)),
+    campoSecondo(dati.secondo, '', x => { dati.secondo = x; }),
+    campo(T.noteRelazione, h('textarea', {value: dati.note, oninput: e => { dati.note = e.target.value; }}))),
+  errore,
+  h('div', {class: 'row'}, h('button', {class: 'pri'}, r ? T.salva : T.aggiungi), bottone(T.annulla, () => fine(false))));
+}
+
+/* ---------- file ---------- */
+
+const nomeFile = m => `${piega(m.titolo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'mondo'}.orbis.json`;
+
+function scarica() {
+  if (!mondo) return;
+  const url = URL.createObjectURL(new Blob([scriviMondo(mondo)], {type: 'application/json'}));
+  h('a', {href: url, download: nomeFile(mondo)}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+const TIPO_FILE = {types: [{description: T.file.descrizioneTipo, accept: {'application/json': ['.json']}}]};
+async function finestraFile(apri) {
+  try { return await apri(); } catch (e) {
+    if (e.name !== 'AbortError') { console.error(e); await avverti(T.file.titolo, T.file.nonApribile); }
+    return null;
+  }
+}
+
+async function scegliFile() {
+  if (conFile()) {
+    const scelti = await finestraFile(() => showOpenFilePicker(TIPO_FILE));
+    if (scelti) await apriDaFile(scelti[0].name, () => scelti[0].getFile(), archivio.temporaneo ? null : scelti[0]);
+    return;
+  }
+  h('input', {type: 'file', accept: '.json,application/json', onchange: e => {
+    const f = e.target.files[0];
+    if (f) apriDaFile(f.name, async () => f, null);
+  }}).click();
+}
+
+const breve = v => { const t = JSON.stringify(v) ?? '–'; return t.length > 60 ? `${t.slice(0, 60)}…` : t; };
+function gruppo(titolo, righe) {
+  return righe.length > 0 && [h('h3', {}, titolo), h('ul', {}, righe.slice(0, 50).map(x => h('li', {}, x)), righe.length > 50 && h('li', {}, T.apertura.altri(righe.length - 50)))];
+}
+
+// Legge e controlla il testo di un file. → mondo, oppure null se non valido o se l'autore rinuncia.
+async function esamina(nome, testo) {
+  const A = T.apertura;
+  let r;
+  try { r = leggiMondo(testo); } catch (e) {
+    if (!(e instanceof ErroreFile)) console.error(e);
+    await avverti(A.nonRiuscita(nome), A.errori[e.codice] ?? A.errori.struttura);
+    return null;
+  }
+  if (!r.problemi.length && !r.orfane.length && !r.cicli.length) return r.mondo;
+  const nomi = new Map(r.mondo.voci.map(v => [v.id, nomeDi(v)]));
+  const scelta = await chiedi(A.riepilogo(nome), [
+    gruppo(A.correzioni(r.problemi.length), r.problemi.map(p => T.problemi[p.codice]({...p, valore: breve(p.valore)}))),
+    gruppo(A.orfane(r.orfane.length), r.orfane.map(o => o.dove)),
+    gruppo(A.cicli(r.cicli.length), r.cicli.map(c => [...c.voci, c.voci[0]].map(id => nomi.get(id) ?? id).join(` → `) + ` (${c.rel})`)),
+    h('p', {}, A.intatto)],
+  [...r.orfane.length ? [['escludi', A.escludi], ['conserva', A.conserva]] : [['apri', A.apri]], ['', T.annulla]]);
+  if (!scelta) return null;
+  if (scelta === 'escludi') escludiRelazioni(r.mondo, r.orfane);
+  return r.mondo;
+}
+
+async function apriDaFile(nome, leggiFile, handle) {
+  const A = T.apertura;
+  let testo;
+  try { testo = await (await leggiFile()).text(); } catch (e) { console.error(e); return avverti(A.nonRiuscita(nome), A.errori.lettura); }
+  const m = await esamina(nome, testo);
+  if (!m || (mondo && !await lascia())) return;
+  const qui = (await archivio.elenco()).find(x => x.id === m.id);
+  let copia = false;
+  if (qui) {
+    const scelta = await chiedi(A.esisteTitolo(titoloDi(qui)), h('p', {}, A.esisteTesto(T.dataReale(qui.modificato), T.dataReale(m.modificato))),
+      [['sostituisci', A.sostituisci], ['copia', A.copia], ['', T.annulla]]);
+    if (!scelta) return;
+    copia = scelta === 'copia';
+    if (copia) { m.id = nuovoId(); m.titolo = A.titoloCopia(titoloDi(m)); }
+  }
+  // il collegamento a un altro file non segue un mondo sostituito: verrebbe sovrascritto
+  if (qui && !copia) await archivio.togliFile(m.id);
+  const r = await archivio.salva(m, null);
+  canale?.postMessage(m.id);
+  naviga('');
+  mostraMondo(m, r);
+  await aggiornaMondi();
+  annuncia(A.aperto(titoloDi(m)));
+  if (handle && !copia && await chiedi(T.file.chiediCollegamento(nome), h('p', {}, T.file.spiegazione), [['si', T.file.collega], ['', T.file.nonCollegare]])) {
+    await stabilisci(handle, testo);
+  }
+}
+
+async function stabilisci(handle, testo) {
+  const m = mondo;
+  await collega(archivio, m.id, handle, testo);
+  if (await handle.queryPermission({mode: 'readwrite'}) !== 'granted') await chiediPermesso(archivio, m.id).catch(() => false);
+  sceltaRimandata = false;
+  await aggiornaFile();
+}
+
+async function collegaFile(nuovo) {
+  const m = mondo;
+  const scelto = await finestraFile(async () => nuovo ? showSaveFilePicker({...TIPO_FILE, suggestedName: nomeFile(m)}) : (await showOpenFilePicker(TIPO_FILE))[0]);
+  if (!scelto || mondo !== m) return;
+  let testo;
+  try { testo = await (await scelto.getFile()).text(); } catch { return avverti(T.file.titolo, T.apertura.errori.lettura); }
+  if (testo.trim()) {
+    let id;
+    try { id = leggiMondo(testo).mondo.id; } catch { /* non è un mondo */ }
+    if (id !== m.id) return avverti(T.file.titolo, T.file.altroMondo(scelto.name));
+    // stesso mondo, contenuto forse diverso: con un'impronta che non corrisponde l'app chiede quale versione tenere
+    if (testo.replace(/\r\n/g, '\n') !== scriviMondo(m)) return stabilisci(scelto, `${testo}\0`);
+  }
+  await stabilisci(scelto, testo);
+}
+
+async function scollegaFile() {
+  await archivio.togliFile(mondo.id);
+  esitoFile = {stato: 'nessuno'};
+  mostraStato(); mostraScheda();
+}
+
+function programmaFile() {
+  clearTimeout(timerFile);
+  timerFile = setTimeout(aggiornaFile, 1500);
+}
+
+function aggiornaFile(forza = false) {
+  clearTimeout(timerFile);
+  timerFile = 0;
+  codaFile = codaFile.then(async () => {
+    const m = mondo;
+    if (!m) return;
+    const prima = esitoFile.stato, esito = await sincronizza(archivio, m, {forza: forza === true});
+    if (mondo !== m) return;
+    esitoFile = esito;
+    if (esito.errore) console.error(esito.errore);
+    mostraStato();
+    if (esito.stato !== prima && rotta().vista === 'mondo') mostraScheda();
+    if (esito.stato === 'cambiato' && !sceltaRimandata) { sceltaRimandata = true; scegliVersione(m, esito); }
+  }).catch(e => console.error(e));
+  return codaFile;
+}
+
+async function scegliVersione(m, {nome, testo}) {
+  const V = T.versioni;
+  let data = V.illeggibile;
+  try { data = T.dataReale(leggiMondo(testo).mondo.modificato); } catch { /* resta «non leggibile» */ }
+  const scelta = await chiedi(V.fileTitolo(nome), h('p', {}, V.fileTesto), [['app', V.app(T.dataReale(m.modificato))], ['file', V.file(data)], ['', V.dopo]]);
+  if (!scelta || mondo !== m) return;
+  if (scelta === 'app') { sceltaRimandata = false; return aggiornaFile(true); }
+  const dalFile = await esamina(nome, testo);
+  if (!dalFile || mondo !== m) return;
+  if (dalFile.id !== m.id) return avverti(V.fileTitolo(nome), T.file.altroMondo(nome));
+  const {handle} = await archivio.leggiFile(m.id);
+  await codaSalva;
+  const r = await archivio.salva(dalFile, null);
+  await collega(archivio, m.id, handle, testo);
+  canale?.postMessage(m.id);
+  mostraMondo(dalFile, r);
+  await aggiornaMondi();
+}
+
+async function azioneFile() {
+  const {stato} = esitoFile;
+  if (stato === 'mancante') { naviga('mondo'); return mostraScheda(true); }
+  if (stato === 'permesso') await chiediPermesso(archivio, mondo.id).catch(e => console.error(e));
+  sceltaRimandata = false;
+  await aggiornaFile();
+}
+
+/* ---------- avvio ---------- */
+
+async function avvia() {
+  applicaTema();
+  scuro.addEventListener('change', applicaTema);
+  try { archivio = await apriArchivio(() => location.reload()); } catch (e) { console.error(e); archivio = archivioTemporaneo(); }
+  componiPagina(); // solo ora: ogni comando ha bisogno dell'archivio
+  await aggiornaMondi();
+  await apriPrimo();
+
+  addEventListener('hashchange', () => mostraScheda(true));
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (esitoFile.stato === 'ok') salvaOra().then(() => aggiornaFile()); else scarica();
+    } else if (e.key === '/' && mondo && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest('input,textarea,select')) {
+      e.preventDefault();
+      if (getComputedStyle(elenco).display === 'none') { naviga(''); mostraScheda(); }
+      cerca.focus();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') salvaOra(); else if (mondo) aggiornaFile();
+  });
+  addEventListener('focus', () => { if (mondo && !sporco) aggiornaFile(); });
+  addEventListener('beforeunload', e => { if (sporco || (archivio.temporaneo && mondo)) { salvaOra(); e.preventDefault(); } });
+  canale?.addEventListener('message', e => daAltraFinestra(e.data));
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+}
+avvia();
+</script>
+</body>
+</html>

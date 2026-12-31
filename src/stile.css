@@ -1,0 +1,93 @@
+/* Palette di Arcana Narrativa. --bordo delimita i campi: contrasto di almeno 3:1 con --pan */
+:root{color-scheme:light;--bg:#efece6;--pan:#faf8f5;--ink:#2b2b2b;--mut:#625f58;--line:#d9d4ca;--bordo:#8a857b;--acc:#4a5a70;--on:#faf8f5;--warn:#8a5a14}
+:root[data-tema=scuro]{color-scheme:dark;--bg:#1b1c1e;--pan:#242527;--ink:#d8d5ce;--mut:#a09d96;--line:#3b3c40;--bordo:#7d7e84;--acc:#a3b4cb;--on:#1b1c1e;--warn:#d3a356}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h2[tabindex]:focus{outline:none}
+a{color:var(--acc)}
+.salta{position:absolute;left:-999px}
+.salta:focus{left:8px;top:8px;z-index:9;background:var(--pan);padding:6px 10px}
+header{background:var(--pan);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0 8px 0 0}
+header label{display:flex;align-items:center;gap:6px;margin:0}
+header select{width:auto;max-width:220px;margin:0}
+#salvato{margin-left:auto}
+button,select,input,textarea,.bottone{font:inherit;color:inherit;background:var(--pan);border:1px solid var(--bordo);border-radius:6px;padding:6px 10px}
+button,.bottone{cursor:pointer;text-decoration:none;display:inline-block}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+input,textarea,select{width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--acc)}
+textarea{resize:vertical;min-height:64px}
+textarea.lungo{min-height:200px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}
+label>input,label>textarea,label>select{margin-top:3px;color:var(--ink);font-size:15px}
+label.spunta{display:flex;gap:6px;align-items:center;margin:0;align-self:end;padding:8px 0}
+label.spunta>input{margin:0}
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+main.solo{grid-template-columns:minmax(0,1fr)}
+#elenco{position:sticky;top:16px;display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+#elenco .g2{grid-template-columns:3fr 2fr}
+#elenco ul{list-style:none;margin:8px 0 0;padding:2px;overflow:auto;flex:1}
+#elenco li{content-visibility:auto;contain-intrinsic-size:auto 52px;margin-bottom:4px;padding:2px}
+#elenco li a{display:block;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--pan);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+#elenco li a[aria-current]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+#elenco li small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#elenco li a[aria-current] small{color:inherit}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.g2>*{min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mut{color:var(--mut);font-size:13px}
+.avviso{color:var(--warn);font-size:13px;margin:4px 0}
+h2{font-size:20px;margin:0;overflow-wrap:anywhere;flex:1;min-width:0}
+.testata{margin-bottom:12px}
+h3{font-size:16px;margin:0 0 8px}
+.sintesi{font-size:16px}
+.testo{overflow-wrap:anywhere;font:16px/1.65 Georgia,serif;max-width:44rem}
+.testo p,.testo blockquote{white-space:pre-line}
+.testo blockquote{margin-left:0;padding-left:14px;border-left:3px solid var(--line)}
+.testo h4{margin:18px 0 6px;font-size:1.05em}.testo h4.t1{font-size:1.3em}.testo h4.t2{font-size:1.15em}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:12px 0}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.segno{border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 6px;font-size:13px}
+.rel{list-style:none;margin:0 0 12px;padding:0}
+.rel>li{display:flex;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.rel>li>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.rel button{padding:2px 8px;font-size:13px}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px 10px;min-width:0}
+legend{font-size:13px;color:var(--mut)}
+.data{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:0 10px}
+.data label{margin:0}
+.data input:not([type=checkbox]){min-width:0;padding:6px 8px}
+.data .avviso{grid-column:1/-1}
+details{margin:0 0 12px}
+summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
+.modulo{border:1px solid var(--bordo);border-radius:8px;padding:12px;margin:8px 0}
+.gettoni{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0}
+.gettoni li{border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 8px;overflow-wrap:anywhere}
+.gettoni button{border:0;padding:0 6px}
+.scelta{position:relative}
+.scelta [role=listbox]{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;max-height:280px;overflow:auto;background:var(--pan);border:1px solid var(--bordo);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.scelta [role=option]{padding:5px 8px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
+.scelta [role=option][aria-selected=true]{background:var(--acc);color:var(--on)}
+.scelta [role=option][aria-selected=true] .mut{color:inherit}
+dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin-bottom:10px}
+dialog ul{max-height:30vh;overflow:auto;padding-left:20px;overflow-wrap:anywhere}
+.nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+.indietro{display:none}
+@media (max-width:720px){
+  main{grid-template-columns:minmax(0,1fr);padding:10px}
+  main[data-vista=elenco] #scheda,main[data-vista=scheda] #elenco{display:none}
+  main.solo #scheda{display:block!important}
+  #elenco{position:static;max-height:none}
+  .indietro{display:inline-block}
+  .row>h2{order:1;flex-basis:100%}
+  .g2{grid-template-columns:minmax(0,1fr)}
+  .rel>li{flex-wrap:wrap}
+  .rel>li>div:first-child{flex-basis:100%}
+}
