@@ -16,6 +16,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
 - **Calendari:** da «Dati del mondo» si definiscono i mesi del calendario del mondo e, se servono, altri calendari. Le schede mostrano inizio e fine anche in questi, e accanto a ogni data «Da un altro calendario» la converte mentre la scrivi. Le date restano salvate nel calendario del mondo. Gli anni hanno durata fissa, senza bisestili.
+- **Generatore:** «Genera un mondo» crea un mondo nuovo da tipo, bioma, livello tecnologico e dimensione, con schede già collegate da correggere a mano. L'anteprima mostra il risultato prima di crearlo. Il seme, annotato nella descrizione, ricrea lo stesso mondo con le stesse scelte e la stessa versione dell'app.
 - **Importazione:** da «Dati del mondo» si aggiungono schede da altre app, scegliendole da un'anteprima. Le voci già presenti non cambiano e l'importazione si annulla in blocco.
   - *Officina dei Nomi* («Esporta progetto Arcana», o una scheda singola) e progetti di *Arcana Narrativa*: personaggi e luoghi, senza i dati sulla storia.
   - *Tutlayin* («Save language (JSON)»): una scheda per la lingua e, a scelta, una per la lingua madre. Lessico e grammatica restano in Tutlayin.
@@ -43,6 +44,8 @@ python build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
 ```
 
 Il lettore riusa lettura, calendari, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
+
+I testi e i nomi usati dal generatore sono in `src/tabelle.js`, le regole in `src/genera.js`.
 
 Il formato dei file è descritto in [FORMATO.md](FORMATO.md); un esempio è [esempio.orbis.json](esempio.orbis.json).
 `node test/mondo-grande.js grande.orbis.json` crea un mondo di prova con 1000 voci e 3000 relazioni.

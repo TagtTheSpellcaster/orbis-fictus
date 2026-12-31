@@ -52,6 +52,14 @@ test('lo stesso seme dà lo stesso mondo, con identificatori nuovi', () => {
   }
 });
 
+test('la descrizione dice come rigenerare il mondo', () => {
+  const x = {seme: 'abc', genere: 'high', bioma: 'palude', tecnologia: 'medioevo', dimensione: 'medio'};
+  const a = genera({...x, versione: '9.9.9'}).mondo;
+  for (const t of ['High Fantasy', 'Palude', 'Medioevo', '9.9.9', '«abc»', 'medio']) assert.ok(a.descrizione.includes(t), t);
+  // la versione è solo un'annotazione: non cambia il resto
+  assert.equal(impronta({...a, descrizione: ''}), impronta({...genera(x).mondo, descrizione: ''}));
+});
+
 test('scelte: valori a caso, sconosciuti e combinazioni insolite', () => {
   for (let i = 0; i < 300; i++) {
     const s = risolvi({seme: `s${i}`, genere: 'caso', bioma: 'caso', tecnologia: 'caso', dimensione: 'caso'});

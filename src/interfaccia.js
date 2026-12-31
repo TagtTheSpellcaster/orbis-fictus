@@ -6,6 +6,8 @@ import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
+import {BIOMI, DIMENSIONI, GENERI, TECNOLOGIE} from './tabelle.js';
+import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
 import {leggiImportazione, confronta, componiImportazione} from './importa.js';
 import {markdown} from './markdown.js';
@@ -102,7 +104,7 @@ const principale = h('main', {}, elenco, scheda);
 function componiPagina() {
   document.body.append(
     h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
-    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati, linkCronologia, linkControlli,
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), bottone(T.genera.titolo, generaMondo), linkDati, linkCronologia, linkControlli,
       bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
     principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
 }
@@ -268,6 +270,49 @@ async function creaMondo() {
   mostraMondo(m, r);
   await aggiornaMondi();
   scheda.querySelector('input')?.select();
+}
+
+// L'anteprima è già il mondo che verrà creato; nulla viene salvato prima della conferma.
+async function generaMondo() {
+  if (mondo && !await lascia()) return;
+  const G = T.genera;
+  let nuovo, seme = nuovoSeme();
+  const aperti = new Set(['stato']); // gruppi aperti, conservati quando si rigenera
+  const casella = (tabella, testo = x => x.nome) => h('select', {onchange: aggiorna}, opzioni([['caso', G.caso], ...Object.entries(tabella).map(([k, x]) => [k, testo(x)])]));
+  const genere = casella(GENERI), bioma = casella(BIOMI), tecnologia = casella(TECNOLOGIE);
+  const dimensione = casella(DIMENSIONI, x => G.dimensioneVoce(x.nome, x.schede));
+  dimensione.value = 'medio';
+  genere.setAttribute('autofocus', '');
+  const campoSeme = h('input', {value: seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: aggiorna});
+  const avviso = h('p', {class: 'avviso', role: 'status'}), riassunto = h('p', {role: 'status'}), dettagli = h('div');
+
+  function aggiorna() {
+    seme = campoSeme.value.trim() || seme;
+    const {mondo: m, scelte} = genera({seme, genere: genere.value, bioma: bioma.value, tecnologia: tecnologia.value, dimensione: dimensione.value, versione: VERSIONE});
+    nuovo = m;
+    avviso.textContent = insolita(scelte.genere, scelte.tecnologia) ? G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome) : '';
+    riassunto.replaceChildren(h('strong', {}, G.riassunto(m.titolo, m.voci.length, m.relazioni.length)));
+    dettagli.replaceChildren(
+      h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', '))),
+      ...TIPI.map(t => [t, m.voci.filter(v => v.tipo === t)]).filter(([, voci]) => voci.length).map(([t, voci]) =>
+        h('details', {open: aperti.has(t), ontoggle: e => { if (e.target.open) aperti.add(t); else aperti.delete(t); }},
+          h('summary', {}, G.gruppo(T.tipi[t], voci.length)),
+          h('ul', {}, voci.map(v => h('li', {}, h('strong', {}, v.nome), v.sottotipo && h('span', {class: 'mut'}, ` · ${v.sottotipo}`), ' ', segno(v), h('div', {}, v.sintesi)))))));
+  }
+  aggiorna();
+  const si = await chiedi(G.titolo, h('div', {class: 'genera'},
+    h('p', {}, G.spiegazione),
+    h('div', {class: 'g2'}, campo(G.genere, genere), campo(G.bioma, bioma), campo(G.tecnologia, tecnologia), campo(G.dimensione, dimensione)),
+    h('div', {class: 'seme'}, campo(G.seme, campoSeme, G.semeAiuto), bottone(G.rigenera, () => { campoSeme.value = nuovoSeme(); aggiorna(); })),
+    avviso, h('h3', {}, G.anteprima), riassunto, dettagli), [['si', G.crea], ['', T.annulla]]);
+  if (!si || mondo && !await lascia()) return;
+  navigator.storage?.persist?.().catch(() => {});
+  const r = await archivio.salva(nuovo, 0);
+  naviga('');
+  mostraMondo(nuovo, r);
+  await aggiornaMondi();
+  annuncia(G.creato(nuovo.titolo));
+  scheda.querySelector('h2')?.focus();
 }
 
 async function eliminaMondoAperto() {
@@ -455,7 +500,7 @@ const indietro = () => h('a', {class: 'bottone indietro', href: '#'}, T.tornaEle
 
 function schedaBenvenuto() {
   return h('div', {class: 'card'}, h('h2', {tabindex: '-1'}, T.app), h('p', {}, T.benvenuto), h('p', {}, T.benvenutoAiuto),
-    h('div', {class: 'row'}, bottone(T.nuovoMondo, creaMondo, {class: 'pri'}), bottone(T.apriFile, scegliFile)));
+    h('div', {class: 'row'}, bottone(T.nuovoMondo, creaMondo, {class: 'pri'}), bottone(T.genera.titolo, generaMondo), bottone(T.apriFile, scegliFile)));
 }
 
 /* ---------- scheda del mondo ---------- */

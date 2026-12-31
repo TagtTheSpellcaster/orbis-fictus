@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.6.0 – 2026-12-31
+
+- «Genera un mondo»: crea un mondo nuovo da tipo, bioma, livello tecnologico e dimensione (circa 15, 35 o 70 voci). Ogni scelta si può lasciare al caso; gli abbinamenti insoliti sono segnalati, non impediti.
+- Calendario, luoghi, popoli, lingue, stati, religioni, personaggi ed eventi sono collegati e hanno date coerenti. I nomi seguono i suoni della lingua di ciascun popolo.
+- Anteprima prima di creare; gli altri mondi non cambiano. Il seme ricrea lo stesso mondo, a parità di scelte e di versione dell'app, e resta annotato nella descrizione.
+- Il formato dei dati non cambia.
+
 ## 0.5.0 – 2026-12-31
 
 - Calendario del mondo, da «Dati del mondo»: mesi con nome e durata. Le date usano i nomi dei mesi, i controlli segnalano mesi e giorni non previsti, la cronologia tiene conto della durata dei mesi.

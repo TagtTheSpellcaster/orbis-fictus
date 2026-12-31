@@ -128,7 +128,7 @@ function componiMesi(c, nomi, giorni) {
 /* ---------- mondo ---------- */
 
 const circa = anno => ({anno, mese: null, giorno: null, circa: true});
-const esatta = anno => ({...circa(anno), circa: false});
+export const esatta = anno => ({...circa(anno), circa: false});
 const particolare = nome => /^(h?[aeiou]|[xyz]|s[^aeiou]|p[ns])/i.test(nome); // «gli», «degli»
 const degli = nome => `${particolare(nome) ? 'degli' : 'dei'} ${nome}`;
 const gli = nome => `${particolare(nome) ? 'Gli' : 'I'} ${nome}`;
@@ -160,7 +160,9 @@ export function genera(richieste) {
   });
 
   mondo.titolo = nomi.luogo(vive[0]);
-  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n\nMondo generato dal seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}.`;
+  // con questi dati si può generare di nuovo lo stesso mondo
+  const programma = richieste.versione ? ` da Orbis Fictus ${richieste.versione}` : '';
+  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n\nMondo generato${programma} con il seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}.`;
 
   // biomi: uno per regione se il mondo è misto
   const cb = caso('biomi'), pescaBioma = cb.mazzo(Object.keys(BIOMI).filter(k => k !== 'misto'));
