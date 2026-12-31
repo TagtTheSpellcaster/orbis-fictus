@@ -45,6 +45,16 @@ test('relazione con sé stessa una volta sola, relazioni orfane contate ed esclu
   assert.equal(m.conteggio, '1 voce, 1 relazione');
 });
 
+test('inizio e fine anche negli altri calendari, i periodi delle relazioni no', () => {
+  const mesi = [{nome: 'Gelo', giorni: 30}, {nome: 'Luce', giorni: 30}], origine = {anno: 3, mese: 2, giorno: 1};
+  const m = apriMondo(mondo([{id: 'a', tipo: 'luogo', nome: 'A', inizio: {anno: 4, mese: 2, giorno: 5, circa: true}, fine: data(9)}, {id: 'b', tipo: 'luogo', nome: 'B', inizio: {anno: 4, mese: 7}}],
+    [{id: 'r', a: 'a', rel: 'si trova in', b: 'b', inizio: data(5)}], {calendario: {mesi}, calendari: [
+      {id: 'i', nome: 'Imperiale', era: 'A.I.', mesi: [{nome: 'Alba', giorni: 60}], origine}, {id: 'n', nome: 'Senza origine'}, {id: 's', era: 'S', origine: {anno: 1}}]}));
+  assert.deepEqual(m.scheda('a').dati, [['Inizio', 'circa 5 Luce 4 d.F. (circa 5 Alba 2 A.I. · Imperiale; circa 4 S)'], ['Fine', '9 d.F. (tra 6 e 7 A.I. · Imperiale; 9 S)']]);
+  assert.equal(m.scheda('a').relazioni[0].periodo, '5 d.F. – …');
+  assert.deepEqual(m.scheda('b').dati, [['Inizio', '7/4 d.F.']]); // un mese non previsto non si converte
+});
+
 test('i file inutilizzabili danno un messaggio leggibile', () => {
   for (const t of ['', '{}', '{"formato":"arcana-narrativa"}', mondo([], [], {schemaDati: 2}), mondo([], [], {schemaDati: 0}), mondo({})]) {
     assert.throws(() => apriMondo(t), e => e.constructor === Error && e.message.length > 15);

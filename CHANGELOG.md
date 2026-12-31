@@ -5,6 +5,7 @@
 - Calendario del mondo, da «Dati del mondo»: mesi con nome e durata. Le date usano i nomi dei mesi, i controlli segnalano mesi e giorni non previsti, la cronologia tiene conto della durata dei mesi.
 - Altri calendari, con un proprio inizio dell'anno 1: le schede mostrano inizio e fine anche in questi. L'eliminazione si annulla.
 - Inserimento di una data da un altro calendario. Se cade a cavallo di più anni o mesi, si sceglie quale usare.
+- Il lettore per Arcana Narrativa usa i nomi dei mesi e aggiunge a inizio e fine le date convertite. Va rigenerato in quel repository.
 - Le date restano salvate nel calendario del mondo. Il formato ha due campi facoltativi in più, `calendario` e `calendari`; lo schema resta 1.
 
 ## 0.4.0 – 2026-12-31

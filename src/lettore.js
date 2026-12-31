@@ -1,6 +1,7 @@
 // Consultazione in sola lettura per Arcana Narrativa: build.py --lettore ne fa un file unico. Nessun accesso al browser.
 import {T} from './testi.js';
 import {leggi} from './relazioni.js';
+import {converti} from './calendari.js';
 import {TIPI, ErroreFile, leggiMondo} from './dati.js';
 import {Indice} from './ricerca.js';
 import {markdown} from './markdown.js';
@@ -23,6 +24,12 @@ export function apriMondo(testo) {
   }
   const nome = v => v.nome || T.senzaNome;
   const verita = o => o.verita === 'vero' ? '' : T.verita[o.verita];
+  // «10 Gelo 312 d.F. (3 Alba 106 A.I. · Imperiale)»: un testo solo, perché Arcana mostra ogni dato su una riga
+  const data = d => {
+    if (!d) return '';
+    const altre = (mondo.calendari ?? []).map(c => [converti(d, mondo.calendario, c), c]).filter(([x]) => x).map(([x, c]) => T.convertita(x, d.circa, c));
+    return T.data(d, mondo) + (altre.length ? ` (${altre.join('; ')})` : '');
+  };
   const rinvio = id => {
     const v = indice.voci.get(id);
     return v ? {id, nome: nome(v)} : {id: '', nome: T.voceAssente(id)};
@@ -46,8 +53,8 @@ export function apriMondo(testo) {
         sintesi: v.sintesi, descrizione: markdown(v.descrizione),
         dati: [
           [T.altriNomi, v.altriNomi.join(', ')],
-          [T.inizio(v.tipo), v.inizio ? T.data(v.inizio, mondo) : ''],
-          [T.fine(v.tipo), v.fine ? T.data(v.fine, mondo) : ''],
+          [T.inizio(v.tipo), data(v.inizio)],
+          [T.fine(v.tipo), data(v.fine)],
           [T.etichette, v.etichette.join(', ')],
         ].filter(([, x]) => x),
         secondo: v.secondo.map(rinvio),

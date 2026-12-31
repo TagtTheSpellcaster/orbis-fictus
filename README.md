@@ -42,7 +42,7 @@ python build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
                        scrive il lettore usato da Arcana Narrativa
 ```
 
-Il lettore riusa lettura, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
+Il lettore riusa lettura, calendari, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
 
 Il formato dei file è descritto in [FORMATO.md](FORMATO.md); un esempio è [esempio.orbis.json](esempio.orbis.json).
 `node test/mondo-grande.js grande.orbis.json` crea un mondo di prova con 1000 voci e 3000 relazioni.
