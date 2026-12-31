@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.2.0 – 2026-12-31
+
+- Controlli sulle date: periodi invertiti, relazioni fuori dall'esistenza delle voci, genitori, eventi, cause e derivazioni. Compaiono nella scheda, durante la modifica e in un elenco completo, e non impediscono mai di salvare.
+- Le incongruenze con date «circa» o contenuti incerti sono segnalate come «da verificare»; i contenuti falsi non vengono controllati.
+- Cronologia di tutte le voci datate, con ricerca, tipo e periodo.
+- Cronologia di una singola voce, con le sue relazioni datate.
+
 ## 0.1.0 – 2026-12-31
 
 Prima versione.

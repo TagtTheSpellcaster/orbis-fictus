@@ -20,12 +20,20 @@ export function mondoGrande(voci = 1000, relazioni = 3000) {
       descrizione: Array.from({length: 4}, () => frase(60)).join('\n\n'), etichette: [parola()],
     }));
   }
+  // date da una sequenza a parte; molte sono incoerenti: è il caso peggiore per i controlli
+  let s2 = 11;
+  const c2 = n => (s2 = (s2 * 48271) % 2147483647) % n;
+  const periodo = () => {
+    const da = c2(1500) - 300, data = anno => ({anno, mese: c2(4) ? null : 1 + c2(12), giorno: null, circa: !c2(5)});
+    return {inizio: c2(8) ? data(da) : null, fine: c2(3) ? data(da + c2(200)) : null};
+  };
+  for (const v of m.voci) Object.assign(v, periodo());
   while (m.relazioni.length < relazioni) {
     // la voce v0 è molto collegata: è il caso peggiore per aprire una scheda
     const x = m.voci[m.relazioni.length % 10 === 0 ? 0 : caso(voci)], y = m.voci[caso(voci)];
     const [l] = letture(x.tipo, y.tipo).filter(l => l.verso === 'd');
     if (x === y) continue;
-    m.relazioni.push(nuovaRelazione({id: `r${m.relazioni.length}`, a: x.id, b: y.id, rel: l?.rel ?? 'ricorda', libera: !l}));
+    m.relazioni.push(nuovaRelazione({id: `r${m.relazioni.length}`, a: x.id, b: y.id, rel: l?.rel ?? 'ricorda', libera: !l, ...c2(2) ? periodo() : {}}));
   }
   return m;
 }

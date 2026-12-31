@@ -26,6 +26,8 @@ label>input,label>textarea,label>select{margin-top:3px;color:var(--ink);font-siz
 label.spunta{display:flex;gap:6px;align-items:center;margin:0;align-self:end;padding:8px 0}
 label.spunta>input{margin:0}
 main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+main.larga{grid-template-columns:minmax(0,1fr)}
+main.larga #elenco{display:none}
 main.solo{grid-template-columns:minmax(0,1fr)}
 #elenco{position:sticky;top:16px;display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
 #elenco .g2{grid-template-columns:3fr 2fr}
@@ -74,6 +76,28 @@ summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
 .scelta [role=option]{padding:5px 8px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
 .scelta [role=option][aria-selected=true]{background:var(--acc);color:var(--on)}
 .scelta [role=option][aria-selected=true] .mut{color:inherit}
+/* cronologia: nome e date a sinistra, barra a destra; --nomi è la larghezza della prima colonna */
+.filtri{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr auto;gap:0 12px;align-items:end}
+.filtri>*{min-width:0}
+.filtri>button{margin-bottom:10px}
+.crono{--nomi:min(38%,320px);position:relative}
+.crono ul{list-style:none;margin:0;padding:0}
+.crono li{display:grid;grid-template-columns:var(--nomi) minmax(0,1fr);align-items:center;border-top:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 50px}
+.crono li>div:first-child{padding:4px 12px 4px 0;overflow-wrap:anywhere}
+.anni,.griglia{margin-left:var(--nomi)}
+.anni{position:sticky;top:0;z-index:2;height:26px;background:var(--pan);font-size:12px;color:var(--mut)}
+.anni span{position:absolute;bottom:2px;padding-left:3px;white-space:nowrap}
+.griglia{position:absolute;inset:26px 0 0 0;pointer-events:none}
+.griglia div{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.griglia .oggi{border-left:2px solid var(--warn)}
+.pista{position:relative;height:16px;overflow:hidden}
+.barra{position:absolute;top:2px;height:12px;min-width:4px;background:var(--acc);border-radius:2px}
+.barra.punto{width:10px!important;height:10px;top:3px;border-radius:50%}
+.sfuma-dopo{background:linear-gradient(to right,var(--acc) 15%,transparent)}
+.sfuma-prima{background:linear-gradient(to left,var(--acc) 15%,transparent)}
+.circa-prima::before,.circa-dopo::after{content:'';position:absolute;top:0;bottom:0;width:14px;max-width:100%;background:repeating-linear-gradient(to right,var(--pan) 0 2px,transparent 2px 5px)}
+.circa-prima::before{left:0}
+.circa-dopo::after{right:0}
 dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin-bottom:10px}
@@ -84,11 +108,15 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
 @media (max-width:720px){
   main{grid-template-columns:minmax(0,1fr);padding:10px}
   main[data-vista=elenco] #scheda,main[data-vista=scheda] #elenco{display:none}
+  .crono li>div:first-child{padding-right:0}
   main.solo #scheda{display:block!important}
   #elenco{position:static;max-height:none}
   .indietro{display:inline-block}
   .row>h2{order:1;flex-basis:100%}
   .g2{grid-template-columns:minmax(0,1fr)}
+  .filtri{grid-template-columns:1fr 1fr}
+  .crono{--nomi:0px}
+  .crono li{grid-template-columns:minmax(0,1fr);padding-bottom:6px;contain-intrinsic-size:auto 72px}
   .rel>li{flex-wrap:wrap}
   .rel>li>div:first-child{flex-basis:100%}
 }

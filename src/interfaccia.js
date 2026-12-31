@@ -2,6 +2,7 @@
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
+import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, annullaEliminazione} from './operazioni.js';
 import {Indice, piega} from './ricerca.js';
@@ -77,6 +78,7 @@ const annuncia = testo => { annunci.textContent = ''; setTimeout(() => { annunci
 const sceltaMondo = h('select', {onchange: () => vaiAlMondo(sceltaMondo.value)});
 const etichettaMondo = h('label', {}, T.mondo, sceltaMondo);
 const linkDati = h('a', {class: 'bottone', href: '#mondo'}, T.datiMondo);
+const linkCronologia = h('a', {class: 'bottone', href: '#cronologia'}, T.cronologia.link);
 const linkControlli = h('a', {class: 'bottone', href: '#controlli'});
 const bottoneSalva = bottone(T.salvaFile, scarica);
 const bottoneAnnulla = bottone('', annullaUltima, {hidden: true});
@@ -98,7 +100,7 @@ const principale = h('main', {}, elenco, scheda);
 function componiPagina() {
   document.body.append(
     h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
-    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati, linkControlli,
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), linkDati, linkCronologia, linkControlli,
       bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
     principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
 }
@@ -216,13 +218,14 @@ function mostraMondi() {
 // Rende corrente un mondo già salvato. Le eliminazioni di una versione precedente non sono più annullabili.
 function mostraMondo(m, r = 0) {
   mondo = m; rev = r; sporco = false; bozza = null; esitoFile = {stato: 'nessuno'}; sceltaRimandata = false;
+  if (m?.id !== periodo.mondo) periodo = {mondo: m?.id, da: '', a: ''};
   indice = new Indice(m?.voci ?? []);
   if (m) {
     pila = pila.filter(x => x.mondo !== m.id || x.genere === 'mondo');
     preferenza.scrivi('ultimo', m.id);
   }
   sceltaMondo.value = m?.id ?? '';
-  linkDati.hidden = linkControlli.hidden = bottoneSalva.hidden = !m;
+  linkDati.hidden = linkCronologia.hidden = linkControlli.hidden = bottoneSalva.hidden = !m;
   principale.className = m ? '' : 'solo';
   elenco.hidden = !m;
   mostraPila(); mostraStato(); contaControlli(); mostraElenco(); mostraScheda();
@@ -383,7 +386,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo, #controlli; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo, #controlli, #cronologia[/<id>]; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -406,8 +409,10 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'nuova') contenuto = schedaModifica(bozza ??= nuovaVoce(filtro.value ? {tipo: filtro.value} : {}));
   else if ((vista === 'v' || vista === 'm') && indice.voci.has(id)) contenuto = (vista === 'v' ? schedaLettura : schedaModifica)(indice.voci.get(id));
   else if (vista === 'controlli') contenuto = schedaControlli();
+  else if (vista === 'cronologia') contenuto = indice.voci.has(id) ? cronologiaVoce(indice.voci.get(id)) : schedaCronologia();
   else contenuto = schedaMondo();
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli'].includes(vista) ? 'scheda' : 'elenco';
+  principale.classList.toggle('larga', !!mondo && vista === 'cronologia');
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'cronologia'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
   titoloPagina();
   segnaAperta();
@@ -495,6 +500,84 @@ function schedaControlli() {
     h('ul', {class: 'rel controlli'}, tutte.map(s => h('li', {}, h('div', {}, soggetto(s), h('div', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)))))));
 }
 
+/* ---------- cronologia ---------- */
+
+let periodo = {da: '', a: ''}; // come scritto nei campi, vale finché resta aperto lo stesso mondo
+
+// elementi: [{inizio, fine, titolo: nodi, oggetto: voce o relazione, avviso: '' | 'certa' | 'dubbia'}]
+function disegnaCronologia(elementi, limiti) {
+  const datati = ordina(elementi), corrente = mondo.annoCorrente, mesi = mesiAnno(datati);
+  const estremi = asse(datati, {...limiti, corrente});
+  const righe = datati.map(e => [e, disponi(e, estremi, mesi)]).filter(([, p]) => p);
+  if (!righe.length) return {numero: 0, nodi: h('p', {}, T.cronologia.nessuna)};
+  const posta = (nodo, sinistra, larghezza) => {
+    nodo.style.left = `${sinistra}%`;
+    if (larghezza !== undefined) nodo.style.width = `${larghezza}%`;
+    return nodo;
+  };
+  const oggi = corrente !== null && corrente >= estremi.da && corrente < estremi.a
+    ? posta(h('div', {class: 'oggi'}), (corrente - estremi.da) / (estremi.a - estremi.da) * 100) : null;
+  return {numero: righe.length, nodi: [
+    h('p', {class: 'mut'}, T.cronologia.legenda, oggi && ` ${T.cronologia.corrente(T.data({anno: corrente, mese: null, giorno: null, circa: false}, mondo.era))}`),
+    h('div', {class: 'crono'},
+      h('div', {class: 'anni', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('span', {}, t.anno), t.sinistra))),
+      h('div', {class: 'griglia', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('div'), t.sinistra)), oggi),
+      h('ul', {}, righe.map(([e, p]) => h('li', {},
+        h('div', {}, e.titolo, ' ', segno(e.oggetto), e.avviso && [' ', h('span', {class: 'segno'}, T.controlli[e.avviso])],
+          h('div', {class: 'mut'}, quando(e))),
+        h('div', {class: 'pista', 'aria-hidden': 'true'}, posta(h('div', {class: ['barra', p.punto && 'punto', p.sfumaPrima && 'sfuma-prima', p.sfumaDopo && 'sfuma-dopo',
+          e.inizio?.circa && 'circa-prima', e.fine?.circa && 'circa-dopo'].filter(Boolean).join(' ')}), p.sinistra, p.larghezza)))))),
+  ]};
+}
+const quando = e => e.inizio && e.fine && ['anno', 'mese', 'giorno', 'circa'].every(k => e.inizio[k] === e.fine[k])
+  ? T.data(e.inizio, mondo.era) : T.periodo(e.inizio, e.fine, mondo.era);
+const avvisoPeggiore = segnalazioni => !segnalazioni.length ? '' : segnalazioni.some(s => s.certa) ? 'certa' : 'dubbia';
+
+function schedaCronologia() {
+  const C = T.cronologia, corpo = h('div'), numeri = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
+  // una relazione incoerente riguarda entrambe le voci
+  const perVoce = new Map(), relazioni = new Map(mondo.relazioni.map(r => [r.id, r]));
+  for (const s of controlla(mondo, indice.voci)) {
+    const r = relazioni.get(s.relazione);
+    for (const id of r ? [r.a, r.b] : [s.voce]) if (perVoce.get(id) !== 'certa') perVoce.set(id, avvisoPeggiore([s]));
+  }
+  const mostra = () => {
+    const anni = [da, a].map(c => componiData({anno: c.value, mese: '', giorno: '', circa: false}));
+    const [x, y] = anni.map(r => r.data?.anno ?? null);
+    const guasto = anni.some(r => r.avviso) || (x !== null && y !== null && y < x);
+    avviso.textContent = guasto ? C.limiti : '';
+    if (guasto) return;
+    Object.assign(periodo, {da: da.value, a: a.value});
+    const voci = indice.cerca(testo.value, tipo.value).map(r => r.voce);
+    const {numero, nodi} = disegnaCronologia(voci.map(v => ({inizio: v.inizio, fine: v.fine, titolo: collegamento(v.id), oggetto: v, avviso: perVoce.get(v.id)})), {da: x, a: y});
+    const senza = voci.filter(v => !v.inizio && !v.fine).length;
+    numeri.replaceChildren(C.mostrate(numero), ...senza ? [' · ', h('a', {href: '#'}, C.senzaData(senza))] : []);
+    corpo.replaceChildren(...[nodi].flat());
+  };
+  // stessi filtri dell'elenco: tornando indietro si ritrova la stessa ricerca
+  const testo = h('input', {type: 'search', placeholder: T.cercaAiuto, value: cerca.value, oninput: () => { cerca.value = testo.value; mostra(); elencoTraPoco(); }});
+  const tipo = h('select', {value: filtro.value, onchange: () => { filtro.value = tipo.value; mostra(); elencoTraPoco(); }}, opzioni([['', T.tuttiTipi], ...TIPI.map(t => [t, T.tipi[t]])]));
+  const da = h('input', {value: periodo.da, autocomplete: 'off', oninput: mostra}), a = h('input', {value: periodo.a, autocomplete: 'off', oninput: mostra});
+  mostra();
+  return h('div', {class: 'card'},
+    h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: '#'}, T.tornaElenco), h('h2', {tabindex: '-1'}, C.titolo)),
+    h('div', {class: 'filtri'}, campo(T.cerca, testo), campo(T.filtroTipo, tipo), campo(C.da, da), campo(C.a, a),
+      bottone(C.tutto, () => { da.value = a.value = ''; mostra(); da.focus(); })),
+    avviso, numeri, corpo);
+}
+
+function cronologiaVoce(v) {
+  const C = T.cronologia, relazioni = relazioniDi(mondo, v.id);
+  const senza = relazioni.filter(r => !r.inizio && !r.fine).length;
+  const {nodi} = disegnaCronologia([
+    {inizio: v.inizio, fine: v.fine, titolo: h('strong', {}, C.esistenza), oggetto: v, avviso: avvisoPeggiore(controllaVoce(v))},
+    ...relazioni.map(r => ({inizio: r.inizio, fine: r.fine, titolo: testoRelazione(v, r), oggetto: r,
+      avviso: avvisoPeggiore(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)))}))], {});
+  return h('div', {class: 'card'},
+    h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: `#v/${v.id}`}, C.apri), h('h2', {tabindex: '-1'}, C.diVoce(nomeDi(v)))),
+    senza > 0 && h('p', {class: 'mut'}, C.relazioniSenzaData(senza)), nodi);
+}
+
 /* ---------- lettura ---------- */
 
 function inNodi(parti) {
@@ -529,7 +612,8 @@ function schedaLettura(v) {
       avvisiControllo(controllaVoce(v)),
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
-      v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione))),
+      v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione)),
+      (v.inizio || v.fine || relazioniDi(mondo, v.id).some(r => r.inizio || r.fine)) && h('p', {}, h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce))),
     riquadroRelazioni(v),
   ];
 }
@@ -672,13 +756,18 @@ function schedaModifica(v) {
 
 /* ---------- relazioni ---------- */
 
+function testoRelazione(v, r) {
+  const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
+  return l.frase ? [collegamento(l.altra), ` ${testo} ${nomeDi(v)}`] : [`${testo} `, collegamento(l.altra)];
+}
+
 function rigaRelazione(v, r, modifica) {
   const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
   const a = indice.voci.get(r.a), b = indice.voci.get(r.b);
   const dettagli = [T.periodo(r.inizio, r.fine, mondo.era), r.note].filter(Boolean).join(' · ');
   const perEsteso = l.frase ? `${nomeId(l.altra)} ${testo} ${nomeDi(v)}` : `${testo} ${nomeId(l.altra)}`;
   return h('li', {},
-    h('div', {}, l.frase ? [collegamento(l.altra), ` ${testo} ${nomeDi(v)}`] : [`${testo} `, collegamento(l.altra)], ' ', segno(r),
+    h('div', {}, testoRelazione(v, r), ' ', segno(r),
       dettagli && h('div', {class: 'mut'}, dettagli),
       r.secondo.length > 0 && h('div', {class: 'mut'}, `${T.secondo}: `, elencoNomi(r.secondo)),
       a && b && !compatibile(r, a.tipo, b.tipo) && h('div', {class: 'avviso'}, T.nonCompatibile),
@@ -958,6 +1047,8 @@ async function avvia() {
       if (esitoFile.stato === 'ok') salvaOra().then(() => aggiornaFile()); else scarica();
     } else if (e.key === '/' && mondo && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !e.target.closest('input,textarea,select')) {
       e.preventDefault();
+      const qui = scheda.querySelector('input[type=search]');
+      if (qui) return qui.focus();
       if (getComputedStyle(elenco).display === 'none') { naviga(''); mostraScheda(); }
       cerca.focus();
     }

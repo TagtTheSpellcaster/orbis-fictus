@@ -112,6 +112,23 @@ export const T = {
     },
   },
 
+  cronologia: {
+    titolo: 'Cronologia',
+    diVoce: nome => `Cronologia di ${nome}`,
+    link: 'Cronologia',
+    linkVoce: 'Cronologia di questa voce',
+    da: 'Da anno', a: 'Ad anno', tutto: 'Tutto il periodo',
+    limiti: 'Servono anni interi, e il secondo non può precedere il primo.',
+    senzaData: n => `${plurale(n, 'voce', 'voci')} senza data`,
+    relazioniSenzaData: n => `${plurale(n, 'relazione', 'relazioni')} senza data`,
+    mostrate: n => plurale(n, 'voce datata', 'voci datate'),
+    nessuna: 'Nessuna data nel periodo e con i filtri scelti.',
+    legenda: 'Una barra sfumata indica una data non indicata, un’estremità a righe una data approssimata.',
+    corrente: a => `La linea verticale è l’anno corrente (${a}).`,
+    esistenza: 'Esistenza',
+    apri: 'Torna alla scheda',
+  },
+
   relazioni: 'Relazioni',
   nessunaRelazione: 'Nessuna relazione.',
   aggiungiRelazione: 'Aggiungi relazione',

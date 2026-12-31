@@ -13,6 +13,8 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **I dati restano nel browser** e si salvano da soli. Cancellare i dati del sito li elimina: conserva una copia con «Salva file».
 - **File collegato:** da «Dati del mondo» si può collegare un file `.orbis.json`, che l'app aggiorna dopo ogni modifica. Serve un browser con File System Access, come Chrome o Edge. Se il file cambia fuori dall'app, viene chiesto quale versione tenere.
 - **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
+- **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
+- **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
 
 ### Tastiera
 
