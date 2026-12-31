@@ -76,12 +76,13 @@ Solo nei calendari aggiuntivi:
 |---|---|---|
 | `id` | stringa | Vedi «Identificatori» |
 | `era` | stringa | Sigla mostrata dopo l'anno |
-| `origine` | Data o `null` | Il giorno del calendario di riferimento in cui comincia l'anno 1 |
+| `origine` | Data o `null` | Il giorno del calendario di riferimento in cui comincia l'anno 1. Senza mese e giorno vale l'inizio dell'anno; se è `null` non si converte nulla |
 
 - L'era del calendario di riferimento resta nel campo `era` del mondo.
 - Gli anni hanno durata fissa: non sono previsti anni bisestili.
 - Cambiare o togliere un calendario non modifica le date. Un mese o un giorno che il calendario non prevede viene segnalato e conservato.
-- Se in uno dei due calendari mancano i mesi o le durate, si converte solo l'anno.
+- Se in uno dei due calendari mancano i mesi o le durate, si converte solo l'anno, supponendo anni di uguale durata.
+- L'anno che precede l'1 è lo 0.
 - I due campi non cambiano `schemaDati`: chi non li conosce mostra i mesi come numeri e deve conservarli quando salva.
 
 ## Relazione

@@ -45,6 +45,19 @@ export const T = {
       : `${plurale(mesi, 'mese', 'mesi')}, ${giorni === null ? 'durata dell’anno non indicata' : plurale(giorni, 'giorno', 'giorni')}`,
     dubbie: righe => `${righe.length === 1 ? 'Riga' : 'Righe'} ${righe.join(', ')}: dopo la virgola serve un numero intero di giorni, da 1 in su.`,
     voceMese: (n, nome) => nome ? `${n} – ${nome}` : String(n),
+    altri: 'Altri calendari',
+    altriSpiegazione: 'Mostrano nelle schede le stesse date, convertite. Le date restano salvate nel calendario qui sopra: togliere o correggere un altro calendario non le cambia.',
+    aggiungi: 'Aggiungi calendario',
+    elimina: nome => `Elimina ${nome}`,
+    senzaNome: '(calendario senza nome)',
+    origine: 'Inizio dell’anno 1',
+    origineAiuto: 'Nel calendario del mondo, il giorno in cui comincia l’anno 1 di questo. Se mancano mese e giorno vale l’inizio dell’anno.',
+    stato: {
+      senzaOrigine: 'Finché manca l’inizio dell’anno 1 le date non vengono convertite.',
+      origineFuori: 'L’inizio dell’anno 1 indica un mese o un giorno che il calendario del mondo non prevede: le date non vengono convertite.',
+      soloAnno: 'Si converte solo l’anno, come se gli anni durassero uguale: per mesi e giorni servono le durate di tutti i mesi, qui e nel calendario del mondo.',
+      completa: 'Le date vengono convertite fino al giorno.',
+    },
     meseAssente: n => `${n} (non previsto)`,
   },
   conteggio: (v, r) => `${plurale(v, 'voce', 'voci')}, ${plurale(r, 'relazione', 'relazioni')}`,
@@ -100,6 +113,12 @@ export const T = {
 
   // mondo: ne servono `era` e `calendario`
   data: (d, mondo) => conEra(senzaEra(d, mondo), mondo.era),
+  // {da, a} di converti(), nel calendario c
+  convertita({da, a}, circa, c) {
+    const m = {era: c.era, calendario: c}, uguali = ['anno', 'mese', 'giorno'].every(k => da[k] === a[k]);
+    const testo = uguali ? T.data(da, m) : `tra ${senzaEra(da, m)} e ${T.data(a, m)}`;
+    return [(circa ? 'circa ' : '') + testo, c.nome.trim()].filter(Boolean).join(' · ');
+  },
   periodo(inizio, fine, mondo) {
     if (inizio && fine) return conEra(`${senzaEra(inizio, mondo)} – ${senzaEra(fine, mondo)}`, mondo.era);
     if (inizio) return `${T.data(inizio, mondo)} – …`;
@@ -175,6 +194,7 @@ export const T = {
 
   annullaEliminazione: cosa => `Annulla: elimina ${cosa}`,
   cosaVoce: nome => `«${nome}»`,
+  cosaCalendario: nome => `calendario «${nome}»`,
   cosaRelazione: 'relazione',
   cosaMondo: nome => `mondo «${nome}»`,
   eliminata: (cosa, n) => `Eliminata: ${cosa}${n ? `, con ${plurale(n, 'relazione', 'relazioni')}` : ''}. Si può annullare.`,
@@ -288,6 +308,7 @@ export const T = {
   problemi: {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
+    calendarioScartato: p => `${p.dove}: non è un calendario (${p.valore}), escluso`,
     mese: p => `${p.dove}: mese non valido (${p.valore}), resta senza nome e senza durata`,
     tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
     idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,

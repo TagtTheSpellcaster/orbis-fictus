@@ -21,9 +21,15 @@ export function nuovaRelazione(campi) {
   return {id: nuovoId(), a: '', rel: '', b: '', libera: false, inizio: null, fine: null, verita: 'vero', secondo: [], note: '', ...campi};
 }
 
+export function nuovoCalendario(campi = {}) {
+  return {id: nuovoId(), nome: '', era: '', mesi: [], origine: null, ...campi};
+}
+
 const tocca = mondo => { mondo.modificato = adesso(); };
 
 export function modificaMondo(mondo, campi) { Object.assign(mondo, campi); tocca(mondo); }
+export function aggiungiCalendario(mondo, c) { (mondo.calendari ??= []).push(c); tocca(mondo); return c; }
+export function modificaCalendario(mondo, c, campi) { Object.assign(c, campi); tocca(mondo); }
 export function aggiungiVoce(mondo, voce) { mondo.voci.push(voce); tocca(mondo); return voce; }
 export function modificaVoce(mondo, voce, campi) { Object.assign(voce, campi, {modificato: adesso()}); tocca(mondo); }
 export function aggiungiRelazione(mondo, r) { mondo.relazioni.push(r); tocca(mondo); return r; }
@@ -58,7 +64,17 @@ export function eliminaRelazione(mondo, id) {
   return {genere: 'relazione', mondo: mondo.id, relazioni: [[indice, relazione]]};
 }
 
+// Le date non cambiano: sono sempre nel calendario di riferimento
+export function eliminaCalendario(mondo, id) {
+  const indice = (mondo.calendari ?? []).findIndex(c => c.id === id);
+  if (indice < 0) return null;
+  const [calendario] = mondo.calendari.splice(indice, 1);
+  tocca(mondo);
+  return {genere: 'calendario', mondo: mondo.id, calendario, indice, relazioni: []};
+}
+
 export function annullaEliminazione(mondo, tolta) {
+  if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
   if (tolta.genere === 'voce') mondo.voci.splice(tolta.indice, 0, tolta.voce);
   for (const [i, r] of tolta.relazioni) mondo.relazioni.splice(i, 0, r);
   for (const [id, posto] of tolta.citazioni ?? []) {

@@ -79,7 +79,21 @@ export function normalizza(grezzo, ora = adesso()) {
     o.verita = 'vero';
     if (v !== undefined && v !== null) segnala('valore', dove, 'verita', v);
   };
-  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa
+  const mesi = (c, dove) => {
+    if (!Array.isArray(c.mesi)) { if (c.mesi !== undefined && c.mesi !== null) segnala('valore', dove, 'mesi', c.mesi); c.mesi = []; }
+    // un mese non valido resta al suo posto: toglierlo cambierebbe il numero dei successivi
+    c.mesi = c.mesi.map((g, i) => {
+      const posto = `${dove}.mesi[${i}]`, m = oggetto(g) ? {...g} : {};
+      if (!oggetto(g)) segnala('mese', posto, '', g);
+      testo(m, 'nome', posto);
+      if (!Number.isSafeInteger(m.giorni) || m.giorni < 1) {
+        if (m.giorni !== undefined && m.giorni !== null) segnala('valore', posto, 'giorni', m.giorni);
+        m.giorni = null;
+      }
+      return m;
+    });
+  };
+  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa; vale solo per le voci
   const cambiati = new Map();
   const identifica = (o, usati, dove) => {
     const v = o.id;
@@ -89,7 +103,7 @@ export function normalizza(grezzo, ora = adesso()) {
     if (idValido(v)) segnala('idDoppio', dove, 'id', v);
     else {
       segnala('idNonValido', dove, 'id', v);
-      if (v !== undefined && usati !== idRelazioni && !cambiati.has(v)) cambiati.set(v, o.id);
+      if (v !== undefined && usati === idVoci && !cambiati.has(v)) cambiati.set(v, o.id);
     }
   };
   const idVoci = new Set(), idRelazioni = new Set();
@@ -108,17 +122,22 @@ export function normalizza(grezzo, ora = adesso()) {
   if (mondo.calendario) {
     const c = mondo.calendario = {...mondo.calendario};
     testo(c, 'nome', 'calendario');
-    if (!Array.isArray(c.mesi)) { if (c.mesi !== undefined && c.mesi !== null) segnala('valore', 'calendario', 'mesi', c.mesi); c.mesi = []; }
-    // un mese non valido resta al suo posto: toglierlo cambierebbe il numero dei successivi
-    c.mesi = c.mesi.map((g, i) => {
-      const dove = `calendario.mesi[${i}]`, m = oggetto(g) ? {...g} : {};
-      if (!oggetto(g)) segnala('mese', dove, '', g);
-      testo(m, 'nome', dove);
-      if (!Number.isSafeInteger(m.giorni) || m.giorni < 1) {
-        if (m.giorni !== undefined && m.giorni !== null) segnala('valore', dove, 'giorni', m.giorni);
-        m.giorni = null;
-      }
-      return m;
+    mesi(c, 'calendario');
+  }
+  if (mondo.calendari === null) delete mondo.calendari;
+  else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }
+  if (mondo.calendari) {
+    const usati = new Set();
+    mondo.calendari = mondo.calendari.flatMap((g, i) => {
+      if (!oggetto(g)) { segnala('calendarioScartato', `calendari[${i}]`, '', g); return []; }
+      const c = {...g};
+      testo(c, 'nome', `calendari[${i}]`);
+      const dove = c.nome || `calendari[${i}]`;
+      identifica(c, usati, dove);
+      testo(c, 'era', dove);
+      mesi(c, dove);
+      data(c, 'origine', dove);
+      return [c];
     });
   }
 
@@ -186,10 +205,10 @@ const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
   : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
   : JSON.stringify(v ?? null);
 
-// Una voce per riga: le differenze tra due versioni del file restano leggibili.
+// Una voce, relazione o calendario per riga: le differenze tra due versioni del file restano leggibili.
 export function scriviMondo(mondo) {
   const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
-    const righe = (k === 'voci' || k === 'relazioni') && v.length;
+    const righe = ['calendari', 'voci', 'relazioni'].includes(k) && v.length;
     return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
   });
   return `{\n${campi.join(',\n')}\n}\n`;
