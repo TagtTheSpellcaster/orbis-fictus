@@ -1,0 +1,34 @@
+{
+  "formato": "orbis-fictus",
+  "schemaDati": 1,
+  "id": "mondo-esempio",
+  "titolo": "Mondo di esempio",
+  "descrizione": "Dati minimi per provare schede, relazioni datate e versioni contrastanti dei fatti.",
+  "era": "d.F.",
+  "annoCorrente": 520,
+  "creato": "2026-12-31T15:00:00.000Z",
+  "modificato": "2026-12-31T15:00:00.000Z",
+  "voci": [
+    {"id": "l-valle", "tipo": "luogo", "sottotipo": "regione", "nome": "Valle di Orsena", "altriNomi": [], "sintesi": "Valle fluviale contesa tra due stati.", "descrizione": "", "note": "", "etichette": [], "inizio": null, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "l-tarvo", "tipo": "luogo", "sottotipo": "città", "nome": "Tarvo", "altriNomi": ["Tarvum"], "sintesi": "Città di ponte, principale mercato della valle.", "descrizione": "", "note": "", "etichette": ["mercato"], "inizio": {"anno": 1, "mese": null, "giorno": null, "circa": false}, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "s-regno", "tipo": "stato", "sottotipo": "monarchia", "nome": "Regno di Aldera", "altriNomi": [], "sintesi": "Ha controllato Tarvo per quasi due secoli.", "descrizione": "", "note": "", "etichette": [], "inizio": {"anno": 290, "mese": null, "giorno": null, "circa": true}, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "s-lega", "tipo": "stato", "sottotipo": "confederazione", "nome": "Lega dei Ponti", "altriNomi": [], "sintesi": "Città mercantili alleate contro il Regno.", "descrizione": "", "note": "", "etichette": [], "inizio": {"anno": 471, "mese": null, "giorno": null, "circa": false}, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "p-orseni", "tipo": "popolo", "sottotipo": "", "nome": "Orseni", "altriNomi": [], "sintesi": "Abitanti storici della valle.", "descrizione": "", "note": "", "etichette": [], "inizio": null, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "g-orsenico", "tipo": "lingua", "sottotipo": "", "nome": "Orsenico", "altriNomi": [], "sintesi": "Lingua parlata nella valle.", "descrizione": "", "note": "", "etichette": [], "inizio": null, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "r-fiume", "tipo": "religione", "sottotipo": "", "nome": "Culto del Fiume", "altriNomi": [], "sintesi": "Venera il fiume come fondatore della città.", "descrizione": "", "note": "", "etichette": [], "inizio": {"anno": 40, "mese": null, "giorno": null, "circa": true}, "fine": null, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "e-mito", "tipo": "evento", "sottotipo": "mito", "nome": "Nascita di Tarvo dalle acque", "altriNomi": [], "sintesi": "Il fiume avrebbe costruito la città in una notte.", "descrizione": "", "note": "In realtà è un insediamento di traghettatori.", "etichette": [], "inizio": {"anno": 1, "mese": null, "giorno": null, "circa": false}, "fine": {"anno": 1, "mese": null, "giorno": null, "circa": false}, "verita": "falso", "secondo": ["r-fiume"], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "e-rivolta", "tipo": "evento", "sottotipo": "rivolta", "nome": "Rivolta dei Ponti", "altriNomi": [], "sintesi": "Tarvo passa dal Regno alla Lega.", "descrizione": "", "note": "", "etichette": [], "inizio": {"anno": 480, "mese": 3, "giorno": null, "circa": false}, "fine": {"anno": 480, "mese": 9, "giorno": null, "circa": false}, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"},
+    {"id": "c-ilda", "tipo": "personaggio", "sottotipo": "", "nome": "Ilda Marven", "altriNomi": [], "sintesi": "Prima guida della Lega dopo la rivolta.", "descrizione": "", "note": "", "etichette": [], "inizio": {"anno": 441, "mese": null, "giorno": null, "circa": false}, "fine": {"anno": 502, "mese": null, "giorno": null, "circa": false}, "verita": "vero", "secondo": [], "creato": "2026-12-31T15:00:00.000Z", "modificato": "2026-12-31T15:00:00.000Z"}
+  ],
+  "relazioni": [
+    {"id": "x1", "a": "l-tarvo", "rel": "si trova in", "b": "l-valle", "libera": false, "inizio": null, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x2", "a": "s-regno", "rel": "controlla", "b": "l-tarvo", "libera": false, "inizio": {"anno": 312, "mese": null, "giorno": null, "circa": false}, "fine": {"anno": 480, "mese": null, "giorno": null, "circa": false}, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x3", "a": "s-lega", "rel": "controlla", "b": "l-tarvo", "libera": false, "inizio": {"anno": 480, "mese": null, "giorno": null, "circa": false}, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x4", "a": "p-orseni", "rel": "vive in", "b": "l-valle", "libera": false, "inizio": null, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x5", "a": "p-orseni", "rel": "parla", "b": "g-orsenico", "libera": false, "inizio": null, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x6", "a": "p-orseni", "rel": "professa", "b": "r-fiume", "libera": false, "inizio": {"anno": 40, "mese": null, "giorno": null, "circa": true}, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x7", "a": "c-ilda", "rel": "guida", "b": "s-lega", "libera": false, "inizio": {"anno": 480, "mese": null, "giorno": null, "circa": false}, "fine": {"anno": 502, "mese": null, "giorno": null, "circa": false}, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x8", "a": "e-rivolta", "rel": "coinvolge", "b": "l-tarvo", "libera": false, "inizio": null, "fine": null, "verita": "vero", "secondo": [], "note": ""},
+    {"id": "x9", "a": "s-regno", "rel": "rivendica ancora", "b": "l-tarvo", "libera": true, "inizio": {"anno": 480, "mese": null, "giorno": null, "circa": false}, "fine": null, "verita": "vero", "secondo": [], "note": ""}
+  ]
+}

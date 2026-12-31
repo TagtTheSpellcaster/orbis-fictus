@@ -1,0 +1,108 @@
+# Formato dei dati di Orbis Fictus
+
+Schema 1. Un mondo è un file JSON in UTF-8 con estensione `.orbis.json`.
+Un esempio completo è in `esempio.orbis.json`.
+
+## Mondo
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `formato` | `"orbis-fictus"` | Obbligatorio, identifica il file |
+| `schemaDati` | `1` | Se è maggiore di quello conosciuto, l'app rifiuta il file invece di perdere dati |
+| `id` | stringa | Vedi «Identificatori» |
+| `titolo`, `descrizione` | stringa | |
+| `era` | stringa | Sigla mostrata dopo l'anno, per esempio `"d.F."` |
+| `annoCorrente` | intero o `null` | Il «presente» del mondo |
+| `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
+| `voci` | elenco | |
+| `relazioni` | elenco | |
+
+## Voce
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | |
+| `tipo` | vedi sotto | |
+| `sottotipo` | stringa libera | «città», «monarchia», «guerra» |
+| `nome` | stringa | |
+| `altriNomi` | elenco di stringhe | Usati anche dalla ricerca |
+| `sintesi` | stringa | Una riga: è ciò che si legge in una consultazione rapida |
+| `descrizione` | stringa | Markdown |
+| `note` | stringa | Appunti dell'autore, non mostrati in consultazione |
+| `etichette` | elenco di stringhe | |
+| `inizio`, `fine` | Data o `null` | Fondazione e caduta, nascita e morte |
+| `verita` | `"vero"`, `"falso"`, `"incerto"` | Che cosa è vero nel mondo. Predefinito: `"vero"` |
+| `secondo` | elenco di id | Chi sostiene il contenuto della voce, vero o falso che sia |
+| `creato`, `modificato` | data ISO 8601 | |
+
+`tipo` è uno tra: `luogo`, `popolo`, `stato` (stati e fazioni), `religione`, `lingua`, `personaggio`, `evento`, `altro`.
+
+Esempio: un mito fondativo creduto da una religione ma inventato ha `verita: "falso"` e `secondo: ["<id della religione>"]`.
+
+## Data
+
+```json
+{"anno": 312, "mese": null, "giorno": null, "circa": true}
+```
+
+`anno` è un intero, anche negativo. `mese` e `giorno` sono interi da 1 in su oppure `null`; `giorno` richiede `mese`.
+Le date seguono un solo calendario di riferimento. I calendari aggiuntivi (0.5) convertiranno da e verso questo.
+
+`inizio: null` significa «non indicato», non «da sempre». Un controllo non segnala nulla quando manca una data necessaria.
+
+## Relazione
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | |
+| `a`, `b` | id di voce | La relazione si legge «a rel b» |
+| `rel` | stringa | Chiave predefinita o testo libero |
+| `libera` | booleano | `true` se `rel` è testo libero |
+| `inizio`, `fine` | Data o `null` | Periodo di validità |
+| `verita`, `secondo` | come nella voce | |
+| `note` | stringa | |
+
+Ogni relazione è salvata una volta sola. La lettura inversa si ricava dalla tabella.
+
+| `rel` | Inversa | Da → a |
+|---|---|---|
+| `si trova in` | contiene | luogo, evento → luogo |
+| `vive in` | è abitato da | personaggio, popolo → luogo |
+| `controlla` | è controllato da | stato → luogo |
+| `fa parte di` | comprende | popolo → popolo; stato → stato; evento → evento |
+| `appartiene a` | ha tra i membri | personaggio → popolo, stato, religione |
+| `guida` | è guidato da | personaggio → popolo, stato, religione |
+| `parla` | è parlata da | personaggio, popolo → lingua |
+| `professa` | è professata da | personaggio, popolo, stato → religione |
+| `deriva da` | ha dato origine a | stesso tipo: popolo, stato, religione, lingua |
+| `è genitore di` | è figlio o figlia di | personaggio → personaggio |
+| `è coniuge di` | (simmetrica) | personaggio → personaggio |
+| `è alleato di` | (simmetrica) | popolo, stato, religione, personaggio, anche di tipo diverso |
+| `è in conflitto con` | (simmetrica) | popolo, stato, religione, personaggio, anche di tipo diverso |
+| `coinvolge` | è coinvolto in | evento → qualsiasi tipo tranne evento |
+| `ha causato` | è stato causato da | evento → evento |
+
+Le voci di tipo `altro` usano relazioni libere, oltre a `coinvolge`.
+
+## Regole di normalizzazione
+
+All'apertura di un file:
+
+1. rifiutare i file con `formato` diverso o `schemaDati` maggiore di quello conosciuto;
+2. completare i campi mancanti con i valori predefiniti;
+3. segnalare le relazioni che puntano a voci inesistenti ed escluderle solo dopo conferma;
+4. segnalare i cicli in `si trova in`, `fa parte di`, `deriva da` e `è genitore di`, senza correggerli da soli.
+
+Eliminando una voce si eliminano le sue relazioni e i riferimenti in `secondo`. L'annullamento ripristina tutto insieme.
+
+**Identificatori:** da 1 a 40 caratteri tra lettere non accentate, cifre, `_` e `-` (stessa regola di Arcana Narrativa). Le voci nuove usano `crypto.randomUUID()`. Un id non cambia mai, neppure se cambia il nome.
+
+## Consultazione da Arcana Narrativa
+
+Prevista per la 0.3. La modifica va fatta nel repository di Arcana.
+
+- Arcana legge il file `.orbis.json` in **sola lettura**. Le modifiche al mondo si fanno solo in Orbis Fictus.
+- Il mondo compare nella scheda «Mondo», distinto dalle voci proprie del progetto: ricerca, sintesi, descrizione, relazioni.
+- **Il formato del progetto di Arcana non cambia.** La sua funzione `normalizza` elimina i campi che non conosce, quindi un riferimento scritto nel progetto andrebbe perso aprendolo con una versione precedente. Il collegamento sta in un archivio IndexedDB separato, con chiave l'id del progetto, come già avviene per i file collegati.
+- Conseguenza: il collegamento vale per quel browser. Su un altro dispositivo si sceglie di nuovo il file.
+- Dove File System Access è disponibile Arcana rilegge il file quando cambia; altrove conserva una copia e ne mostra la data.
