@@ -1,11 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {creaCaso, genera, insolita, nuovoSeme, risolvi} from '../src/genera.js';
-import {BIOMI, DIMENSIONI, GENERI, SUONI, TECNOLOGIE, VIETATE} from '../src/tabelle.js';
+import * as tabelle from '../src/tabelle.js';
 import {normalizza, scriviMondo, leggiMondo} from '../src/dati.js';
 import {compatibile} from '../src/relazioni.js';
 import {controlla} from '../src/controlli.js';
 import {fuoriCalendario, giorniAnno, statoConversione} from '../src/calendari.js';
+
+const {BIOMI, DIMENSIONI, GENERI, STATI, SUONI, TECNOLOGIE, VIETATE} = tabelle;
+// parole scritte nelle tabelle, da non confondere con quelle inventate
+const PAROLE = new Set(JSON.stringify(tabelle).toLowerCase().match(/\p{L}+/gu));
 
 // Tutte le combinazioni di tipo, bioma e tecnologia, a rotazione sulle dimensioni
 const combinazioni = [];
@@ -70,7 +74,7 @@ test('i mondi generati rispettano il formato e i controlli', () => ognuno((m, _,
   assert.deepEqual(controlla(m), [], dove);
   const voci = new Map(m.voci.map(v => [v.id, v]));
   for (const r of m.relazioni) assert.ok(compatibile(r, voci.get(r.a).tipo, voci.get(r.b).tipo), `${dove}: ${r.rel}`);
-  const viste = new Set(m.relazioni.map(r => `${r.a} ${r.rel} ${r.b}`));
+  const viste = new Set(m.relazioni.map(r => `${r.a} ${r.rel} ${r.b} ${r.inizio?.anno}`));
   assert.equal(viste.size, m.relazioni.length, dove);
 }));
 
@@ -84,7 +88,7 @@ test('nomi: diversi, leggibili e senza parole da evitare', () => ognuno((m, _, d
   assert.equal(new Set(nomi).size, nomi.length, dove);
   for (const v of [...m.voci, {nome: m.titolo, sintesi: '-'}]) {
     assert.match(v.nome, /^\p{Lu}[\p{L} ’]{3,}$/u, dove);
-    assert.ok(!VIETATE.test(v.nome.toLowerCase()), v.nome);
+    for (const x of v.nome.toLowerCase().match(/\p{L}+/gu)) assert.ok(PAROLE.has(x) || !VIETATE.test(x), v.nome);
     assert.ok(v.sintesi && !/\b(undefined|null|NaN)\b|[{}]/.test(v.sintesi + v.nome), `${dove}: ${v.sintesi}`);
   }
 }));
@@ -134,20 +138,60 @@ test('storia: miti attribuiti, guerra e passaggio di mano, età plausibili', () 
   for (const r of rel('guida')) assert.ok(r.inizio.anno - nome.get(r.a).inizio.anno >= 18, dove);
   for (const r of rel('è coniuge di')) for (const k of ['a', 'b']) assert.ok(r.inizio.anno - nome.get(r[k]).inizio.anno >= 18, dove);
   for (const r of rel('è genitore di')) assert.ok(nome.get(r.b).inizio.anno - nome.get(r.a).inizio.anno >= 18, dove);
-  for (const v of m.voci.filter(v => v.tipo === 'evento' && v.verita !== 'falso')) assert.ok(v.inizio && v.fine, `${dove}: ${v.nome}`);
-  if (s.dimensione === 'piccolo') return;
-  const guerra = m.voci.find(v => v.sottotipo === 'guerra');
-  const passaggi = rel('controlla').filter(r => r.fine);
-  assert.equal(passaggi.length, 1, dove);
-  assert.deepEqual(passaggi[0].fine, guerra.fine, dove);
-  assert.equal(rel('controlla').filter(r => r.b === passaggi[0].b && r.inizio.anno === guerra.fine.anno && !r.fine).length, 1, dove);
+  // solo una contesa può essere ancora aperta
+  for (const v of m.voci.filter(v => v.tipo === 'evento' && v.verita !== 'falso')) assert.ok(v.inizio && (v.fine || v.sottotipo === 'contesa'), `${dove}: ${v.nome}`);
+  // un luogo conteso ha sempre un solo padrone alla volta, e ne ha uno anche oggi
+  const padroni = Map.groupBy(rel('controlla'), r => r.b);
+  for (const [, r] of padroni) {
+    assert.equal(r.filter(x => !x.fine).length, 1, dove);
+    const ordine = r.toSorted((x, y) => (x.inizio?.anno ?? -Infinity) - (y.inizio?.anno ?? -Infinity) || (x.fine?.anno ?? Infinity) - (y.fine?.anno ?? Infinity));
+    for (let i = 1; i < ordine.length; i++) assert.ok(ordine[i - 1].fine.anno <= ordine[i].inizio.anno, `${dove}: ${nome.get(r[0].b).nome}`);
+  }
+  // due stati non sono insieme alleati e nemici
+  const coppie = k => new Set(rel(k).map(r => [r.a, r.b].sort().join()));
+  assert.equal(coppie('è alleato di').intersection(coppie('è in conflitto con')).size, 0, dove);
 }));
+
+test('potere: ereditario solo dove la forma di governo lo prevede', () => {
+  const ereditari = new Set(STATI.flat().filter(x => x[3]).map(x => x[0]));
+  const visti = {erede: 0, 'rivale politico': 0, pretendente: 0};
+  ognuno((m, s, dove) => {
+    const nome = new Map(m.voci.map(v => [v.id, v])), genitori = m.relazioni.filter(r => r.rel === 'è genitore di');
+    for (const v of m.voci) if (v.sottotipo in visti) visti[v.sottotipo]++;
+    for (const stato of m.voci.filter(v => v.tipo === 'stato' && !ereditari.has(v.sottotipo))) {
+      const guide = m.relazioni.filter(r => r.rel === 'guida' && r.b === stato.id).map(r => r.a);
+      assert.ok(!genitori.some(r => guide.includes(r.a) && guide.includes(r.b)), dove);
+      assert.ok(!m.relazioni.some(r => r.b === stato.id && nome.get(r.a).sottotipo === 'erede'), dove);
+    }
+  });
+  for (const [k, n] of Object.entries(visti)) assert.ok(n > 20, `${k}: ${n}`);
+});
+
+test('testi degli eventi: articoli e preposizioni', () => {
+  const frasi = mondi.flatMap(({mondo}) => mondo.voci.filter(v => v.tipo === 'evento').map(v => v.sintesi)).join('\n');
+  assert.doesNotMatch(frasi, /\b(di|a|da) (il|la) |\b(di|a|da) l’|\{|\. \p{Ll}|^\p{Ll}/mu);
+  // uno stato citato dentro una frase ha sempre l’articolo davanti
+  assert.doesNotMatch(frasi, /(?<!\b(il|la|l|del|della|dell|al|alla|all|dal|dalla|dall)[ ’])\b(Regno|Lega|Repubblica|Impero|Ducato|Federazione|Consorzio) (di|dei|degli) /i);
+  for (const x of ['del Regno di', 'della Repubblica di', 'dell’Impero di', 'La Lega', 'L’Impero']) assert.ok(frasi.includes(x), x);
+});
+
+test('varietà: trame e culti cambiano con il seme', () => {
+  const trame = new Map([['medio', new Set()], ['grande', new Set()]]), culti = new Set();
+  for (let i = 0; i < 200; i++) for (const [dimensione, viste] of trame) {
+    const {mondo: m} = genera({seme: `v${i}`, genere: 'high', bioma: 'temperato', tecnologia: 'medioevo', dimensione});
+    viste.add(m.voci.filter(v => v.tipo === 'evento' && v.sottotipo !== 'mito').map(v => v.sottotipo).sort().join());
+    if (dimensione === 'grande') culti.add(m.voci.filter(v => v.tipo === 'religione').map(v => v.nome).sort().join());
+  }
+  assert.ok(trame.get('medio').size >= 30, `medio: ${trame.get('medio').size}`);
+  assert.ok(trame.get('grande').size >= 100, `grande: ${trame.get('grande').size}`);
+  assert.equal(culti.size, 20);
+});
 
 test('tabelle complete', () => {
   for (const [k, g] of Object.entries(GENERI)) {
     for (const s of g.suoni) assert.ok(SUONI[s], `${k}: ${s}`);
     // servono suoni diversi per ogni famiglia di lingue
-    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length && g.culti.length === 3 && g.culti.every(x => x.length === 5), k);
+    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length && g.culti.length === 6 && g.culti.every(x => x.length === 5), k);
   }
   for (const [k, b] of Object.entries(BIOMI)) if (k !== 'misto') {
     const mesi = b.mesi.split(' ');
