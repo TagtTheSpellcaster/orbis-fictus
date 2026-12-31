@@ -14,7 +14,7 @@ export function leggiImportazione(testo) {
   let d;
   try { d = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
   if (oggetto(d) && d.formato === 'orbis-fictus') throw new ErroreFile('mondoOrbis');
-  return daOfficina(d);
+  return oggetto(d) && d.format === 'Tutlayin language' ? daTutlayin(d) : daOfficina(d);
 }
 
 // Officina dei Nomi: progetto (lo stesso formato di Arcana Narrativa), scheda singola o elenco di schede.
@@ -71,6 +71,30 @@ function daOfficina(d) {
   // un contenitore assente dal file può essere già nel mondo: lo decide componiImportazione
   for (const [a, b] of dentro) legami.push({a, rel: 'si trova in', b: idLuoghi.get(b) ?? b});
   return {origine: 'officina', schede, legami, problemi, conStoria};
+}
+
+// Tutlayin, «Save language (JSON)»: una voce «lingua» con i tratti principali, e a scelta la lingua madre.
+// Restano fuori lessico e grammatica (circa 1 MB) e ciò che Tutlayin inventa sul mondo: regione, popolo, parlanti.
+function daTutlayin(d) {
+  if (d.save?.version > 1) throw new ErroreFile('schemaFuturo');
+  const riga = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+  const nome = v => riga(v).replace(/^./u, c => c.toUpperCase()); // nel file i nomi sono in minuscolo
+  const tratti = oggetto(d.description) && oggetto(d.description.infobox) ? d.description.infobox : {};
+  const famiglia = oggetto(d.family) ? d.family : {};
+  const madre = nome(famiglia.mother), codice = riga(d.languageCode), L = T.importa.tratti;
+  const righe = [
+    [L.ordine, riga(tratti['Word order'])], [L.allineamento, riga(tratti.Alignment)], [L.scrittura, riga(tratti['Writing system'])],
+    [L.madre, madre], [L.sorella, nome(tratti['Sister language']) || nome(famiglia.sister)],
+  ].filter(([, v]) => v);
+  const lingua = {id: nuovoId(), tipo: 'lingua', nome: nome(d.name), descrizione: righe.map(([k, v]) => `- **${k}:** ${v}`).join('\n'),
+    note: codice && T.importa.codiceInNota(codice)};
+  const schede = [lingua], legami = [];
+  if (madre) {
+    const m = {id: nuovoId(), tipo: 'lingua', nome: madre, facoltativa: true};
+    schede.push(m);
+    legami.push({a: lingua.id, rel: 'deriva da', b: m.id, facoltativo: true});
+  }
+  return {origine: 'tutlayin', schede, legami, problemi: [], conStoria: 0};
 }
 
 // Confronta le schede lette con il mondo. stato: 'nuova', 'omonima' (stesso tipo e nome) o 'presente' (stesso id e tipo).

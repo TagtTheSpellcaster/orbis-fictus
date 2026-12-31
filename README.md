@@ -15,6 +15,9 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
+- **Importazione:** da «Dati del mondo» si aggiungono schede da altre app, scegliendole da un'anteprima. Le voci già presenti non cambiano e l'importazione si annulla in blocco.
+  - *Officina dei Nomi* («Esporta progetto Arcana», o una scheda singola) e progetti di *Arcana Narrativa*: personaggi e luoghi, senza i dati sulla storia.
+  - *Tutlayin* («Save language (JSON)»): una scheda per la lingua e, a scelta, una per la lingua madre. Lessico e grammatica restano in Tutlayin.
 - **Da Arcana Narrativa:** dalla versione 1.4 la sua scheda «Mondo» può consultare un file `.orbis.json`, in sola lettura. Le note delle voci non vi compaiono.
 
 ### Tastiera

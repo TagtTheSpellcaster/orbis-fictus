@@ -102,3 +102,31 @@ test('annullare toglie tutto e riconosce il lavoro fatto dopo', () => {
   annullaImportazione(m, tolta);
   assert.deepEqual(senzaData(m), senzaData(prima));
 });
+
+const LINGUA = readFileSync(new URL('lingua.tutlayin.json', import.meta.url), 'utf8'); // scritto a mano sul modello di Tutlayin 2.10.0
+
+test('Tutlayin: una sola voce, senza lessico né dati inventati sul mondo', () => {
+  const m = apri(), r = passa(m, LINGUA), v = m.voci.at(-1);
+  assert.deepEqual([r.voci.length, r.relazioni.length, r.omesse.length], [1, 0, 0]);
+  assert.deepEqual([v.tipo, v.nome, v.note], ['lingua', 'Orvak', 'Codice Tutlayin: TUT1.2.10.0.D.esempio.000000']);
+  assert.equal(v.descrizione, ['- **Ordine delle parole:** Verb–subject–object', '- **Allineamento:** none (adpositions)',
+    '- **Scrittura:** Abugida, left to right', '- **Lingua madre:** Proto-Orvak', '- **Lingua sorella:** Ilna'].join('\n'));
+  assert.ok(!/tarum|Karvenna|people|490/.test(JSON.stringify(v)));
+  assert.deepEqual(leggiMondo(scriviMondo(m)).mondo, m);
+});
+
+test('Tutlayin: lingua madre a scelta; di nuovo, la lingua si riconosce dal nome', () => {
+  const m = apri(), c = confronta(m, leggiImportazione(LINGUA));
+  assert.deepEqual(c.schede.map(s => [s.nome, s.scelta]), [['Orvak', true], ['Proto-Orvak', false]]);
+  const r = componiImportazione(m, c, new Set(c.schede.map(s => s.id)));
+  assert.deepEqual(r.relazioni.map(x => [x.a, x.rel, x.b]), [[c.schede[0].id, 'deriva da', c.schede[1].id]]);
+  assert.ok(!('facoltativa' in r.voci[1]));
+  importa(m, r.voci, r.relazioni);
+  assert.deepEqual(confronta(m, leggiImportazione(LINGUA)).schede.map(s => s.stato), ['omonima', 'omonima']);
+});
+
+test('Tutlayin: file incompleti o più recenti', () => {
+  const [s, ...altre] = leggiImportazione('{"format":"Tutlayin language","name":"ʃan","family":3,"description":{"infobox":{"Word order":5}}}').schede;
+  assert.deepEqual([s.nome, s.descrizione, s.note, altre.length], ['Ʃan', '', '', 0]);
+  assert.throws(() => leggiImportazione('{"format":"Tutlayin language","save":{"version":2}}'), errore('schemaFuturo'));
+});

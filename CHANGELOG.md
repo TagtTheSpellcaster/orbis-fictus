@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.4.0 – 2026-12-31
+
+- Importazione nel mondo aperto, da «Dati del mondo», con anteprima e scelta delle schede. Le voci già presenti non cambiano; omonimi e schede già importate sono segnalati.
+- Da Officina dei Nomi e dai progetti di Arcana Narrativa: personaggi e luoghi, con la relazione «si trova in». I dati sulla storia restano fuori.
+- Da Tutlayin: la lingua, con i tratti principali e il codice, e a scelta la lingua madre.
+- L'importazione si annulla in blocco, con conferma se le schede sono state modificate dopo.
+
 ## 0.3.0 – 2026-12-31
 
 - Consultazione in sola lettura da Arcana Narrativa (dalla sua versione 1.4): `build.py --lettore` genera il file che Arcana include. L'app non cambia.

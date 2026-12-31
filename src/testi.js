@@ -233,7 +233,7 @@ export const T = {
   },
   importa: {
     titolo: 'Importa da altre app',
-    spiegazione: 'Aggiunge schede a questo mondo da un file di Officina dei Nomi o da un progetto di Arcana Narrativa. Le voci già presenti non cambiano.',
+    spiegazione: 'Aggiunge schede a questo mondo da un file di Officina dei Nomi, di Tutlayin («Save language (JSON)») o da un progetto di Arcana Narrativa. Le voci già presenti non cambiano.',
     scegli: 'Importa',
     nonRiuscita: n => `${n} non si può importare`,
     errori: {
@@ -244,7 +244,10 @@ export const T = {
     anteprima: n => `Importa da ${n}`,
     origini: {
       officina: 'Si leggono soltanto personaggi e luoghi.',
+      tutlayin: 'Della lingua si leggono i tratti principali. Restano fuori lessico, grammatica e ciò che Tutlayin inventa sul mondo: regione, popolo e parlanti.',
     },
+    tratti: {ordine: 'Ordine delle parole', allineamento: 'Allineamento', scrittura: 'Scrittura', madre: 'Lingua madre', sorella: 'Lingua sorella'},
+    codiceInNota: c => `Codice Tutlayin: ${c}`,
     storia: n => `${plurale(n, 'personaggio ha', 'personaggi hanno')} dati sulla storia (ruolo, desiderio, arco, voce, archetipi…): non vengono importati.`,
     relazioniInNota: t => `Relazioni: ${t}`,
     stati: {omonima: 'nome già presente', presente: 'già importata'},

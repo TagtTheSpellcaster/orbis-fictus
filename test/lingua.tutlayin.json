@@ -1,0 +1,21 @@
+{
+  "format": "Tutlayin language",
+  "generator": "2.10.0",
+  "name": "orvak",
+  "languageCode": "TUT1.2.10.0.D.esempio.000000",
+  "family": {"branch": "daughter", "mother": "Proto-Orvak", "sister": "ilna"},
+  "save": {"version": 1, "input": {"seed": "esempio"}},
+  "description": {
+    "infobox": {
+      "Native name": "Orvak",
+      "Region": "Karvenna (marshes and wetlands)",
+      "Ethnicity": "Orvak people",
+      "Native speakers": "L1: 490,000; L2: 670,000",
+      "Sister language": "Ilna",
+      "Writing system": "Abugida, left to right",
+      "Word order": "Verb–subject–object",
+      "Alignment": "none (adpositions)"
+    }
+  },
+  "lexicon": [{"word": "tarum", "id": "water", "english": "water", "pos": "noun"}]
+}
