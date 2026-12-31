@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {leggiMesi, scriviMesi, giorniAnno, fuoriCalendario, statoConversione, converti} from '../src/calendari.js';
+import {leggiMesi, scriviMesi, giorniAnno, fuoriCalendario, statoConversione, converti, riconverti, candidate} from '../src/calendari.js';
 import {leggiMondo, normalizza, scriviMondo} from '../src/dati.js';
 import {controlla} from '../src/controlli.js';
 import {nuovoCalendario, aggiungiCalendario, eliminaCalendario, annullaEliminazione} from '../src/operazioni.js';
@@ -186,4 +186,41 @@ test('calendari aggiuntivi: eliminazione annullabile, le date non cambiano', () 
   assert.equal(eliminaCalendario(m, 'y'), null);
   annullaEliminazione(m, due); annullaEliminazione(m, uno);
   assert.equal(JSON.stringify([m.calendari, m.voci]), prima);
+});
+
+test('conversione inversa: i giorni tornano identici', () => {
+  const rif = {mesi: mesi(['a', 7], ['b', 1], ['c', 12])}, c = altro(d(-1, 3, 4), mesi(['x', 5], ['y', 8]));
+  for (let anno = -6; anno < 6; anno++) for (const [i, {giorni}] of rif.mesi.entries()) for (let g = 1; g <= giorni; g++) {
+    const x = {anno, mese: i + 1, giorno: g};
+    assert.deepEqual(riconverti(converti(x, rif, c).da, rif, c), {da: x, a: x});
+  }
+});
+
+test('conversione inversa: mesi, anni e date non valide', () => {
+  const c = altro(d(207, 3, 1)), breve = (x, y, rif = RIF) => { const r = riconverti(x, rif, y); return r && [r.da, r.a].map(z => [z.anno, z.mese, z.giorno].filter(n => n !== null).join('/')); };
+  assert.deepEqual(breve(d(106, 3, 10), c), ['312/5/10', '312/5/10']);
+  assert.deepEqual(breve(d(106, 3), c), ['312/5', '312/5']);
+  assert.deepEqual(breve(d(106), c), ['312', '313']);
+  assert.deepEqual(breve(d(0), altro(d(207))), ['206', '206']);
+  assert.deepEqual(breve(d(1, 12), altro(d(207, 1, 11))), ['207/12', '208/1']);
+  // solo l'anno
+  assert.deepEqual(breve(d(106, 5, 2), altro(d(207), []), null), ['312', '312']);
+  assert.deepEqual(breve(d(106), altro(d(207, 3), []), null), ['312', '313']);
+  for (const [x, y] of [[d(1, 13), c], [d(1, 1, 31), c], [null, c], [d(1), altro(null)], [d(1), altro(d(1, 13))], [d(Number.MAX_SAFE_INTEGER), c], [d(Number.MAX_SAFE_INTEGER), altro(d(5), [])]]) assert.equal(riconverti(x, RIF, y), null);
+});
+
+test('un periodo convertito contiene sempre la data di partenza', () => {
+  for (const c of [altro(d(207, 3, 1)), altro(d(207, 3), []), altro(d(5, 7, 9), uguali(3, 50))]) for (let n = 200; n < 215; n++) {
+    const {da, a} = converti(d(n), RIF, c);
+    for (const y of [da, a]) { const r = riconverti(y, RIF, c); assert.ok(r.da.anno <= n && n <= r.a.anno, `${n}`); }
+  }
+});
+
+test('date tra cui scegliere', () => {
+  const p = (anno, mese = null) => ({anno, mese, giorno: null});
+  assert.deepEqual(candidate({da: p(5), a: p(5)}, []), [p(5)]);
+  assert.deepEqual(candidate({da: p(-1), a: p(1)}, []), [p(-1), p(0), p(1)]);
+  assert.deepEqual(candidate({da: p(1, 2), a: p(2, 1)}, uguali(3, 1)), [p(1, 2), p(1, 3), p(2, 1)]);
+  assert.deepEqual(candidate({da: p(1), a: p(1e9)}, []), [p(1), p(1e9)]);
+  assert.deepEqual(candidate({da: {anno: 1, mese: 2, giorno: 3}, a: {anno: 1, mese: 2, giorno: 3}}, uguali(3, 9)).length, 1);
 });

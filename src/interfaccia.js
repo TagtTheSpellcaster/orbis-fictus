@@ -1,7 +1,7 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
-import {leggiMesi, scriviMesi, giorniAnno, statoConversione, converti} from './calendari.js';
+import {leggiMesi, scriviMesi, giorniAnno, statoConversione, convertibile, converti, riconverti, candidate} from './calendari.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
@@ -716,6 +716,13 @@ function campoVerita(o, cambia) {
   return campo(T.statoVerita, h('select', {value: o.verita, onchange: e => cambia({verita: e.target.value})}, opzioni(VERITA.map(x => [x, T.verita[x]]))));
 }
 
+// Il mese si sceglie per nome se il calendario ne ha; uno che il calendario non prevede resta tra le scelte
+function campoMese(mesi, scritto, alCambio) {
+  if (!mesi.length) return h('input', {value: scritto ?? '', autocomplete: 'off', oninput: alCambio});
+  return h('select', {value: scritto ?? '', onchange: alCambio}, opzioni([['', ''],
+    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+}
+
 // Con `aiuto` è un giorno preciso, senza «circa»: l'origine di un calendario
 function campoData(etichetta, data, alCambio, aiuto = '') {
   const avviso = h('p', {class: 'avviso', role: 'status'});
@@ -726,14 +733,58 @@ function campoData(etichetta, data, alCambio, aiuto = '') {
     alCambio(r.data);
   };
   const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
-  const mesi = mondo.calendario?.mesi ?? [], scritto = data?.mese ?? null;
-  // un mese che il calendario non prevede resta tra le scelte: aprire la scheda non deve cambiarlo
-  const mese = !mesi.length ? numero('mese') : h('select', {value: scritto ?? '', onchange: leggiCampi}, opzioni([['', ''],
-    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+  const mesi = mondo.calendario?.mesi ?? [], mese = campoMese(mesi, data?.mese, leggiCampi);
   const anno = numero('anno'), giorno = numero('giorno');
   const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
+  const usa = d => {
+    anno.value = d.anno; mese.value = d.mese ?? ''; giorno.value = d.giorno ?? '';
+    leggiCampi();
+    annuncia(T.calendario.inserita(T.data({...d, circa: false}, mondo)));
+    anno.focus();
+  };
   return h('fieldset', {}, h('legend', {}, etichetta), aiuto && h('p', {class: 'mut'}, aiuto), h('div', {class: mesi.length ? 'data mesi' : 'data'},
-    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), !aiuto && h('label', {class: 'spunta'}, circa, T.circa), avviso));
+    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), !aiuto && h('label', {class: 'spunta'}, circa, T.circa), avviso),
+  !aiuto && daAltroCalendario(etichetta, usa));
+}
+
+// Comando che converte una data scritta in un altro calendario; `usa` riceve quella di riferimento.
+function daAltroCalendario(etichetta, usa) {
+  const C = T.calendario, calendari = (mondo.calendari ?? []).filter(c => convertibile(c, mondo.calendario));
+  if (!calendari.length) return null;
+  const posto = h('div'), apri = bottone(C.daAltro, () => mostra(), {'aria-label': C.daAltroPer(etichetta)});
+  const chiudi = () => { posto.replaceChildren(); apri.hidden = false; apri.focus(); };
+  const mostra = () => {
+    let campi, pronte = [];
+    const scelto = () => calendari[quale.value];
+    const quale = h('select', {onchange: () => componi()}, opzioni(calendari.map((c, i) => [i, c.nome.trim() || C.senzaNome])));
+    const righe = h('div'), esito = h('p', {class: 'mut', role: 'status'}), scelte = h('div', {class: 'row'});
+    const prendi = d => { posto.replaceChildren(); apri.hidden = false; usa(d); };
+    const calcola = () => {
+      const c = scelto(), {data: d, avviso} = componiData({...Object.fromEntries(Object.entries(campi).map(([k, e]) => [k, e.value])), circa: false});
+      const r = !avviso && riconverti(d, mondo.calendario, c);
+      pronte = r ? candidate(r, mondo.calendario?.mesi ?? []) : [];
+      esito.textContent = avviso ? C.avvisi[avviso] : !d ? '' : !r ? C.nonPrevista
+        : [d.mese !== null && r.da.mese === null && C.persoMese, pronte.length > 1 && C.piuDate].filter(Boolean).join(' ');
+      scelte.replaceChildren(...pronte.map(x => bottone(C.usa(T.data({...x, circa: false}, mondo)), () => prendi(x))), bottone(T.annulla, chiudi));
+    };
+    // cambiando calendario restano anno e giorno; il mese no, perché ha un altro significato
+    const componi = () => {
+      const {mesi} = scelto(), numero = k => h('input', {value: campi?.[k].value ?? '', autocomplete: 'off', oninput: calcola});
+      campi = {anno: numero('anno'), mese: campoMese(mesi, null, calcola), giorno: numero('giorno')};
+      righe.className = mesi.length ? 'data mesi' : 'data';
+      righe.replaceChildren(campo(T.anno, campi.anno), campo(T.mese, campi.mese), campo(T.giorno, campi.giorno));
+      calcola();
+    };
+    componi();
+    apri.hidden = true;
+    posto.replaceChildren(h('div', {class: 'modulo', role: 'group', 'aria-label': C.daAltroPer(etichetta), onkeydown: e => {
+      if (e.key === 'Escape') { e.preventDefault(); chiudi(); }
+      // nel modulo di una relazione Invio salverebbe la relazione
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (pronte.length === 1) prendi(pronte[0]); }
+    }}, campo(C.quale, quale), righe, esito, scelte));
+    (calendari.length > 1 ? quale : campi.anno).focus();
+  };
+  return [apri, posto];
 }
 
 // Campo di ricerca con elenco (combobox ARIA). alScegliere riceve una voce esistente o {nuova: true, nome, tipo}.

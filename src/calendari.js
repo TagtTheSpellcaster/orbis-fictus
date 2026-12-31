@@ -53,27 +53,50 @@ function dataDaGiorni(n, mesi) {
   return {anno, mese: mese + 1, giorno: resto + 1};
 }
 
+// {da, a} con la stessa precisione di d, da un calendario all'altro; `scarto` è in giorni
+function sposta(d, mesiDa, mesiA, scarto) {
+  const primo = contaGiorni(d, mesiDa) + scarto;
+  const ultimo = primo + (d.giorno !== null ? 1 : d.mese !== null ? mesiDa[d.mese - 1].giorni : giorniAnno(mesiDa)) - 1;
+  if (![primo - scarto, scarto, primo, ultimo].every(Number.isSafeInteger)) return null;
+  const [da, a] = [primo, ultimo].map(n => {
+    const x = dataDaGiorni(n, mesiA);
+    return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
+  });
+  return {da, a};
+}
+// l'anno 1 comincia dopo un anno intero, lo 0
+const scartoGiorni = (riferimento, altro) => giorniAnno(altro.mesi) - contaGiorni(altro.origine, riferimento.mesi);
+const soloAnni = (da, a) => Number.isSafeInteger(da) && Number.isSafeInteger(a)
+  ? {da: {anno: da, mese: null, giorno: null}, a: {anno: a, mese: null, giorno: null}} : null;
+// 0 se l'anno 1 comincia insieme a un anno di riferimento, 1 se comincia durante
+const aCavallo = ({mese, giorno}) => (mese ?? 1) === 1 && (giorno ?? 1) === 1 ? 0 : 1;
+export const convertibile = (altro, riferimento) => ['soloAnno', 'completa'].includes(statoConversione(altro, riferimento));
+
 // Data del calendario di riferimento → {da, a} nell'altro, con la stessa precisione. Se `da` e `a` differiscono,
 // il periodo indicato cade a cavallo tra i due. → null se la data non si può convertire.
+// Senza le durate si converte solo l'anno, supponendo che gli anni siano lunghi uguali.
 export function converti(d, riferimento, altro) {
-  const stato = statoConversione(altro, riferimento);
-  if (!d || stato === 'senzaOrigine' || stato === 'origineFuori' || fuoriCalendario(d, riferimento)) return null;
-  const {origine} = altro;
-  let da, a;
-  if (stato === 'soloAnno') {
-    // senza le durate si suppone che gli anni siano lunghi uguali
-    const anno = d.anno - origine.anno + 1, primo = (origine.mese ?? 1) === 1 && (origine.giorno ?? 1) === 1;
-    da = {anno: primo ? anno : anno - 1, mese: null, giorno: null};
-    a = {...da, anno};
-  } else {
-    const {mesi} = riferimento, primo = contaGiorni(d, mesi);
-    const durata = d.giorno !== null ? 1 : d.mese !== null ? mesi[d.mese - 1].giorni : giorniAnno(mesi);
-    const scarto = giorniAnno(altro.mesi) - contaGiorni(origine, mesi); // l'anno 1 comincia dopo un anno intero, lo 0
-    if (![primo, scarto, primo + scarto + durata].every(Number.isSafeInteger)) return null;
-    [da, a] = [primo + scarto, primo + scarto + durata - 1].map(n => {
-      const x = dataDaGiorni(n, altro.mesi);
-      return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
-    });
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, riferimento)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, riferimento.mesi, altro.mesi, scartoGiorni(riferimento, altro));
+  const anno = d.anno - altro.origine.anno + 1;
+  return soloAnni(anno - aCavallo(altro.origine), anno);
+}
+
+// Il contrario: data scritta nell'altro calendario → {da, a} in quello di riferimento
+export function riconverti(d, riferimento, altro) {
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, altro)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, altro.mesi, riferimento.mesi, -scartoGiorni(riferimento, altro));
+  const anno = d.anno + altro.origine.anno - 1;
+  return soloAnni(anno, anno + aCavallo(altro.origine));
+}
+
+// Tutti gli anni o i mesi da `da` ad `a`, tra cui sceglie l'autore; se sono troppi, solo gli estremi
+export function candidate({da, a}, mesi, massimo = 12) {
+  const esito = [da];
+  for (let x = da; x.anno !== a.anno || x.mese !== a.mese;) {
+    if (esito.length === massimo) return [da, a];
+    x = x.mese === null || x.mese >= mesi.length ? {...x, anno: x.anno + 1, mese: x.mese && 1} : {...x, mese: x.mese + 1};
+    esito.push(x);
   }
-  return Number.isSafeInteger(da.anno) && Number.isSafeInteger(a.anno) ? {da, a} : null;
+  return esito;
 }

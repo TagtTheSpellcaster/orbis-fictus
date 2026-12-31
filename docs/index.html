@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vxQjvn43cbI5p3IfQL45NgEAyTQ9elam6NTOKfkefzM='; style-src 'sha256-4WqYQ+cu2+oinwnx2hIgrksg03vktQaAYLToZCrwVYQ='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h+jC985F5GmmbxCjORDQrji++0az5WmnWGuvliAbgFk='; style-src 'sha256-4WqYQ+cu2+oinwnx2hIgrksg03vktQaAYLToZCrwVYQ='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -200,6 +200,19 @@ const T = {
       origineFuori: 'L’inizio dell’anno 1 indica un mese o un giorno che il calendario del mondo non prevede: le date non vengono convertite.',
       soloAnno: 'Si converte solo l’anno, come se gli anni durassero uguale: per mesi e giorni servono le durate di tutti i mesi, qui e nel calendario del mondo.',
       completa: 'Le date vengono convertite fino al giorno.',
+    },
+    daAltro: 'Da un altro calendario',
+    daAltroPer: campo => `${campo}: da un altro calendario`,
+    quale: 'Calendario',
+    usa: data => `Usa ${data}`,
+    inserita: data => `Data inserita: ${data}.`,
+    piuDate: 'La data cade a cavallo di più periodi del calendario del mondo: scegli quale usare. Con mese e giorno, dove possibile, è più precisa.',
+    persoMese: 'Si converte solo l’anno: mese e giorno non vengono usati.',
+    nonPrevista: 'Questa data non si può convertire: il calendario scelto non prevede quel mese o quel giorno, oppure l’anno è troppo lontano.',
+    avvisi: {
+      nonIntero: 'Servono numeri interi; mese e giorno partono da 1.',
+      annoMancante: 'Serve l’anno.',
+      meseMancante: 'Il giorno richiede il mese.',
     },
     meseAssente: n => `${n} (non previsto)`,
   },
@@ -606,29 +619,52 @@ function dataDaGiorni(n, mesi) {
   return {anno, mese: mese + 1, giorno: resto + 1};
 }
 
+// {da, a} con la stessa precisione di d, da un calendario all'altro; `scarto` è in giorni
+function sposta(d, mesiDa, mesiA, scarto) {
+  const primo = contaGiorni(d, mesiDa) + scarto;
+  const ultimo = primo + (d.giorno !== null ? 1 : d.mese !== null ? mesiDa[d.mese - 1].giorni : giorniAnno(mesiDa)) - 1;
+  if (![primo - scarto, scarto, primo, ultimo].every(Number.isSafeInteger)) return null;
+  const [da, a] = [primo, ultimo].map(n => {
+    const x = dataDaGiorni(n, mesiA);
+    return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
+  });
+  return {da, a};
+}
+// l'anno 1 comincia dopo un anno intero, lo 0
+const scartoGiorni = (riferimento, altro) => giorniAnno(altro.mesi) - contaGiorni(altro.origine, riferimento.mesi);
+const soloAnni = (da, a) => Number.isSafeInteger(da) && Number.isSafeInteger(a)
+  ? {da: {anno: da, mese: null, giorno: null}, a: {anno: a, mese: null, giorno: null}} : null;
+// 0 se l'anno 1 comincia insieme a un anno di riferimento, 1 se comincia durante
+const aCavallo = ({mese, giorno}) => (mese ?? 1) === 1 && (giorno ?? 1) === 1 ? 0 : 1;
+const convertibile = (altro, riferimento) => ['soloAnno', 'completa'].includes(statoConversione(altro, riferimento));
+
 // Data del calendario di riferimento → {da, a} nell'altro, con la stessa precisione. Se `da` e `a` differiscono,
 // il periodo indicato cade a cavallo tra i due. → null se la data non si può convertire.
+// Senza le durate si converte solo l'anno, supponendo che gli anni siano lunghi uguali.
 function converti(d, riferimento, altro) {
-  const stato = statoConversione(altro, riferimento);
-  if (!d || stato === 'senzaOrigine' || stato === 'origineFuori' || fuoriCalendario(d, riferimento)) return null;
-  const {origine} = altro;
-  let da, a;
-  if (stato === 'soloAnno') {
-    // senza le durate si suppone che gli anni siano lunghi uguali
-    const anno = d.anno - origine.anno + 1, primo = (origine.mese ?? 1) === 1 && (origine.giorno ?? 1) === 1;
-    da = {anno: primo ? anno : anno - 1, mese: null, giorno: null};
-    a = {...da, anno};
-  } else {
-    const {mesi} = riferimento, primo = contaGiorni(d, mesi);
-    const durata = d.giorno !== null ? 1 : d.mese !== null ? mesi[d.mese - 1].giorni : giorniAnno(mesi);
-    const scarto = giorniAnno(altro.mesi) - contaGiorni(origine, mesi); // l'anno 1 comincia dopo un anno intero, lo 0
-    if (![primo, scarto, primo + scarto + durata].every(Number.isSafeInteger)) return null;
-    [da, a] = [primo + scarto, primo + scarto + durata - 1].map(n => {
-      const x = dataDaGiorni(n, altro.mesi);
-      return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
-    });
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, riferimento)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, riferimento.mesi, altro.mesi, scartoGiorni(riferimento, altro));
+  const anno = d.anno - altro.origine.anno + 1;
+  return soloAnni(anno - aCavallo(altro.origine), anno);
+}
+
+// Il contrario: data scritta nell'altro calendario → {da, a} in quello di riferimento
+function riconverti(d, riferimento, altro) {
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, altro)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, altro.mesi, riferimento.mesi, -scartoGiorni(riferimento, altro));
+  const anno = d.anno + altro.origine.anno - 1;
+  return soloAnni(anno, anno + aCavallo(altro.origine));
+}
+
+// Tutti gli anni o i mesi da `da` ad `a`, tra cui sceglie l'autore; se sono troppi, solo gli estremi
+function candidate({da, a}, mesi, massimo = 12) {
+  const esito = [da];
+  for (let x = da; x.anno !== a.anno || x.mese !== a.mese;) {
+    if (esito.length === massimo) return [da, a];
+    x = x.mese === null || x.mese >= mesi.length ? {...x, anno: x.anno + 1, mese: x.mese && 1} : {...x, mese: x.mese + 1};
+    esito.push(x);
   }
-  return Number.isSafeInteger(da.anno) && Number.isSafeInteger(a.anno) ? {da, a} : null;
+  return esito;
 }
 
 // Controlli sulle date: segnalano, non correggono e non impediscono nulla. Nessun accesso al browser.
@@ -1448,7 +1484,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.4.0';
+const VERSIONE = '0.5.0';
 
 /* ---------- elementi ---------- */
 
@@ -2153,6 +2189,13 @@ function campoVerita(o, cambia) {
   return campo(T.statoVerita, h('select', {value: o.verita, onchange: e => cambia({verita: e.target.value})}, opzioni(VERITA.map(x => [x, T.verita[x]]))));
 }
 
+// Il mese si sceglie per nome se il calendario ne ha; uno che il calendario non prevede resta tra le scelte
+function campoMese(mesi, scritto, alCambio) {
+  if (!mesi.length) return h('input', {value: scritto ?? '', autocomplete: 'off', oninput: alCambio});
+  return h('select', {value: scritto ?? '', onchange: alCambio}, opzioni([['', ''],
+    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+}
+
 // Con `aiuto` è un giorno preciso, senza «circa»: l'origine di un calendario
 function campoData(etichetta, data, alCambio, aiuto = '') {
   const avviso = h('p', {class: 'avviso', role: 'status'});
@@ -2163,14 +2206,58 @@ function campoData(etichetta, data, alCambio, aiuto = '') {
     alCambio(r.data);
   };
   const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
-  const mesi = mondo.calendario?.mesi ?? [], scritto = data?.mese ?? null;
-  // un mese che il calendario non prevede resta tra le scelte: aprire la scheda non deve cambiarlo
-  const mese = !mesi.length ? numero('mese') : h('select', {value: scritto ?? '', onchange: leggiCampi}, opzioni([['', ''],
-    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+  const mesi = mondo.calendario?.mesi ?? [], mese = campoMese(mesi, data?.mese, leggiCampi);
   const anno = numero('anno'), giorno = numero('giorno');
   const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
+  const usa = d => {
+    anno.value = d.anno; mese.value = d.mese ?? ''; giorno.value = d.giorno ?? '';
+    leggiCampi();
+    annuncia(T.calendario.inserita(T.data({...d, circa: false}, mondo)));
+    anno.focus();
+  };
   return h('fieldset', {}, h('legend', {}, etichetta), aiuto && h('p', {class: 'mut'}, aiuto), h('div', {class: mesi.length ? 'data mesi' : 'data'},
-    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), !aiuto && h('label', {class: 'spunta'}, circa, T.circa), avviso));
+    campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), !aiuto && h('label', {class: 'spunta'}, circa, T.circa), avviso),
+  !aiuto && daAltroCalendario(etichetta, usa));
+}
+
+// Comando che converte una data scritta in un altro calendario; `usa` riceve quella di riferimento.
+function daAltroCalendario(etichetta, usa) {
+  const C = T.calendario, calendari = (mondo.calendari ?? []).filter(c => convertibile(c, mondo.calendario));
+  if (!calendari.length) return null;
+  const posto = h('div'), apri = bottone(C.daAltro, () => mostra(), {'aria-label': C.daAltroPer(etichetta)});
+  const chiudi = () => { posto.replaceChildren(); apri.hidden = false; apri.focus(); };
+  const mostra = () => {
+    let campi, pronte = [];
+    const scelto = () => calendari[quale.value];
+    const quale = h('select', {onchange: () => componi()}, opzioni(calendari.map((c, i) => [i, c.nome.trim() || C.senzaNome])));
+    const righe = h('div'), esito = h('p', {class: 'mut', role: 'status'}), scelte = h('div', {class: 'row'});
+    const prendi = d => { posto.replaceChildren(); apri.hidden = false; usa(d); };
+    const calcola = () => {
+      const c = scelto(), {data: d, avviso} = componiData({...Object.fromEntries(Object.entries(campi).map(([k, e]) => [k, e.value])), circa: false});
+      const r = !avviso && riconverti(d, mondo.calendario, c);
+      pronte = r ? candidate(r, mondo.calendario?.mesi ?? []) : [];
+      esito.textContent = avviso ? C.avvisi[avviso] : !d ? '' : !r ? C.nonPrevista
+        : [d.mese !== null && r.da.mese === null && C.persoMese, pronte.length > 1 && C.piuDate].filter(Boolean).join(' ');
+      scelte.replaceChildren(...pronte.map(x => bottone(C.usa(T.data({...x, circa: false}, mondo)), () => prendi(x))), bottone(T.annulla, chiudi));
+    };
+    // cambiando calendario restano anno e giorno; il mese no, perché ha un altro significato
+    const componi = () => {
+      const {mesi} = scelto(), numero = k => h('input', {value: campi?.[k].value ?? '', autocomplete: 'off', oninput: calcola});
+      campi = {anno: numero('anno'), mese: campoMese(mesi, null, calcola), giorno: numero('giorno')};
+      righe.className = mesi.length ? 'data mesi' : 'data';
+      righe.replaceChildren(campo(T.anno, campi.anno), campo(T.mese, campi.mese), campo(T.giorno, campi.giorno));
+      calcola();
+    };
+    componi();
+    apri.hidden = true;
+    posto.replaceChildren(h('div', {class: 'modulo', role: 'group', 'aria-label': C.daAltroPer(etichetta), onkeydown: e => {
+      if (e.key === 'Escape') { e.preventDefault(); chiudi(); }
+      // nel modulo di una relazione Invio salverebbe la relazione
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (pronte.length === 1) prendi(pronte[0]); }
+    }}, campo(C.quale, quale), righe, esito, scelte));
+    (calendari.length > 1 ? quale : campi.anno).focus();
+  };
+  return [apri, posto];
 }
 
 // Campo di ricerca con elenco (combobox ARIA). alScegliere riceve una voce esistente o {nuova: true, nome, tipo}.

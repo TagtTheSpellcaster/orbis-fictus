@@ -15,6 +15,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
+- **Calendari:** da «Dati del mondo» si definiscono i mesi del calendario del mondo e, se servono, altri calendari. Le schede mostrano inizio e fine anche in questi, e accanto a ogni data «Da un altro calendario» la converte mentre la scrivi. Le date restano salvate nel calendario del mondo. Gli anni hanno durata fissa, senza bisestili.
 - **Importazione:** da «Dati del mondo» si aggiungono schede da altre app, scegliendole da un'anteprima. Le voci già presenti non cambiano e l'importazione si annulla in blocco.
   - *Officina dei Nomi* («Esporta progetto Arcana», o una scheda singola) e progetti di *Arcana Narrativa*: personaggi e luoghi, senza i dati sulla storia.
   - *Tutlayin* («Save language (JSON)»): una scheda per la lingua e, a scelta, una per la lingua madre. Lessico e grammatica restano in Tutlayin.
@@ -28,7 +29,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 | `↓` dalla ricerca, poi `↑` `↓` `Inizio` `Fine` | Scorre l'elenco |
 | `Invio` | Apre la voce |
 | `Ctrl+S` | Aggiorna il file collegato, oppure scarica una copia |
-| `Esc` | Chiude l'elenco delle scelte o il modulo della relazione |
+| `Esc` | Chiude l'elenco delle scelte, l'inserimento da un altro calendario o il modulo della relazione |
 
 ## Sviluppo
 
