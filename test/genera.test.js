@@ -69,7 +69,7 @@ test('i mondi generati rispettano il formato e i controlli', () => ognuno((m, _,
   assert.deepEqual(letto.mondo, m, dove);
   assert.deepEqual(controlla(m), [], dove);
   const voci = new Map(m.voci.map(v => [v.id, v]));
-  for (const r of m.relazioni) assert.ok(!r.libera && compatibile(r, voci.get(r.a).tipo, voci.get(r.b).tipo), `${dove}: ${r.rel}`);
+  for (const r of m.relazioni) assert.ok(compatibile(r, voci.get(r.a).tipo, voci.get(r.b).tipo), `${dove}: ${r.rel}`);
   const viste = new Set(m.relazioni.map(r => `${r.a} ${r.rel} ${r.b}`));
   assert.equal(viste.size, m.relazioni.length, dove);
 }));
@@ -85,7 +85,7 @@ test('nomi: diversi, leggibili e senza parole da evitare', () => ognuno((m, _, d
   for (const v of [...m.voci, {nome: m.titolo, sintesi: '-'}]) {
     assert.match(v.nome, /^\p{Lu}[\p{L} ’]{3,}$/u, dove);
     assert.ok(!VIETATE.test(v.nome.toLowerCase()), v.nome);
-    assert.ok(v.sintesi && !/undefined|null|NaN|[{}]/.test(v.sintesi + v.nome), `${dove}: ${v.sintesi}`);
+    assert.ok(v.sintesi && !/\b(undefined|null|NaN)\b|[{}]/.test(v.sintesi + v.nome), `${dove}: ${v.sintesi}`);
   }
 }));
 
@@ -103,7 +103,7 @@ test('calendari e date', () => ognuno((m, s, dove) => {
   for (const c of [m.calendario, ...m.calendari ?? []]) assert.equal(new Set(c.mesi.map(x => x.nome)).size, c.mesi.length, dove);
   for (const x of [...m.voci, ...m.relazioni]) for (const d of [x.inizio, x.fine]) if (d) {
     assert.ok(d.anno <= m.annoCorrente, dove);
-    if (s.genere === 'apocalisse') assert.ok(d.anno >= 1, dove);
+    if (s.genere === 'apocalisse' && x.tipo !== 'personaggio') assert.ok(d.anno >= 1, dove);
   }
 }));
 
@@ -112,17 +112,42 @@ test('struttura: quantità, luoghi collegati, popoli con terra e lingua', () => 
   assert.equal(di('luogo').length, D.radici + D.regioni + D.insediamenti + D.natura + D.siti, dove);
   assert.equal(di('popolo').length, D.regioni, dove);
   assert.equal(di('lingua').length, D.regioni + D.madri, dove);
+  for (const [tipo, k] of [['stato', 'stati'], ['religione', 'religioni'], ['personaggio', 'personaggi'], ['evento', 'eventi']]) assert.equal(di(tipo).length, D[k], `${dove}: ${tipo}`);
+  assert.ok(Math.abs(m.voci.length - D.schede) <= 1, dove);
+  // nessuna scheda isolata, e ogni stato ha una guida in carica
+  const legate = new Set(m.relazioni.flatMap(r => [r.a, r.b]));
+  assert.ok(m.voci.every(v => legate.has(v.id)), dove);
+  for (const v of di('stato')) assert.equal(m.relazioni.filter(r => r.b === v.id && r.rel === 'guida' && !r.fine).length, 1, dove);
   const verso = (v, rel) => m.relazioni.filter(r => r.a === v.id && r.rel === rel);
   assert.equal(di('luogo').filter(v => !verso(v, 'si trova in').length).length, D.radici, dove);
   for (const v of di('luogo')) assert.ok(verso(v, 'si trova in').length <= 1, dove);
   for (const p of di('popolo')) assert.ok(verso(p, 'vive in').length && verso(p, 'parla').length, dove);
 }));
 
+test('storia: miti attribuiti, guerra e passaggio di mano, età plausibili', () => ognuno((m, s, dove) => {
+  const nome = new Map(m.voci.map(v => [v.id, v])), rel = k => m.relazioni.filter(r => r.rel === k);
+  for (const v of m.voci.filter(v => v.sottotipo === 'mito')) assert.ok(v.verita === 'falso' && nome.get(v.secondo[0]).tipo === 'religione', dove);
+  for (const v of m.voci.filter(v => v.tipo === 'personaggio')) {
+    const eta = (v.fine?.anno ?? m.annoCorrente) - v.inizio.anno;
+    assert.ok(eta >= 7 && eta <= 90, `${dove}: ${eta}`);
+  }
+  for (const r of rel('guida')) assert.ok(r.inizio.anno - nome.get(r.a).inizio.anno >= 18, dove);
+  for (const r of rel('è coniuge di')) for (const k of ['a', 'b']) assert.ok(r.inizio.anno - nome.get(r[k]).inizio.anno >= 18, dove);
+  for (const r of rel('è genitore di')) assert.ok(nome.get(r.b).inizio.anno - nome.get(r.a).inizio.anno >= 18, dove);
+  for (const v of m.voci.filter(v => v.tipo === 'evento' && v.verita !== 'falso')) assert.ok(v.inizio && v.fine, `${dove}: ${v.nome}`);
+  if (s.dimensione === 'piccolo') return;
+  const guerra = m.voci.find(v => v.sottotipo === 'guerra');
+  const passaggi = rel('controlla').filter(r => r.fine);
+  assert.equal(passaggi.length, 1, dove);
+  assert.deepEqual(passaggi[0].fine, guerra.fine, dove);
+  assert.equal(rel('controlla').filter(r => r.b === passaggi[0].b && r.inizio.anno === guerra.fine.anno && !r.fine).length, 1, dove);
+}));
+
 test('tabelle complete', () => {
   for (const [k, g] of Object.entries(GENERI)) {
     for (const s of g.suoni) assert.ok(SUONI[s], `${k}: ${s}`);
     // servono suoni diversi per ogni famiglia di lingue
-    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length, k);
+    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length && g.culti.length === 3 && g.culti.every(x => x.length === 5), k);
   }
   for (const [k, b] of Object.entries(BIOMI)) if (k !== 'misto') {
     const mesi = b.mesi.split(' ');

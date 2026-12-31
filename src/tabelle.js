@@ -5,6 +5,7 @@
 
 // epoche: prima e ultima tecnologia consuete per quel tipo di mondo (indici di TECNOLOGIE)
 // anni: durata, dall'anno 1 a oggi
+// culti: [sottotipo, nome, sintesi, mito, sintesi del mito]; figure: [sottotipo, sintesi]
 export const GENERI = {
   high: {nome: 'High Fantasy', epoche: [1, 4], anni: [600, 2400],
     suoni: ['melodico', 'aspro', 'nordico', 'gutturale', 'liquido', 'slavo', 'latino'],
@@ -18,7 +19,13 @@ export const GENERI = {
       ['portale', 'Arco di {n}', 'Si apre una volta ogni generazione, mai verso lo stesso luogo.'],
       ['tana', 'Tana di {n}', 'Un drago vi dorme da secoli; chi abita vicino misura gli anni sul suo respiro.'],
       ['santuario', 'Fonte di {n}', 'L’acqua guarisce le ferite e toglie un ricordo a chi la beve.'],
-    ]},
+    ],
+    culti: [
+      ['culto', 'Culto della Fiamma Muta', 'Insegna che la magia è un prestito e che verrà richiesta indietro.', 'Furto della prima fiamma', 'Un ladro avrebbe rubato la magia a un drago addormentato, che un giorno verrà a riprenderla.'],
+      ['ordine', 'Ordine delle Sette Stelle', 'Legge il destino dei regnanti e, quando serve, lo corregge.', 'Caduta dell’ottava stella', 'Una stella sarebbe scesa sulla terra per amore, lasciando un vuoto nel cielo.'],
+      ['culto degli antenati', 'Voce delle Radici', 'Affida ai morti le decisioni più difficili dei vivi.', 'Risveglio degli alberi', 'I primi abitanti sarebbero nati da alberi stanchi di stare fermi.'],
+    ],
+    figure: [['custode', 'Sorveglia una porta che nessuno deve aprire, e comincia a dubitarne.'], ['veggente', 'Ha previsto tutto tranne la propria sorte.']]},
   low: {nome: 'Low Fantasy', epoche: [1, 4], anni: [300, 1400],
     suoni: ['nordico', 'slavo', 'latino', 'aspro', 'aspirato', 'gutturale'],
     ere: [['Computo della Fondazione', 'd.F.'], ['Computo della Lega', 'd.L.'], ['Computo delle Mura', 'd.M.'], ['Computo dei Fuochi', 'd.Fu.']],
@@ -31,7 +38,13 @@ export const GENERI = {
       ['cimitero', 'Campo di {n}', 'Luogo di una battaglia dimenticata; l’aratro ne riporta ancora alla luce i resti.'],
       ['eremo', 'Eremo di {n}', 'Vi abita una guaritrice che non accetta denaro.'],
       ['cava', 'Cava di {n}', 'Chiusa dopo una serie di morti che nessuno ha spiegato.'],
-    ]},
+    ],
+    culti: [
+      ['chiesa', 'Chiesa della Soglia', 'Benedice nascite, morti e confini, sempre a pagamento.', 'Primo confine', 'Un santo avrebbe diviso i vivi dai morti tracciando un solco con il bastone.'],
+      ['culto', 'Culto del Pozzo', 'Fede contadina, tollerata finché resta lontana dalle città.', 'Voce nel pozzo', 'Il primo pozzo avrebbe indicato ai fondatori dove costruire.'],
+      ['confraternita', 'Fratelli del Pane', 'Sfama i poveri e sa tutto di tutti.', 'Pane che non finiva', 'Una pagnotta avrebbe nutrito un intero assedio.'],
+    ],
+    figure: [['erborista', 'Cura chiunque, anche chi ha giurato di bruciarne la casa.'], ['fuorilegge', 'Ha una taglia alta e molti amici che fingono di ignorarla.']]},
   dark: {nome: 'Dark Fantasy', epoche: [1, 5], anni: [300, 1500],
     suoni: ['aspro', 'gutturale', 'slavo', 'nordico', 'latino'],
     ere: [['Computo della Caduta', 'd.Cad.'], ['Computo della Notte', 'd.N.'], ['Computo della Piaga', 'd.P.'], ['Computo del Sangue', 'd.S.']],
@@ -44,7 +57,13 @@ export const GENERI = {
       ['campo di battaglia', 'Fossa di {n}', 'I caduti non hanno avuto sepoltura e non hanno trovato pace.'],
       ['castello', 'Castello di {n}', 'La famiglia che lo possiede non riceve ospiti e non invecchia.'],
       ['pozzo', 'Pozzo di {n}', 'Nessuno ne ha toccato il fondo; ogni tanto qualcosa ne risale.'],
-    ]},
+    ],
+    culti: [
+      ['chiesa', 'Chiesa della Lama', 'Purifica con il ferro e considera il dubbio un sintomo.', 'Giuramento della lama', 'Il primo santo avrebbe ucciso la propria ombra e fondato la chiesa con ciò che ne restava.'],
+      ['culto proibito', 'Figli della Notte Lunga', 'Attende un’oscurità definitiva e intanto recluta tra i nobili.', 'Notte senza alba', 'Il sole si sarebbe spento per un anno, e qualcuno avrebbe pagato perché tornasse.'],
+      ['ordine penitente', 'Penitenti della Cenere', 'Porta in processione colpe altrui, dietro compenso.', 'Rogo dei giusti', 'Dieci innocenti si sarebbero offerti alle fiamme per salvare la loro gente.'],
+    ],
+    figure: [['giudice', 'Ha smesso di credere, non di condannare.'], ['guardia del cimitero', 'Conta le tombe ogni sera, perché il numero non sempre torna.']]},
   storico: {nome: 'Fantastorico', epoche: [1, 6], anni: [400, 1900],
     suoni: ['latino', 'nordico', 'slavo', 'semitico', 'ellenico'],
     ere: [['Computo della Fondazione', 'd.F.'], ['Computo dei Consoli', 'd.Con.'], ['Computo della Riforma', 'd.R.'], ['Computo dell’Unione', 'd.U.']],
@@ -57,7 +76,13 @@ export const GENERI = {
       ['confine', 'Vallo di {n}', 'Antica linea di difesa, oggi strada di contrabbando.'],
       ['necropoli', 'Necropoli di {n}', 'Tombe di una dinastia cancellata dalle cronache ufficiali.'],
       ['residenza', 'Villa di {n}', 'Sede di trattati segreti, ufficialmente disabitata.'],
-    ]},
+    ],
+    culti: [
+      ['chiesa', 'Chiesa dell’Unica Legge', 'Ha tribunali propri e archivi che nessun governo può consultare.', 'Consegna della Legge', 'Un viandante avrebbe dettato la Legge a dodici scribi, in dodici lingue, nello stesso istante.'],
+      ['culto antico', 'Culto del Focolare', 'Sopravvive nei gesti quotidiani più che nei templi.', 'Fuoco delle fondatrici', 'Tre sorelle avrebbero portato il fuoco attraverso il mare senza lasciarlo spegnere.'],
+      ['movimento riformatore', 'Assemblea dei Semplici', 'Rifiuta il clero, le immagini e, in teoria, la proprietà.', 'Digiuno dei cento', 'Cento fedeli avrebbero digiunato finché le porte di una prigione si aprirono da sole.'],
+    ],
+    figure: [['cronista', 'Scrive una cronaca ufficiale e, di notte, quella vera.'], ['portavoce di corte', 'Tratta la pace per conto di chi prepara la guerra.']]},
   mito: {nome: 'Mitologico', epoche: [0, 2], anni: [200, 1200],
     suoni: ['ellenico', 'semitico', 'aspirato', 'liquido', 'nordico'],
     ere: [['Computo degli Eroi', 'd.E.'], ['Computo del Diluvio', 'd.D.'], ['Computo del Primo Fuoco', 'd.P.F.'], ['Computo dei Giganti', 'd.G.']],
@@ -70,7 +95,13 @@ export const GENERI = {
       ['monte sacro', 'Trono di {n}', 'Dimora degli dei; la cima è sempre nascosta dalle nuvole.'],
       ['labirinto', 'Labirinto di {n}', 'Chi lo costruì non volle rivelarne l’uscita.'],
       ['albero sacro', 'Albero di {n}', 'Le radici, si racconta, tengono insieme il mondo.'],
-    ]},
+    ],
+    culti: [
+      ['culto', 'Culto del Sole Ferito', 'Ogni tramonto è una morte, ogni alba un debito.', 'Ferita del sole', 'Una cacciatrice avrebbe colpito il sole con una freccia, e il suo sangue avrebbe fatto il tramonto.'],
+      ['culto', 'Culto della Madre delle Acque', 'Chiede silenzio a chi attraversa un fiume.', 'Pianto della Madre', 'I fiumi sarebbero le lacrime versate per un figlio mortale.'],
+      ['misteri', 'Misteri della Porta', 'Promette agli iniziati una via di ritorno dal regno dei morti.', 'Ritorno dall’ombra', 'Un cantore sarebbe tornato dagli inferi lasciandovi in pegno la propria voce.'],
+    ],
+    figure: [['oracolo', 'Dice sempre il vero e per questo vive in solitudine.'], ['mezza divinità', 'Cerca un genitore divino che non risponde.']]},
   steam: {nome: 'Steampunk', epoche: [4, 5], anni: [300, 1900],
     suoni: ['nordico', 'latino', 'slavo', 'ellenico'],
     ere: [['Computo del Vapore', 'd.V.'], ['Computo della Corona', 'd.Cor.'], ['Computo delle Officine', 'd.O.'], ['Computo dell’Unione', 'd.U.']],
@@ -83,7 +114,13 @@ export const GENERI = {
       ['ferrovia', 'Galleria di {n}', 'Un treno vi è entrato e non ne è mai uscito.'],
       ['accademia', 'Accademia di {n}', 'Forma gli ingegneri migliori e i sabotatori più abili.'],
       ['centrale', 'Caldaia di {n}', 'Scalda un’intera città; nessuno sa più come spegnerla.'],
-    ]},
+    ],
+    culti: [
+      ['chiesa', 'Chiesa del Grande Orologio', 'Vede nel mondo un meccanismo e in ogni guasto un peccato.', 'Prima carica', 'Una mano invisibile avrebbe caricato il mondo una volta sola, senza dire per quanto.'],
+      ['società segreta', 'Loggia della Scintilla', 'Sostiene che le macchine abbiano un’anima e le battezza di nascosto.', 'Automa che pianse', 'Il primo automa avrebbe pianto olio alla morte di chi lo costruì.'],
+      ['movimento', 'Fratellanza della Mano Nuda', 'Rifiuta ogni macchina più complessa di una leva.', 'Patto della mano', 'Gli antichi avrebbero giurato di non costruire nulla capace di sostituirli.'],
+    ],
+    figure: [['pilota', 'Ha attraversato la tempesta che ufficialmente nessuno ha superato.'], ['progettista', 'Vende brevetti difettosi a chi conosce il difetto.']]},
   fantascienza: {nome: 'Fantascientifico', epoche: [6, 8], anni: [80, 900],
     suoni: ['ellenico', 'latino', 'aspirato', 'semitico', 'slavo', 'liquido'],
     ere: [['Computo Unificato', 'C.U.'], ['Computo della Rete', 'd.R.'], ['Computo del Contatto', 'd.Con.'], ['Computo della Colonia', 'd.Col.']],
@@ -96,7 +133,13 @@ export const GENERI = {
       ['centrale', 'Reattore {n}', 'Fornisce energia a tutti e per questo non appartiene a nessuno.'],
       ['zona di quarantena', 'Zona {n}', 'Isolata da decenni. Da dentro continuano ad arrivare ordini di rifornimento.'],
       ['osservatorio', 'Antenna di {n}', 'Ha captato un messaggio che nessuno ha ancora dichiarato pubblicamente.'],
-    ]},
+    ],
+    culti: [
+      ['fede sintetica', 'Chiesa del Segnale', 'Attende la seconda metà di un messaggio ricevuto un secolo fa.', 'Prima trasmissione', 'Il segnale avrebbe chiamato per nome la prima persona che lo ascoltò.'],
+      ['movimento', 'Continuità', 'Promette la vita eterna a chi cede i propri ricordi.', 'Primo risveglio', 'Una mente copiata si sarebbe svegliata prima che la macchina venisse accesa.'],
+      ['setta', 'Disconnessi', 'Vive fuori dalla rete e considera ogni schermo un occhio.', 'Giorno del silenzio', 'La rete si sarebbe spenta per un giorno intero, e nessuno lo ricorderebbe.'],
+    ],
+    figure: [['clone', 'Ha gli stessi ricordi di una persona ancora viva.'], ['intelligenza artificiale', 'Obbedisce a un ordine che nessuno ricorda di averle dato.']]},
   spaceopera: {nome: 'Space Opera', epoche: [7, 8], anni: [400, 5000],
     suoni: ['melodico', 'aspro', 'ellenico', 'semitico', 'aspirato', 'liquido', 'gutturale'],
     ere: [['Computo dell’Impero', 'd.I.'], ['Computo Galattico', 'C.G.'], ['Computo dell’Esodo', 'd.E.'], ['Computo della Concordia', 'd.Con.']],
@@ -109,7 +152,13 @@ export const GENERI = {
       ['prigione', 'Bastione di {n}', 'Ospita prigionieri il cui nome è un segreto di stato.'],
       ['rovina', 'Monoliti di {n}', 'Opera di una civiltà scomparsa prima che nascessero le altre.'],
       ['arena', 'Arena di {n}', 'Vi si risolvono contese che altrove sarebbero guerre.'],
-    ]},
+    ],
+    culti: [
+      ['ordine', 'Ordine del Vuoto', 'Addestra chi sa ascoltare lo spazio tra le stelle.', 'Primo salto', 'Una pilota cieca avrebbe trovato le rotte seguendo un canto.'],
+      ['chiesa', 'Chiesa della Prima Stella', 'Cerca il mondo d’origine, e scomunica chi dice di averlo trovato.', 'Partenza dal primo mondo', 'Tutti i popoli sarebbero partiti dallo stesso pianeta sulla stessa nave.'],
+      ['culto', 'Culto dei Costruttori', 'Venera le rovine di una civiltà scomparsa e ne ripara le macchine.', 'Congedo dei Costruttori', 'I Costruttori se ne sarebbero andati promettendo di tornare a giudicare.'],
+    ],
+    figure: [['pilota', 'Conosce ogni rotta vietata e metà di chi la sorveglia.'], ['recluta', 'Rifiuta un talento che un ordine intero cerca da anni.']]},
   apocalisse: {nome: 'Post-apocalittico', epoche: [0, 7], anni: [40, 400],
     suoni: ['slavo', 'latino', 'nordico', 'aspro', 'semitico'],
     ere: [['Computo del Silenzio', 'd.S.'], ['Computo del Crollo', 'd.Cr.'], ['Computo della Cenere', 'd.Cen.'], ['Computo dell’Ultimo Giorno', 'd.U.G.']],
@@ -122,7 +171,13 @@ export const GENERI = {
       ['deposito', 'Deposito di {n}', 'Scorte del mondo di prima, difese da chi non sa come usarle.'],
       ['strada', 'Strada di {n}', 'Antica via intatta: pochi la controllano e tutti ne hanno bisogno.'],
       ['faro', 'Faro di {n}', 'Si è riacceso da solo e nessuno sa chi lo alimenti.'],
-    ]},
+    ],
+    culti: [
+      ['culto', 'Culto dell’Ultima Voce', 'Ripete a memoria la trasmissione finale del mondo di prima.', 'Ultima voce', 'Prima del silenzio una voce avrebbe elencato i nomi di chi sarebbe sopravvissuto.'],
+      ['setta', 'Figli della Cenere', 'Crede che la catastrofe non sia ancora finita, e vuole aiutarla.', 'Scelta della cenere', 'La catastrofe sarebbe stata votata, e la maggioranza avrebbe detto sì.'],
+      ['comunità', 'Custodi del Seme', 'Conserva semi e regole, e distribuisce entrambi con parsimonia.', 'Primo raccolto', 'Dal primo seme piantato dopo il disastro sarebbe nato un albero in una sola notte.'],
+    ],
+    figure: [['guida', 'Conosce l’unica strada sicura e ne aumenta il prezzo ogni anno.'], ['superstite', 'Dice di ricordare il mondo di prima, ma i conti non tornano.']]},
 };
 
 // fascia: indice delle tabelle che dipendono dall'epoca (0 pietra, 1 antica, 2 media, 3 moderna, 4 futura)
@@ -140,15 +195,15 @@ export const TECNOLOGIE = {
 
 // luoghi: radici sono i continenti o i sistemi stellari; perLingua: lingue derivate da ciascuna lingua madre
 export const DIMENSIONI = {
-  piccolo: {nome: 'Piccolo', schede: 15, radici: 1, regioni: 2, insediamenti: 2, natura: 1, siti: 0, madri: 0},
-  medio: {nome: 'Medio', schede: 35, radici: 1, regioni: 3, insediamenti: 4, natura: 2, siti: 1, madri: 1},
-  grande: {nome: 'Grande', schede: 70, radici: 2, regioni: 5, insediamenti: 8, natura: 4, siti: 3, madri: 2},
+  piccolo: {nome: 'Piccolo', schede: 15, radici: 1, regioni: 2, insediamenti: 2, natura: 1, siti: 0, madri: 0, stati: 1, religioni: 1, personaggi: 2, eventi: 2},
+  medio: {nome: 'Medio', schede: 35, radici: 1, regioni: 3, insediamenti: 4, natura: 2, siti: 1, madri: 1, stati: 3, religioni: 2, personaggi: 7, eventi: 5},
+  grande: {nome: 'Grande', schede: 70, radici: 2, regioni: 5, insediamenti: 8, natura: 4, siti: 3, madri: 2, stati: 5, religioni: 3, personaggi: 17, eventi: 11},
 };
 
 /* ---------- biomi ---------- */
 
 // regioni e natura: [sottotipo, forma, sintesi]
-// risorse e vite: prima delle fabbriche; risorseModerne: dopo. mesi: in ordine nell'anno
+// calamita: [sottotipo, inizio del nome, sintesi]. risorse e vite: prima delle fabbriche; risorseModerne: dopo. mesi: in ordine nell'anno
 export const BIOMI = {
   temperato: {nome: 'Temperato', pianeta: 'pianeta temperato',
     regioni: [
@@ -166,6 +221,7 @@ export const BIOMI = {
       ['brughiera', 'Brughiera di {n}', 'Terra povera e aperta, attraversata in fretta.'],
       ['scogliera', 'Scogliere di {n}', 'Bianche e friabili: ogni anno il mare ne prende un pezzo.'],
     ],
+    calamita: ['alluvione', 'Piena', 'L’acqua coprì i campi per settimane e portò via i raccolti.'],
     risorse: ['legname', 'caccia al cervo', 'pesca di fiume', 'miele', 'allevamento'], risorseModerne: ['agricoltura intensiva', 'legname', 'vigneti', 'allevamento'],
     vite: ['Cacciatori dei boschi', 'Pastori di collina', 'Pescatori di fiume', 'Boscaioli e carpentieri'],
     mesi: 'Gelo Neve Disgelo Gemma Pioggia Fiore Erba Luce Fieno Spiga Frutto Foglia Nebbia Brina Buio'},
@@ -185,6 +241,7 @@ export const BIOMI = {
       ['pozzo', 'Pozzo di {n}', 'Non si è mai prosciugato, a memoria di chi ne beve.'],
       ['altura', 'Dente di {n}', 'Roccia isolata che serve da riferimento a chi viaggia.'],
     ],
+    calamita: ['siccità', 'Siccità', 'I pozzi si prosciugarono uno dopo l’altro, i più antichi per ultimi.'],
     risorse: ['sale', 'datteri', 'allevamento di dromedari', 'pietre dure', 'incenso'], risorseModerne: ['estrazione di sale', 'energia solare', 'minerali rari', 'acqua di falda'],
     vite: ['Nomadi delle dune', 'Custodi di pozzi', 'Allevatori di dromedari', 'Raccoglitori di sale'],
     mesi: 'Brina Sorgente Germoglio Dattero Vento Polvere Fornace Miraggio Sete Cenere Ombra Nube Pozzo Stella'},
@@ -204,6 +261,7 @@ export const BIOMI = {
       ['lago ghiacciato', 'Lago {n}', 'Sotto il ghiaccio si intravedono luci in movimento.'],
       ['vulcano', 'Monte {n}', 'Fuma sotto la neve; le eruzioni sciolgono intere vallate.'],
     ],
+    calamita: ['gelo', 'Lungo Inverno', 'Il disgelo non arrivò, e le scorte finirono prima della neve.'],
     risorse: ['caccia alla foca', 'pellicce', 'pesca sotto il ghiaccio', 'avorio di tricheco', 'allevamento di renne'], risorseModerne: ['pesca d’altura', 'estrazione mineraria', 'gas naturale', 'energia geotermica'],
     vite: ['Cacciatori di foche', 'Allevatori di renne', 'Pescatori dei fiordi', 'Viaggiatori della banchisa'],
     mesi: 'Notte Aurora Bufera Ghiaccio Corvo Ritorno Crepa Disgelo Sole Renna Bacca Vento Neve Crepuscolo'},
@@ -223,6 +281,7 @@ export const BIOMI = {
       ['vulcano', 'Monte {n}', 'Le pendici sono fertilissime e nessuno vi costruisce due volte.'],
       ['radura', 'Radura di {n}', 'Nessun albero vi ricresce, e gli animali la evitano.'],
     ],
+    calamita: ['tempesta', 'Uragano', 'Abbatté la foresta fino all’orizzonte e riempì i pozzi di fango.'],
     risorse: ['frutta', 'legni pregiati', 'spezie', 'piante medicinali', 'piume variopinte'], risorseModerne: ['piantagioni', 'legni pregiati', 'piante medicinali', 'gomma'],
     vite: ['Coltivatori delle radure', 'Pescatori dei grandi fiumi', 'Raccoglitori di piante medicinali', 'Cacciatori della foresta'],
     mesi: 'Nube Tuono Pioggia Piena Radice Fango Orchidea Uccello Frutto Sole Resina Seme Vento Felce'},
@@ -242,6 +301,7 @@ export const BIOMI = {
       ['prateria', 'Prateria di {n}', 'Pascolo conteso: nessuno può restarvi per più di una stagione.'],
       ['altura', 'Colle di {n}', 'Unico rilievo della zona, usato per accendervi i segnali.'],
     ],
+    calamita: ['incendio', 'Grande Incendio', 'Il fuoco corse più veloce dei cavalli e non lasciò pascoli.'],
     risorse: ['cavalli', 'lana', 'carne essiccata', 'pelli', 'latte fermentato'], risorseModerne: ['cereali', 'allevamento estensivo', 'energia eolica', 'lana'],
     vite: ['Cavalieri nomadi', 'Allevatori di grandi mandrie', 'Pastori che si spostano con le stagioni', 'Cacciatori di branchi selvatici'],
     mesi: 'Gelo Lupo Vento Puledro Erba Fiore Mandria Sole Fuoco Paglia Migrazione Falco Tumulo Neve'},
@@ -261,6 +321,7 @@ export const BIOMI = {
       ['lago', 'Lago {n}', 'Colmo d’acqua scura, nato da una frana.'],
       ['gola', 'Gola di {n}', 'Vi passa a stento un uomo; il vento vi suona come una voce.'],
     ],
+    calamita: ['frana', 'Frana', 'Una parete cedette e il fiume, sbarrato, sommerse la valle.'],
     risorse: ['pietra da taglio', 'formaggio di capra', 'cristalli', 'allevamento di capre', 'legname d’alta quota'], risorseModerne: ['miniere', 'energia idroelettrica', 'pietra da taglio', 'legname'],
     vite: ['Pastori d’alta quota', 'Scalpellini', 'Guide dei valichi', 'Cacciatori di stambecchi'],
     mesi: 'Valanga Gelo Aquila Disgelo Torrente Sentiero Pascolo Vetta Tuono Cristallo Larice Nebbia Neve Silenzio'},
@@ -280,6 +341,7 @@ export const BIOMI = {
       ['gorgo', 'Gorgo di {n}', 'Compare senza preavviso, sempre nello stesso punto.'],
       ['grotta marina', 'Grotta di {n}', 'Accessibile solo con la marea più bassa dell’anno.'],
     ],
+    calamita: ['maremoto', 'Maremoto', 'Il mare si ritirò a lungo, poi tornò tutto insieme.'],
     risorse: ['pesca', 'perle', 'sale marino', 'corallo', 'noci di cocco'], risorseModerne: ['pesca d’altura', 'cantieri navali', 'energia delle maree', 'alghe'],
     vite: ['Navigatori', 'Pescatori di perle', 'Costruttori di barche', 'Pescatori di laguna'],
     mesi: 'Burrasca Marea Vela Corallo Tartaruga Bonaccia Sole Perla Laguna Rete Corrente Tempesta Scoglio Faro'},
@@ -299,6 +361,7 @@ export const BIOMI = {
       ['canneto', 'Canneto di {n}', 'Così fitto che vi si può scomparire a pochi passi dalla riva.'],
       ['isolotto', 'Dosso di {n}', 'Unica terra asciutta durante le piene, e quindi mai disabitata.'],
     ],
+    calamita: ['epidemia', 'Febbre', 'Salì dalle acque ferme e svuotò interi abitati.'],
     risorse: ['torba', 'pesca di anguille', 'vimini', 'erbe palustri', 'caccia agli uccelli d’acqua'], risorseModerne: ['torba', 'risaie', 'allevamento di pesci', 'gas di palude'],
     vite: ['Pescatori di anguille', 'Barcaioli', 'Tagliatori di torba', 'Raccoglitori di erbe palustri'],
     mesi: 'Nebbia Ghiaccio Piena Fango Canna Rana Giunco Airone Afa Zanzara Loto Anguilla Torba Pioggia'},
@@ -351,6 +414,52 @@ export const SCRITTURE = [
   ['insegnata nelle scuole', 'divisa tra uso ufficiale e dialetti', 'diffusa dai giornali'],
   ['dal lessico molto tecnico', 'semplificata per i traduttori automatici', 'conservata nei registri di rete'],
 ];
+
+/* ---------- stati, personaggi, eventi ---------- */
+
+// Uno per fascia: [sottotipo, forma, carica di chi lo guida]. {p} è «dei» o «degli» con il nome del popolo
+export const STATI = [
+  [['clan', 'Clan di {n}', 'capoclan'], ['tribù', 'Tribù {p}', 'capotribù'], ['lega di clan', 'Fuochi di {n}', 'portavoce']],
+  [['regno', 'Regno {p}', 'monarca'], ['città-stato', 'Consiglio di {n}', 'magistrato'], ['lega', 'Lega di {n}', 'stratega'], ['impero', 'Impero di {n}', 'monarca']],
+  [['regno', 'Regno di {n}', 'monarca'], ['ducato', 'Ducato di {n}', 'reggente'], ['repubblica', 'Repubblica di {n}', 'doge'], ['lega di città', 'Lega {p}', 'portavoce'], ['principato', 'Principato di {n}', 'regnante']],
+  [['repubblica', 'Repubblica di {n}', 'presidente'], ['impero', 'Impero di {n}', 'monarca'], ['federazione', 'Unione {p}', 'presidente'], ['regno costituzionale', 'Regno di {n}', 'primo ministro'], ['giunta militare', 'Comando di {n}', 'generale']],
+  [['corporazione', 'Consorzio {n}', 'dirigente'], ['federazione', 'Federazione {p}', 'presidente'], ['tecnocrazia', 'Direttorato di {n}', 'responsabile generale'], ['repubblica', 'Repubblica di {n}', 'presidente'], ['protettorato', 'Presidio di {n}', 'comandante']],
+];
+export const FORZE = ['Controlla le vie più frequentate', 'Ha riserve che altri possono solo invidiare', 'Dispone dei combattenti più temuti', 'Deve la sua fortuna a un’alleanza ben scelta', 'Garantisce giustizia uguale per tutti, almeno in teoria', 'Accoglie chi altrove viene perseguitato', 'Conosce i segreti dei vicini'];
+export const DEBOLEZZE = ['la successione è incerta', 'chi vive lontano dal centro obbedisce solo a parole', 'promette più di quanto possa mantenere', 'chi consiglia il potere lavora anche per altri', 'non ha più amici, solo clienti', 'vive nel ricordo di una grandezza passata', 'una minoranza chiede da tempo l’indipendenza'];
+
+// Prima metà della sintesi dei personaggi, secondo il ruolo
+export const RUOLI = {
+  capo: ['Governa con il consenso di pochi', 'Ha preso il potere durante una crisi', 'Regge un equilibrio fragile', 'Rimanda da anni una decisione impopolare', 'Affida ogni scelta a una cerchia ristretta', 'Vuole passare alla storia, a qualunque costo'],
+  culto: ['Parla poco e viene interpretato molto', 'Guida i fedeli con dolcezza e gli avversari con durezza', 'Conosce un segreto che smentirebbe la dottrina', 'Predica la povertà e amministra una fortuna'],
+  erede: ['Ha davanti un comando promesso dalla nascita e mai desiderato', 'Trama per avere subito ciò che gli spetta', 'Preferisce la compagnia della gente comune'],
+  predecessore: ['Morì prima di indicare chi dovesse succedergli', 'Strinse accordi che oggi nessuno vuole rispettare', 'Lasciò ordine in casa e nemici ovunque'],
+  fondatore: ['Unì con un giuramento famiglie che si odiavano', 'Trasformò una sconfitta in un inizio'],
+  coniuge: ['Un matrimonio deciso per calcolo, diventato un’alleanza vera', 'Rappresenta alla corte gli interessi della propria gente'],
+};
+export const CARATTERI = ['non dimentica un torto', 'mantiene sempre la parola, anche quando non conviene', 'ha una memoria prodigiosa per i volti', 'teme di somigliare ai propri genitori', 'dorme poco e cammina di notte', 'ride di tutto tranne che di sé', 'nasconde una malattia', 'si fida soltanto di chi lo contraddice', 'colleziona oggetti senza valore', 'non sopporta il silenzio', 'ha un passato di cui circolano tre versioni', 'perdona in pubblico e punisce in privato', 'cambia idea all’ultimo momento'];
+export const FIGURE = [
+  ['spia', 'Lavora per due padroni e ne ha avvertito un terzo.'],
+  ['interprete', 'Traduce fedelmente quasi tutto.'],
+  ['esule', 'Attende il momento del ritorno, e nel frattempo ha cominciato un’altra vita.'],
+  ['ostaggio', 'Vive dall’infanzia presso chi un tempo era il nemico, e non sa più da che parte stare.'],
+  ['mercante', 'Fa credito a tutti e in cambio chiede favori.'],
+  ['cantastorie', 'Racconta storie vere cambiandone i nomi, non sempre abbastanza.'],
+];
+// Relazioni libere tra personaggi
+export const LEGAMI = ['deve la vita a', 'ricatta', 'protegge in segreto', 'ha tradito la fiducia di', 'cerca vendetta contro', 'incontra in segreto', 'conosce il segreto di'];
+
+// [sottotipo, nome, sintesi]: {c} è un luogo, {a} e {b} sono le parti
+export const EVENTI = {
+  giuramento: ['fondazione', 'Giuramento di {c}', 'Atto di nascita di un nuovo potere: {a}.'],
+  migrazione: ['migrazione', 'Esodo da {c}', '{a} lasciarono in gran numero la propria terra, e pochi fecero ritorno.'],
+  guerra: ['guerra', 'Guerra di {c}', 'Contendenti: {a} e {b}. In palio, il controllo di {c}.'],
+  battaglia: ['battaglia', 'Battaglia di {c}', 'Decise la guerra in un giorno; entrambe le parti la celebrano come una vittoria.'],
+  pace: ['trattato', 'Pace di {c}', 'Accordo tra {a} e {b}. Una condizione fu tenuta segreta.'],
+  rivolta: ['rivolta', 'Rivolta di {c}', 'Gli abitanti non accettarono il nuovo padrone; fu repressa, ma non dimenticata.'],
+  scisma: ['scisma', 'Scisma di {c}', 'Da una disputa su poche parole nacque una fede separata: {a}.'],
+  congiura: ['congiura', 'Congiura di {c}', 'Complotto denunciato dalle autorità; le prove non sono mai state mostrate.'],
+};
 
 /* ---------- suoni ---------- */
 
