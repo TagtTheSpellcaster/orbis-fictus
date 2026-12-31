@@ -111,7 +111,8 @@ test('Tutlayin: una sola voce, senza lessico né dati inventati sul mondo', () =
   assert.deepEqual([v.tipo, v.nome, v.note], ['lingua', 'Orvak', 'Codice Tutlayin: TUT1.2.10.0.D.esempio.000000']);
   assert.equal(v.descrizione, ['- **Ordine delle parole:** Verb–subject–object', '- **Allineamento:** none (adpositions)',
     '- **Scrittura:** Abugida, left to right', '- **Lingua madre:** Proto-Orvak', '- **Lingua sorella:** Ilna'].join('\n'));
-  assert.ok(!/tarum|Karvenna|people|490/.test(JSON.stringify(v)));
+  // id e date reali sono casuali: potrebbero contenere «490»
+  assert.ok(!/tarum|Karvenna|people|490/.test(JSON.stringify({...v, id: '', creato: '', modificato: ''})));
   assert.deepEqual(leggiMondo(scriviMondo(m)).mondo, m);
 });
 
