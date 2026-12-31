@@ -1,0 +1,193 @@
+// Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
+import {TABELLA, cicli} from './relazioni.js';
+
+export const FORMATO = 'orbis-fictus';
+export const SCHEMA = 1;
+export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
+export const VERITA = ['vero', 'falso', 'incerto'];
+
+export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+export const nuovoId = () => crypto.randomUUID();
+export const adesso = () => new Date().toISOString();
+
+const oggetto = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export class ErroreFile extends Error {
+  constructor(codice) { super(codice); this.name = 'ErroreFile'; this.codice = codice; }
+}
+
+// Testo del file → {mondo, problemi, orfane, cicli}. Lancia ErroreFile se il file non è utilizzabile.
+export function leggiMondo(testo) {
+  let grezzo;
+  try { grezzo = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
+  return normalizza(grezzo);
+}
+
+// Completa i campi mancanti senza dirlo; ogni altra correzione finisce in `problemi`.
+// I campi sconosciuti e l'ordine delle chiavi restano come nel file.
+export function normalizza(grezzo, ora = adesso()) {
+  if (!oggetto(grezzo) || grezzo.formato !== FORMATO) throw new ErroreFile('formatoDiverso');
+  const schema = grezzo.schemaDati ?? SCHEMA;
+  if (!Number.isInteger(schema) || schema < 1) throw new ErroreFile('schemaNonValido');
+  if (schema > SCHEMA) throw new ErroreFile('schemaFuturo');
+  for (const k of ['voci', 'relazioni']) {
+    if (grezzo[k] !== undefined && !Array.isArray(grezzo[k])) throw new ErroreFile('struttura');
+  }
+
+  const problemi = [];
+  const segnala = (codice, dove, campo, valore) => problemi.push({codice, dove, campo, valore});
+
+  const testo = (o, k, dove, base = '') => {
+    const v = o[k];
+    if (typeof v === 'string') return;
+    o[k] = base;
+    if (v === undefined || v === null) return;
+    if (typeof v === 'number' || typeof v === 'boolean') o[k] = String(v);
+    segnala('valore', dove, k, v);
+  };
+  const istante = (o, k, dove) => {
+    const v = o[k];
+    if (typeof v === 'string' && !Number.isNaN(Date.parse(v))) return;
+    o[k] = ora;
+    if (v !== undefined && v !== null) segnala('valore', dove, k, v);
+  };
+  const elenco = (o, k, dove) => {
+    const v = o[k];
+    if (v === undefined || v === null) { o[k] = []; return; }
+    if (!Array.isArray(v)) { o[k] = []; segnala('valore', dove, k, v); return; }
+    o[k] = v.filter(x => typeof x === 'string');
+    if (o[k].length !== v.length) segnala('valore', dove, k, v.filter(x => typeof x !== 'string'));
+  };
+  const data = (o, k, dove) => {
+    const v = o[k];
+    if (v === undefined || v === null) { o[k] = null; return; }
+    if (!oggetto(v) || !Number.isSafeInteger(v.anno)) { o[k] = null; segnala('data', dove, k, v); return; }
+    const d = {...v};
+    let guasta = false;
+    for (const p of ['mese', 'giorno']) {
+      if (d[p] === undefined || d[p] === null) d[p] = null;
+      else if (!Number.isSafeInteger(d[p]) || d[p] < 1) { d[p] = null; guasta = true; }
+    }
+    if (d.giorno !== null && d.mese === null) { d.giorno = null; guasta = true; }
+    if (typeof d.circa !== 'boolean') { guasta ||= d.circa !== undefined && d.circa !== null; d.circa = !!d.circa; }
+    if (guasta) segnala('data', dove, k, v);
+    o[k] = d;
+  };
+  const verita = (o, dove) => {
+    const v = o.verita;
+    if (VERITA.includes(v)) return;
+    o.verita = 'vero';
+    if (v !== undefined && v !== null) segnala('valore', dove, 'verita', v);
+  };
+  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa
+  const cambiati = new Map();
+  const identifica = (o, usati, dove) => {
+    const v = o.id;
+    if (idValido(v) && !usati.has(v)) { usati.add(v); return; }
+    o.id = nuovoId();
+    usati.add(o.id);
+    if (idValido(v)) segnala('idDoppio', dove, 'id', v);
+    else {
+      segnala('idNonValido', dove, 'id', v);
+      if (v !== undefined && usati !== idRelazioni && !cambiati.has(v)) cambiati.set(v, o.id);
+    }
+  };
+  const idVoci = new Set(), idRelazioni = new Set();
+
+  const mondo = {...grezzo, schemaDati: SCHEMA};
+  if (!idValido(mondo.id)) { segnala('idNonValido', '', 'id', mondo.id); mondo.id = nuovoId(); }
+  for (const k of ['titolo', 'descrizione', 'era']) testo(mondo, k, '');
+  if (!Number.isSafeInteger(mondo.annoCorrente)) {
+    if (mondo.annoCorrente !== undefined && mondo.annoCorrente !== null) segnala('valore', '', 'annoCorrente', mondo.annoCorrente);
+    mondo.annoCorrente = null;
+  }
+  for (const k of ['creato', 'modificato']) istante(mondo, k, '');
+
+  mondo.voci = [];
+  for (const [i, g] of (grezzo.voci ?? []).entries()) {
+    if (!oggetto(g)) { segnala('elementoScartato', `voci[${i}]`, '', g); continue; }
+    const v = {...g};
+    testo(v, 'nome', `voci[${i}]`);
+    const dove = v.nome || `voci[${i}]`;
+    identifica(v, idVoci, dove);
+    testo(v, 'sottotipo', dove);
+    if (!TIPI.includes(v.tipo)) {
+      segnala('tipo', dove, 'tipo', v.tipo);
+      if (!v.sottotipo && typeof v.tipo === 'string') v.sottotipo = v.tipo;
+      v.tipo = 'altro';
+    }
+    elenco(v, 'altriNomi', dove);
+    for (const k of ['sintesi', 'descrizione', 'note']) testo(v, k, dove);
+    elenco(v, 'etichette', dove);
+    data(v, 'inizio', dove); data(v, 'fine', dove);
+    verita(v, dove);
+    elenco(v, 'secondo', dove);
+    istante(v, 'creato', dove); istante(v, 'modificato', dove);
+    mondo.voci.push(v);
+  }
+
+  mondo.relazioni = [];
+  const nomi = new Map(mondo.voci.map(v => [v.id, v.nome || v.id]));
+  const orfane = [];
+  for (const [i, g] of (grezzo.relazioni ?? []).entries()) {
+    if (!oggetto(g)) { segnala('elementoScartato', `relazioni[${i}]`, '', g); continue; }
+    const r = {...g};
+    for (const k of ['a', 'b']) {
+      if (cambiati.has(r[k])) r[k] = cambiati.get(r[k]);
+      testo(r, k, `relazioni[${i}]`);
+    }
+    testo(r, 'rel', `relazioni[${i}]`);
+    const dove = `${nomi.get(r.a) ?? r.a} ${r.rel} ${nomi.get(r.b) ?? r.b}`;
+    identifica(r, idRelazioni, dove);
+    if (typeof r.libera !== 'boolean') {
+      if (r.libera !== undefined && r.libera !== null) segnala('valore', dove, 'libera', r.libera);
+      r.libera = !TABELLA.has(r.rel);
+    } else if (!r.libera && !TABELLA.has(r.rel)) segnala('relSconosciuta', dove, 'rel', r.rel);
+    data(r, 'inizio', dove); data(r, 'fine', dove);
+    verita(r, dove);
+    elenco(r, 'secondo', dove);
+    testo(r, 'note', dove);
+    mondo.relazioni.push(r);
+    if (!nomi.has(r.a) || !nomi.has(r.b)) orfane.push({id: r.id, dove});
+  }
+
+  for (const o of [...mondo.voci, ...mondo.relazioni]) {
+    o.secondo = o.secondo.map(id => cambiati.get(id) ?? id);
+    for (const id of o.secondo) if (!nomi.has(id)) segnala('secondoAssente', o.nome ?? `${nomi.get(o.a) ?? o.a} ${o.rel} ${nomi.get(o.b) ?? o.b}`, 'secondo', id);
+  }
+  return {mondo, problemi, orfane, cicli: cicli(mondo)};
+}
+
+export function escludiRelazioni(mondo, orfane) {
+  const via = new Set(orfane.map(o => o.id));
+  mondo.relazioni = mondo.relazioni.filter(r => !via.has(r.id));
+}
+
+const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
+  : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
+  : JSON.stringify(v ?? null);
+
+// Una voce per riga: le differenze tra due versioni del file restano leggibili.
+export function scriviMondo(mondo) {
+  const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
+    const righe = (k === 'voci' || k === 'relazioni') && v.length;
+    return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
+  });
+  return `{\n${campi.join(',\n')}\n}\n`;
+}
+
+// Data scritta a mano nei campi di testo → {data, avviso}. L'avviso non impedisce il salvataggio.
+export function componiData(campi, base = null) {
+  const intero = t => /^[-+]?\d+$/.test(t.trim()) && Number.isSafeInteger(Number(t)) ? Number(t) : null;
+  const vuoto = t => t.trim() === '';
+  const anno = intero(campi.anno), mese = intero(campi.mese), giorno = intero(campi.giorno);
+  const guasto = (t, n, minimo) => !vuoto(t) && (n === null || n < minimo);
+  if (guasto(campi.anno, anno, -Infinity)) return {data: null, avviso: 'nonIntero'};
+  if (anno === null) return {data: null, avviso: vuoto(campi.mese) && vuoto(campi.giorno) ? '' : 'annoMancante'};
+  const buonMese = guasto(campi.mese, mese, 1) ? null : mese;
+  const buonGiorno = guasto(campi.giorno, giorno, 1) ? null : giorno;
+  const data = {...base, anno, mese: buonMese, giorno: buonMese === null ? null : buonGiorno, circa: campi.circa};
+  const avviso = guasto(campi.mese, mese, 1) || guasto(campi.giorno, giorno, 1) ? 'nonIntero'
+    : giorno !== null && mese === null ? 'meseMancante' : '';
+  return {data, avviso};
+}
