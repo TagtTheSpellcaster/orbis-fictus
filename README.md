@@ -1,0 +1,41 @@
+# Orbis Fictus
+
+World Builder per scrittori: un archivio di schede collegate che descrivono un mondo immaginario.
+Luoghi, popoli, stati, religioni, lingue, personaggi ed eventi, con relazioni datate tra loro.
+
+Orbis Fictus contiene il mondo. La storia (trama, scene, testo) sta in Arcana Narrativa.
+
+## Uso
+
+Apri `docs/index.html` nel browser, oppure pubblica la cartella `docs/` con GitHub Pages.
+Non servono account né connessione. Dopo la prima visita la versione pubblicata funziona anche offline.
+
+- **I dati restano nel browser** e si salvano da soli. Cancellare i dati del sito li elimina: conserva una copia con «Salva file».
+- **File collegato:** da «Dati del mondo» si può collegare un file `.orbis.json`, che l'app aggiorna dopo ogni modifica. Serve un browser con File System Access, come Chrome o Edge. Se il file cambia fuori dall'app, viene chiesto quale versione tenere.
+- **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
+
+### Tastiera
+
+| Tasto | Azione |
+|---|---|
+| `/` | Va alla ricerca |
+| `↓` dalla ricerca, poi `↑` `↓` `Inizio` `Fine` | Scorre l'elenco |
+| `Invio` | Apre la voce |
+| `Ctrl+S` | Aggiorna il file collegato, oppure scarica una copia |
+| `Esc` | Chiude l'elenco delle scelte o il modulo della relazione |
+
+## Sviluppo
+
+HTML, CSS e JavaScript senza dipendenze. I sorgenti sono in `src/`; `docs/` è prodotta da `build.py` e non va modificata a mano.
+
+```
+python build.py        compone docs/index.html e docs/sw.js
+node --test            esegue le prove (provate con Node.js 26)
+```
+
+Il formato dei file è descritto in [FORMATO.md](FORMATO.md); un esempio è [esempio.orbis.json](esempio.orbis.json).
+`node test/mondo-grande.js grande.orbis.json` crea un mondo di prova con 1000 voci e 3000 relazioni.
+
+## Licenza
+
+Copyright © 2026 Alessandro Valli. GPL-3.0-or-later: vedi [LICENSE](LICENSE).
