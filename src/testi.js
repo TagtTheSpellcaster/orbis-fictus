@@ -47,6 +47,7 @@ export const T = {
   trovate: n => n ? plurale(n, 'voce', 'voci') : 'Nessuna voce trovata',
   trovatoIn: {altriNomi: 'negli altri nomi', etichette: 'nelle etichette', sottotipo: 'nel sottotipo', sintesi: 'nella sintesi', descrizione: 'nella descrizione', note: 'nelle note'},
   nuovaVoce: 'Nuova voce',
+  lettoreVecchio: 'È stato creato con una versione più recente di Orbis Fictus: per consultarlo serve aggiornare Arcana Narrativa.',
   tornaElenco: '← Elenco',
 
   tipi: {luogo: 'Luogo', popolo: 'Popolo', stato: 'Stato o fazione', religione: 'Religione', lingua: 'Lingua', personaggio: 'Personaggio', evento: 'Evento', altro: 'Altro'},

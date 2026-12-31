@@ -1,5 +1,9 @@
 # Modifiche
 
+## 0.3.0 – 2026-12-31
+
+- Consultazione in sola lettura da Arcana Narrativa (dalla sua versione 1.4): `build.py --lettore` genera il file che Arcana include. L'app non cambia.
+
 ## 0.2.0 – 2026-12-31
 
 - Controlli sulle date: periodi invertiti, relazioni fuori dall'esistenza delle voci, genitori, eventi, cause e derivazioni. Compaiono nella scheda, durante la modifica e in un elenco completo, e non impediscono mai di salvare.

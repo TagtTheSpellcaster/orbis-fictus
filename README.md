@@ -15,6 +15,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
+- **Da Arcana Narrativa:** dalla versione 1.4 la sua scheda «Mondo» può consultare un file `.orbis.json`, in sola lettura. Le note delle voci non vi compaiono.
 
 ### Tastiera
 
@@ -33,7 +34,11 @@ HTML, CSS e JavaScript senza dipendenze. I sorgenti sono in `src/`; `docs/` è p
 ```
 python build.py        compone docs/index.html e docs/sw.js
 node --test            esegue le prove (provate con Node.js 26)
+python build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
+                       scrive il lettore usato da Arcana Narrativa
 ```
+
+Il lettore riusa lettura, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
 
 Il formato dei file è descritto in [FORMATO.md](FORMATO.md); un esempio è [esempio.orbis.json](esempio.orbis.json).
 `node test/mondo-grande.js grande.orbis.json` crea un mondo di prova con 1000 voci e 3000 relazioni.

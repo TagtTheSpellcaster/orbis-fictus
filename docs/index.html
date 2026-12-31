@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-so2fAjby33gfH87O334Lg+Kbq/ZOylWPTLRwMgQ6448='; style-src 'sha256-TxrvPMZuitK9VX0bwUx6Lt7/8NrUoDC6JseNMiZtd9Q='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x/zu9rTtxP5nNoiMTj665jTPo/8K2kn0GJyncAh6lqY='; style-src 'sha256-TxrvPMZuitK9VX0bwUx6Lt7/8NrUoDC6JseNMiZtd9Q='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -186,6 +186,7 @@ const T = {
   trovate: n => n ? plurale(n, 'voce', 'voci') : 'Nessuna voce trovata',
   trovatoIn: {altriNomi: 'negli altri nomi', etichette: 'nelle etichette', sottotipo: 'nel sottotipo', sintesi: 'nella sintesi', descrizione: 'nella descrizione', note: 'nelle note'},
   nuovaVoce: 'Nuova voce',
+  lettoreVecchio: 'È stato creato con una versione più recente di Orbis Fictus: per consultarlo serve aggiornare Arcana Narrativa.',
   tornaElenco: '← Elenco',
 
   tipi: {luogo: 'Luogo', popolo: 'Popolo', stato: 'Stato o fazione', religione: 'Religione', lingua: 'Lingua', personaggio: 'Personaggio', evento: 'Evento', altro: 'Altro'},
@@ -1065,7 +1066,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.2.0';
+const VERSIONE = '0.3.0';
 
 /* ---------- elementi ---------- */
 

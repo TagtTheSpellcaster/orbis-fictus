@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compone src/ in docs/index.html e docs/sw.js. Con --controlla verifica soltanto che docs/ sia aggiornata."""
+"""Compone src/ in docs/index.html e docs/sw.js. Con --controlla verifica soltanto che docs/ sia aggiornata.
+Con --lettore FILE scrive invece il lettore in sola lettura da includere in Arcana Narrativa."""
 import base64
 import hashlib
 import re
@@ -10,6 +11,7 @@ RADICE = Path(__file__).resolve().parent
 SRC, DOCS = RADICE / 'src', RADICE / 'docs'
 # ogni modulo usa solo quelli che lo precedono
 MODULI = ['testi', 'relazioni', 'controlli', 'cronologia', 'dati', 'operazioni', 'ricerca', 'markdown', 'archivio', 'interfaccia']
+MODULI_LETTORE = ['testi', 'relazioni', 'dati', 'ricerca', 'markdown', 'lettore']
 LIMITE = 250 * 1024
 
 
@@ -17,10 +19,10 @@ def leggi(nome):
     return (SRC / nome).read_text(encoding='utf-8')
 
 
-def unisci():
+def unisci(moduli):
     """I moduli diventano un solo script: via import ed export, nomi di primo livello unici."""
     parti, nomi = [], {}
-    for m in MODULI:
+    for m in moduli:
         testo = leggi(m + '.js')
         testo = re.sub(r"^import \{[^}]*\} from '\./\w+\.js';\n", '', testo, flags=re.M)
         testo = re.sub(r'^export (?=(async |const |let |class |function ))', '', testo, flags=re.M)
@@ -40,7 +42,7 @@ def impronta(testo):
 
 def componi():
     versione = (RADICE / 'VERSIONE').read_text(encoding='utf-8').strip()
-    script = '\n' + unisci().replace('{{VERSIONE}}', versione) + '\n'
+    script = '\n' + unisci(MODULI).replace('{{VERSIONE}}', versione) + '\n'
     stile = '\n' + leggi('stile.css').strip() + '\n'
     if '</script' in script.lower() or '<!--' in script or '</style' in stile.lower():
         sys.exit('I sorgenti contengono un tag che chiuderebbe lo script o lo stile')
@@ -53,7 +55,24 @@ def componi():
     return {'index.html': pagina, 'sw.js': leggi('sw.js').replace('{{CACHE}}', f'{versione}-{sigla}')}
 
 
+def lettore():
+    versione = (RADICE / 'VERSIONE').read_text(encoding='utf-8').strip()
+    codice = unisci(MODULI_LETTORE)
+    if '</script' in codice.lower() or '<!--' in codice:
+        sys.exit('Il lettore contiene un tag che chiuderebbe lo script')
+    return (f'// Lettore di Orbis Fictus {versione} - GPL-3.0-or-later. File generato da build.py --lettore nel repository\n'
+            f"// orbis-fictus: non modificarlo a mano.\nconst OrbisLettore = (() => {{\n'use strict';\n{codice}\n\nreturn {{apriMondo}};\n}})();\n")
+
+
 def main():
+    if '--lettore' in sys.argv:
+        resto = sys.argv[sys.argv.index('--lettore') + 1:]
+        if len(resto) != 1:
+            sys.exit('Uso: python build.py --lettore FILE')
+        testo = lettore()
+        Path(resto[0]).write_text(testo, encoding='utf-8', newline='\n')
+        print(f'{resto[0]}: {len(testo.encode()) / 1024:.1f} KB')
+        return
     file = componi()
     if '--controlla' in sys.argv:
         vecchi = [n for n, t in file.items() if not (DOCS / n).exists() or (DOCS / n).read_text(encoding='utf-8') != t]
