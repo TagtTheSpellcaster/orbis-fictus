@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3IyKm4e2s/I492kHzhOY2za+p2aiDCFA2DBX1RQNp8='; style-src 'sha256-guJgYwrNNQpgypgIJ5Q5c64kt2Kj93yuBvryGBT4jQE='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xDLQcBkflW5qexmz0uVxkfHTPw2KMP6RI9LAXhgeFnE='; style-src 'sha256-4WqYQ+cu2+oinwnx2hIgrksg03vktQaAYLToZCrwVYQ='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -74,8 +74,9 @@ dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px 10px;min-width:0}
 legend{font-size:13px;color:var(--mut)}
 .data{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:0 10px}
+.data.mesi{grid-template-columns:3fr 4fr 2fr auto}
 .data label{margin:0}
-.data input:not([type=checkbox]){min-width:0;padding:6px 8px}
+.data input:not([type=checkbox]),.data select{min-width:0;padding:6px 8px}
 .data .avviso{grid-column:1/-1}
 details{margin:0 0 12px}
 summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
@@ -143,9 +144,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
 // Tutti i testi dell'interfaccia. Le letture delle relazioni stanno in relazioni.js, perché fanno parte del formato.
 
 const plurale = (n, uno, molti) => `${n.toLocaleString('it')} ${n === 1 ? uno : molti}`;
-const giornoAnno = d => [d.giorno, d.mese, d.anno].filter(x => x !== null).join('/');
+// «10 Gelo 312» se il mese ha un nome nel calendario del mondo, altrimenti «10/3/312»
+const giornoAnno = (d, mondo) => {
+  const mese = mondo.calendario?.mesi[d.mese - 1]?.nome.trim();
+  return [d.giorno, mese || d.mese, d.anno].filter(x => x !== null).join(mese ? ' ' : '/');
+};
 const conEra = (t, era) => era ? `${t} ${era}` : t;
-const senzaEra = d => (d.circa ? 'circa ' : '') + giornoAnno(d);
+const senzaEra = (d, mondo) => (d.circa ? 'circa ' : '') + giornoAnno(d, mondo);
 
 const T = {
   app: 'Orbis Fictus',
@@ -173,6 +178,18 @@ const T = {
   eraAiuto: 'Compare dopo l’anno, per esempio «d.F.».',
   annoCorrente: 'Anno corrente',
   annoNonIntero: 'L’anno deve essere un numero intero, anche negativo: finché non lo è, non viene salvato.',
+  calendario: {
+    titolo: 'Calendario',
+    spiegazione: 'Vale per tutte le date del mondo. Cambiarlo non modifica le date già scritte: quelle che non prevede compaiono nei controlli.',
+    nome: 'Nome del calendario',
+    mesi: 'Mesi',
+    mesiAiuto: 'Uno per riga, in ordine, con il nome e i giorni: «Gelo, 30». I giorni si possono omettere.',
+    riepilogo: (mesi, giorni) => !mesi ? 'Nessun mese definito: nelle date si usano i numeri.'
+      : `${plurale(mesi, 'mese', 'mesi')}, ${giorni === null ? 'durata dell’anno non indicata' : plurale(giorni, 'giorno', 'giorni')}`,
+    dubbie: righe => `${righe.length === 1 ? 'Riga' : 'Righe'} ${righe.join(', ')}: dopo la virgola serve un numero intero di giorni, da 1 in su.`,
+    voceMese: (n, nome) => nome ? `${n} – ${nome}` : String(n),
+    meseAssente: n => `${n} (non previsto)`,
+  },
   conteggio: (v, r) => `${plurale(v, 'voce', 'voci')}, ${plurale(r, 'relazione', 'relazioni')}`,
   eliminaMondo: 'Elimina il mondo',
   confermaMondo: t => `Eliminare «${t}» da questo browser?`,
@@ -224,11 +241,12 @@ const T = {
   fatto: 'Fatto',
   modificaVoce: nome => `Modifica di ${nome}`,
 
-  data: (d, era) => conEra(senzaEra(d), era),
-  periodo(inizio, fine, era) {
-    if (inizio && fine) return conEra(`${senzaEra(inizio)} – ${senzaEra(fine)}`, era);
-    if (inizio) return `${T.data(inizio, era)} – …`;
-    return fine ? `… – ${T.data(fine, era)}` : '';
+  // mondo: ne servono `era` e `calendario`
+  data: (d, mondo) => conEra(senzaEra(d, mondo), mondo.era),
+  periodo(inizio, fine, mondo) {
+    if (inizio && fine) return conEra(`${senzaEra(inizio, mondo)} – ${senzaEra(fine, mondo)}`, mondo.era);
+    if (inizio) return `${T.data(inizio, mondo)} – …`;
+    return fine ? `… – ${T.data(fine, mondo)}` : '';
   },
 
   controlli: {
@@ -241,6 +259,8 @@ const T = {
     riepilogo: (certe, dubbie) => `${plurale(certe, 'incoerenza', 'incoerenze')}, ${dubbie.toLocaleString('it')} da verificare`,
     // n: nome della voce, x e y: date già scritte
     codici: {
+      meseFuori: (n, x) => `la data ${x} indica un mese che il calendario non prevede`,
+      giornoFuori: (n, x) => `la data ${x} indica un giorno che quel mese non ha`,
       fineInizio: (n, x, y) => `la fine (${x}) precede l’inizio (${y})`,
       relazionePrima: (n, x, y) => `la relazione (${x}) precede l’inizio di ${n} (${y})`,
       relazioneDopo: (n, x, y) => `la relazione (${x}) va oltre la fine di ${n} (${y})`,
@@ -411,6 +431,7 @@ const T = {
   problemi: {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
+    mese: p => `${p.dove}: mese non valido (${p.valore}), resta senza nome e senza durata`,
     tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
     idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,
     idDoppio: p => `${p.dove}: identificatore già usato (${p.valore}), sostituito`,
@@ -509,6 +530,41 @@ function cicli(mondo) {
   return esito;
 }
 
+// Calendario di riferimento: mesi, durate e controlli. Nessun accesso al browser.
+// Un calendario è {nome, mesi: [{nome, giorni}]}; `giorni` è null se la durata non è indicata.
+
+// Mesi scritti a mano, uno per riga: «Gelo, 30». → {mesi, dubbie}: `dubbie` sono i numeri delle righe con una durata non valida.
+// I campi sconosciuti di un mese restano finché resta il suo nome.
+function leggiMesi(testo, vecchi = []) {
+  const mesi = [], dubbie = [];
+  for (const [i, grezza] of testo.split('\n').entries()) {
+    const riga = grezza.trim();
+    if (!riga) continue;
+    // senza virgola vale come durata l'ultimo numero: «Gelo 30»
+    const [, nome, durata] = /^(.*),([^,]*)$/.exec(riga) ?? /^(|.*\s)(\d+)$/.exec(riga) ?? [null, riga, ''];
+    const giorni = /^\s*\d+\s*$/.test(durata) && Number.isSafeInteger(Number(durata)) && Number(durata) > 0 ? Number(durata) : null;
+    const dubbia = giorni === null && durata.trim() !== '';
+    if (dubbia) dubbie.push(i + 1);
+    const m = {nome: dubbia ? riga : nome.trim(), giorni};
+    mesi.push({...vecchi.find(x => x.nome === m.nome), ...m});
+  }
+  return {mesi, dubbie};
+}
+// La virgola finale distingue un nome che termina con un numero, come «Mese 3,», da una durata.
+const scriviMesi = mesi => mesi.map(m => `${m.nome.replace(/\s+/g, ' ')},${m.giorni === null ? '' : ` ${m.giorni}`}`).join('\n');
+
+// Giorni di un anno, oppure null se non si possono sapere
+const giorniAnno = mesi => mesi.length && mesi.every(m => m.giorni !== null) ? mesi.reduce((s, m) => s + m.giorni, 0) : null;
+
+// → 'meseFuori', 'giornoFuori' oppure ''. Senza mesi definiti, o senza durata, non si segnala nulla.
+function fuoriCalendario(d, calendario) {
+  const mesi = calendario?.mesi ?? [];
+  if (!d || d.mese === null || !mesi.length) return '';
+  if (d.mese > mesi.length) return 'meseFuori';
+  const {giorni} = mesi[d.mese - 1];
+  return d.giorno !== null && giorni !== null && d.giorno > giorni ? 'giornoFuori' : '';
+}
+
 // Controlli sulle date: segnalano, non correggono e non impediscono nulla. Nessun accesso al browser.
 // Una data mancante non produce segnalazioni; una parziale vale per tutto il periodo che indica.
 
@@ -530,15 +586,26 @@ function raccoglitore(coinvolti, relazione = null) {
   return {esito, segnala};
 }
 
-function controllaVoce(v) {
+// Mesi e giorni che il calendario di riferimento non prevede
+function controllaCalendario(o, voce, calendario, segnala) {
+  for (const d of [o.inizio, o.fine]) {
+    const codice = fuoriCalendario(d, calendario);
+    if (codice) segnala(codice, voce, d, d);
+  }
+}
+
+function controllaVoce(v, calendario) {
   const {esito, segnala} = raccoglitore([v]);
-  if (v.verita !== 'falso' && precede(v.fine, v.inizio)) segnala('fineInizio', v.id, v.fine, v.inizio);
+  if (v.verita === 'falso') return esito;
+  controllaCalendario(v, v.id, calendario, segnala);
+  if (precede(v.fine, v.inizio)) segnala('fineInizio', v.id, v.fine, v.inizio);
   return esito;
 }
 
-function controllaRelazione(r, a, b) {
+function controllaRelazione(r, a, b, calendario) {
   const {esito, segnala} = raccoglitore([r, a, b].filter(Boolean), r.id);
   if ([r, a, b].some(o => o?.verita === 'falso')) return esito; // un mito può contraddire i fatti
+  controllaCalendario(r, null, calendario, segnala);
   if (precede(r.fine, r.inizio)) segnala('fineInizio', null, r.fine, r.inizio);
   // una relazione libera può valere anche fuori dall'esistenza delle voci: «rivendica ancora»
   if (!a || !b || r.libera || !TABELLA.has(r.rel)) return esito;
@@ -566,20 +633,25 @@ function controllaRelazione(r, a, b) {
 
 // `voci` è una Map da id a voce
 function controlla(mondo, voci = new Map(mondo.voci.map(v => [v.id, v]))) {
-  return [...mondo.voci.flatMap(controllaVoce), ...mondo.relazioni.flatMap(r => controllaRelazione(r, voci.get(r.a), voci.get(r.b)))];
+  return [...mondo.voci.flatMap(v => controllaVoce(v, mondo.calendario)), ...mondo.relazioni.flatMap(r => controllaRelazione(r, voci.get(r.a), voci.get(r.b), mondo.calendario))];
 }
 
 // Cronologia: posizioni delle barre in percentuale sull'asse degli anni. Nessun accesso al browser.
 // Un elemento è {inizio, fine, …}; una data mancante significa «non indicata», non «da sempre» o «per sempre».
 
-// Il formato non dice quanti mesi ha un anno: si usa il più alto comparso, almeno 12.
-function mesiAnno(elementi) {
-  let n = 12;
-  for (const e of elementi) n = Math.max(n, e.inizio?.mese ?? 0, e.fine?.mese ?? 0);
-  return n;
+// Parte d'anno trascorsa dopo ogni mese: [0, …, 1]. Se il calendario non indica le durate i mesi sono uguali;
+// se non indica i mesi, sono quanti il più alto comparso, almeno 12.
+function mesiAnno(elementi, calendario) {
+  const mesi = calendario?.mesi ?? [], giorni = giorniAnno(mesi);
+  let n = mesi.length || 12;
+  if (!mesi.length) for (const e of elementi) n = Math.max(n, e.inizio?.mese ?? 0, e.fine?.mese ?? 0);
+  let trascorsi = 0;
+  return [0, ...Array.from({length: n}, (_, i) => giorni ? (trascorsi += mesi[i].giorni) / giorni : (i + 1) / n)];
 }
-const comincia = (d, mesi) => d.anno + (d.mese === null ? 0 : (d.mese - 1) / mesi);
-const finisce = (d, mesi) => d.mese === null ? d.anno + 1 : d.anno + d.mese / mesi;
+// un mese che il calendario non prevede vale come l'ultimo
+const meseValido = (d, mesi) => Math.min(d.mese, mesi.length - 1);
+const comincia = (d, mesi) => d.anno + (d.mese === null ? 0 : mesi[meseValido(d, mesi) - 1]);
+const finisce = (d, mesi) => d.anno + (d.mese === null ? 1 : mesi[meseValido(d, mesi)]);
 
 function ordina(elementi) {
   const chiave = d => [d.anno, d.mese ?? 0, d.giorno ?? 0];
@@ -729,6 +801,25 @@ function normalizza(grezzo, ora = adesso()) {
     mondo.annoCorrente = null;
   }
   for (const k of ['creato', 'modificato']) istante(mondo, k, '');
+  // facoltativo: se manca non viene aggiunto
+  if (mondo.calendario === null) delete mondo.calendario;
+  else if (mondo.calendario !== undefined && !oggetto(mondo.calendario)) { segnala('valore', '', 'calendario', mondo.calendario); delete mondo.calendario; }
+  if (mondo.calendario) {
+    const c = mondo.calendario = {...mondo.calendario};
+    testo(c, 'nome', 'calendario');
+    if (!Array.isArray(c.mesi)) { if (c.mesi !== undefined && c.mesi !== null) segnala('valore', 'calendario', 'mesi', c.mesi); c.mesi = []; }
+    // un mese non valido resta al suo posto: toglierlo cambierebbe il numero dei successivi
+    c.mesi = c.mesi.map((g, i) => {
+      const dove = `calendario.mesi[${i}]`, m = oggetto(g) ? {...g} : {};
+      if (!oggetto(g)) segnala('mese', dove, '', g);
+      testo(m, 'nome', dove);
+      if (!Number.isSafeInteger(m.giorni) || m.giorni < 1) {
+        if (m.giorni !== undefined && m.giorni !== null) segnala('valore', dove, 'giorni', m.giorni);
+        m.giorni = null;
+      }
+      return m;
+    });
+  }
 
   mondo.voci = [];
   for (const [i, g] of (grezzo.voci ?? []).entries()) {
@@ -1722,11 +1813,31 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
+    riquadroCalendario(m, cambia),
     h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
       h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
     h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
   ];
+}
+
+function riquadroCalendario(m, cambia) {
+  const C = T.calendario, riepilogo = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
+  const mostra = dubbie => {
+    const elencoMesi = m.calendario?.mesi ?? [];
+    riepilogo.textContent = C.riepilogo(elencoMesi.length, giorniAnno(elencoMesi));
+    avviso.textContent = dubbie.length ? C.dubbie(dubbie) : '';
+  };
+  const imposta = campi => cambia('calendario', {nome: '', mesi: [], ...m.calendario, ...campi});
+  mostra([]);
+  return h('div', {class: 'card'}, h('h3', {}, C.titolo), h('p', {class: 'mut'}, C.spiegazione),
+    campo(C.nome, h('input', {value: m.calendario?.nome ?? '', oninput: e => imposta({nome: e.target.value})})),
+    campo(C.mesi, h('textarea', {class: 'lungo', value: scriviMesi(m.calendario?.mesi ?? []), oninput: e => {
+      const {mesi, dubbie} = leggiMesi(e.target.value, m.calendario?.mesi);
+      imposta({mesi});
+      mostra(dubbie);
+    }}), C.mesiAiuto),
+    riepilogo, avviso);
 }
 
 function riquadroFile() {
@@ -1744,10 +1855,10 @@ function contaControlli() {
   linkControlli.textContent = T.controlli.link(mondo ? controlla(mondo, indice.voci).length : 0);
 }
 
-const testoControllo = s => T.controlli.codici[s.codice](s.voce && nomeId(s.voce), T.data(s.x, mondo.era), T.data(s.y, mondo.era));
+const testoControllo = s => T.controlli.codici[s.codice](s.voce && nomeId(s.voce), T.data(s.x, mondo), T.data(s.y, mondo));
 const etichettaControllo = s => h('strong', {}, `${s.certa ? T.controlli.certa : T.controlli.dubbia}: `);
 const avvisiControllo = segnalazioni => segnalazioni.map(s => h('p', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)));
-const controlliRelazione = r => avvisiControllo(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)));
+const controlliRelazione = r => avvisiControllo(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b), mondo.calendario));
 
 function schedaControlli() {
   const tutte = controlla(mondo, indice.voci).sort((x, y) => y.certa - x.certa);
@@ -1770,7 +1881,7 @@ let periodo = {da: '', a: ''}; // come scritto nei campi, vale finché resta ape
 
 // elementi: [{inizio, fine, titolo: nodi, oggetto: voce o relazione, avviso: '' | 'certa' | 'dubbia'}]
 function disegnaCronologia(elementi, limiti) {
-  const datati = ordina(elementi), corrente = mondo.annoCorrente, mesi = mesiAnno(datati);
+  const datati = ordina(elementi), corrente = mondo.annoCorrente, mesi = mesiAnno(datati, mondo.calendario);
   const estremi = asse(datati, {...limiti, corrente});
   const righe = datati.map(e => [e, disponi(e, estremi, mesi)]).filter(([, p]) => p);
   if (!righe.length) return {numero: 0, nodi: h('p', {}, T.cronologia.nessuna)};
@@ -1782,7 +1893,7 @@ function disegnaCronologia(elementi, limiti) {
   const oggi = corrente !== null && corrente >= estremi.da && corrente < estremi.a
     ? posta(h('div', {class: 'oggi'}), (corrente - estremi.da) / (estremi.a - estremi.da) * 100) : null;
   return {numero: righe.length, nodi: [
-    h('p', {class: 'mut'}, T.cronologia.legenda, oggi && ` ${T.cronologia.corrente(T.data({anno: corrente, mese: null, giorno: null, circa: false}, mondo.era))}`),
+    h('p', {class: 'mut'}, T.cronologia.legenda, oggi && ` ${T.cronologia.corrente(T.data({anno: corrente, mese: null, giorno: null, circa: false}, mondo))}`),
     h('div', {class: 'crono'},
       h('div', {class: 'anni', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('span', {}, t.anno), t.sinistra))),
       h('div', {class: 'griglia', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('div'), t.sinistra)), oggi),
@@ -1794,7 +1905,7 @@ function disegnaCronologia(elementi, limiti) {
   ]};
 }
 const quando = e => e.inizio && e.fine && ['anno', 'mese', 'giorno', 'circa'].every(k => e.inizio[k] === e.fine[k])
-  ? T.data(e.inizio, mondo.era) : T.periodo(e.inizio, e.fine, mondo.era);
+  ? T.data(e.inizio, mondo) : T.periodo(e.inizio, e.fine, mondo);
 const avvisoPeggiore = segnalazioni => !segnalazioni.length ? '' : segnalazioni.some(s => s.certa) ? 'certa' : 'dubbia';
 
 function schedaCronologia() {
@@ -1834,9 +1945,9 @@ function cronologiaVoce(v) {
   const C = T.cronologia, relazioni = relazioniDi(mondo, v.id);
   const senza = relazioni.filter(r => !r.inizio && !r.fine).length;
   const {nodi} = disegnaCronologia([
-    {inizio: v.inizio, fine: v.fine, titolo: h('strong', {}, C.esistenza), oggetto: v, avviso: avvisoPeggiore(controllaVoce(v))},
+    {inizio: v.inizio, fine: v.fine, titolo: h('strong', {}, C.esistenza), oggetto: v, avviso: avvisoPeggiore(controllaVoce(v, mondo.calendario))},
     ...relazioni.map(r => ({inizio: r.inizio, fine: r.fine, titolo: testoRelazione(v, r), oggetto: r,
-      avviso: avvisoPeggiore(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)))}))], {});
+      avviso: avvisoPeggiore(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b), mondo.calendario))}))], {});
   return h('div', {class: 'card'},
     h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: `#v/${v.id}`}, C.apri), h('h2', {tabindex: '-1'}, C.diVoce(nomeDi(v)))),
     senza > 0 && h('p', {class: 'mut'}, C.relazioniSenzaData(senza)), nodi);
@@ -1863,8 +1974,8 @@ const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o
 function schedaLettura(v) {
   const righe = [
     [T.altriNomi, v.altriNomi.join(', ')],
-    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo.era)],
-    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo.era)],
+    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo)],
+    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo)],
     [T.secondo, v.secondo.length && elencoNomi(v.secondo)],
     [T.etichette, v.etichette.join(', ')],
   ].filter(([, x]) => x);
@@ -1873,7 +1984,7 @@ function schedaLettura(v) {
       h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
         h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
       h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
-      avvisiControllo(controllaVoce(v)),
+      avvisiControllo(controllaVoce(v, mondo.calendario)),
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
       v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione)),
@@ -1897,9 +2008,13 @@ function campoData(etichetta, data, alCambio) {
     alCambio(r.data);
   };
   const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
-  const anno = numero('anno'), mese = numero('mese'), giorno = numero('giorno');
+  const mesi = mondo.calendario?.mesi ?? [], scritto = data?.mese ?? null;
+  // un mese che il calendario non prevede resta tra le scelte: aprire la scheda non deve cambiarlo
+  const mese = !mesi.length ? numero('mese') : h('select', {value: scritto ?? '', onchange: leggiCampi}, opzioni([['', ''],
+    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+  const anno = numero('anno'), giorno = numero('giorno');
   const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
-  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: 'data'},
+  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: mesi.length ? 'data mesi' : 'data'},
     campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), h('label', {class: 'spunta'}, circa, T.circa), avviso));
 }
 
@@ -1977,7 +2092,7 @@ function schedaModifica(v) {
     modificaVoce(mondo, v, campi);
     indice.aggiorna(v);
     if ('inizio' in campi || 'fine' in campi || 'verita' in campi) {
-      controlli.replaceChildren(...avvisiControllo(controllaVoce(v)));
+      controlli.replaceChildren(...avvisiControllo(controllaVoce(v, mondo.calendario)));
       relazioni.firstElementChild?.aggiorna();
     }
     cambiato(); elencoTraPoco();
@@ -1991,7 +2106,7 @@ function schedaModifica(v) {
   const fatto = h('a', {class: 'bottone pri', href: `#v/${v.id}`}, T.fatto);
   const finale = h('div', {class: 'row', hidden: nuova}, fatto, bottone(T.elimina, () => togliVoce(v)));
   const relazioni = h('div', {}, !nuova && riquadroRelazioni(v));
-  const date = h('div', {class: 'g2'}), controlli = h('div', {role: 'status'}, avvisiControllo(controllaVoce(v)));
+  const date = h('div', {class: 'g2'}), controlli = h('div', {role: 'status'}, avvisiControllo(controllaVoce(v, mondo.calendario)));
   const mostraDate = () => date.replaceChildren(
     campoData(T.inizio(v.tipo), v.inizio, d => cambia({inizio: d})), campoData(T.fine(v.tipo), v.fine, d => cambia({fine: d})));
   mostraDate();
@@ -2028,7 +2143,7 @@ function testoRelazione(v, r) {
 function rigaRelazione(v, r, modifica) {
   const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
   const a = indice.voci.get(r.a), b = indice.voci.get(r.b);
-  const dettagli = [T.periodo(r.inizio, r.fine, mondo.era), r.note].filter(Boolean).join(' · ');
+  const dettagli = [T.periodo(r.inizio, r.fine, mondo), r.note].filter(Boolean).join(' · ');
   const perEsteso = l.frase ? `${nomeId(l.altra)} ${testo} ${nomeDi(v)}` : `${testo} ${nomeId(l.altra)}`;
   return h('li', {},
     h('div', {}, testoRelazione(v, r), ' ', segno(r),

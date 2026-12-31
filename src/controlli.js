@@ -1,6 +1,7 @@
 // Controlli sulle date: segnalano, non correggono e non impediscono nulla. Nessun accesso al browser.
 // Una data mancante non produce segnalazioni; una parziale vale per tutto il periodo che indica.
 import {TABELLA} from './relazioni.js';
+import {fuoriCalendario} from './calendari.js';
 
 // x viene sicuramente prima di y, qualunque mese o giorno manchi
 export function precede(x, y) {
@@ -20,15 +21,26 @@ function raccoglitore(coinvolti, relazione = null) {
   return {esito, segnala};
 }
 
-export function controllaVoce(v) {
+// Mesi e giorni che il calendario di riferimento non prevede
+function controllaCalendario(o, voce, calendario, segnala) {
+  for (const d of [o.inizio, o.fine]) {
+    const codice = fuoriCalendario(d, calendario);
+    if (codice) segnala(codice, voce, d, d);
+  }
+}
+
+export function controllaVoce(v, calendario) {
   const {esito, segnala} = raccoglitore([v]);
-  if (v.verita !== 'falso' && precede(v.fine, v.inizio)) segnala('fineInizio', v.id, v.fine, v.inizio);
+  if (v.verita === 'falso') return esito;
+  controllaCalendario(v, v.id, calendario, segnala);
+  if (precede(v.fine, v.inizio)) segnala('fineInizio', v.id, v.fine, v.inizio);
   return esito;
 }
 
-export function controllaRelazione(r, a, b) {
+export function controllaRelazione(r, a, b, calendario) {
   const {esito, segnala} = raccoglitore([r, a, b].filter(Boolean), r.id);
   if ([r, a, b].some(o => o?.verita === 'falso')) return esito; // un mito può contraddire i fatti
+  controllaCalendario(r, null, calendario, segnala);
   if (precede(r.fine, r.inizio)) segnala('fineInizio', null, r.fine, r.inizio);
   // una relazione libera può valere anche fuori dall'esistenza delle voci: «rivendica ancora»
   if (!a || !b || r.libera || !TABELLA.has(r.rel)) return esito;
@@ -56,5 +68,5 @@ export function controllaRelazione(r, a, b) {
 
 // `voci` è una Map da id a voce
 export function controlla(mondo, voci = new Map(mondo.voci.map(v => [v.id, v]))) {
-  return [...mondo.voci.flatMap(controllaVoce), ...mondo.relazioni.flatMap(r => controllaRelazione(r, voci.get(r.a), voci.get(r.b)))];
+  return [...mondo.voci.flatMap(v => controllaVoce(v, mondo.calendario)), ...mondo.relazioni.flatMap(r => controllaRelazione(r, voci.get(r.a), voci.get(r.b), mondo.calendario))];
 }

@@ -1,6 +1,7 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
+import {leggiMesi, scriviMesi, giorniAnno} from './calendari.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
@@ -476,11 +477,31 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
+    riquadroCalendario(m, cambia),
     h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
       h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
     h('div', {class: 'card'}, bottone(T.eliminaMondo, eliminaMondoAperto)),
   ];
+}
+
+function riquadroCalendario(m, cambia) {
+  const C = T.calendario, riepilogo = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
+  const mostra = dubbie => {
+    const elencoMesi = m.calendario?.mesi ?? [];
+    riepilogo.textContent = C.riepilogo(elencoMesi.length, giorniAnno(elencoMesi));
+    avviso.textContent = dubbie.length ? C.dubbie(dubbie) : '';
+  };
+  const imposta = campi => cambia('calendario', {nome: '', mesi: [], ...m.calendario, ...campi});
+  mostra([]);
+  return h('div', {class: 'card'}, h('h3', {}, C.titolo), h('p', {class: 'mut'}, C.spiegazione),
+    campo(C.nome, h('input', {value: m.calendario?.nome ?? '', oninput: e => imposta({nome: e.target.value})})),
+    campo(C.mesi, h('textarea', {class: 'lungo', value: scriviMesi(m.calendario?.mesi ?? []), oninput: e => {
+      const {mesi, dubbie} = leggiMesi(e.target.value, m.calendario?.mesi);
+      imposta({mesi});
+      mostra(dubbie);
+    }}), C.mesiAiuto),
+    riepilogo, avviso);
 }
 
 function riquadroFile() {
@@ -498,10 +519,10 @@ function contaControlli() {
   linkControlli.textContent = T.controlli.link(mondo ? controlla(mondo, indice.voci).length : 0);
 }
 
-const testoControllo = s => T.controlli.codici[s.codice](s.voce && nomeId(s.voce), T.data(s.x, mondo.era), T.data(s.y, mondo.era));
+const testoControllo = s => T.controlli.codici[s.codice](s.voce && nomeId(s.voce), T.data(s.x, mondo), T.data(s.y, mondo));
 const etichettaControllo = s => h('strong', {}, `${s.certa ? T.controlli.certa : T.controlli.dubbia}: `);
 const avvisiControllo = segnalazioni => segnalazioni.map(s => h('p', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)));
-const controlliRelazione = r => avvisiControllo(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)));
+const controlliRelazione = r => avvisiControllo(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b), mondo.calendario));
 
 function schedaControlli() {
   const tutte = controlla(mondo, indice.voci).sort((x, y) => y.certa - x.certa);
@@ -524,7 +545,7 @@ let periodo = {da: '', a: ''}; // come scritto nei campi, vale finché resta ape
 
 // elementi: [{inizio, fine, titolo: nodi, oggetto: voce o relazione, avviso: '' | 'certa' | 'dubbia'}]
 function disegnaCronologia(elementi, limiti) {
-  const datati = ordina(elementi), corrente = mondo.annoCorrente, mesi = mesiAnno(datati);
+  const datati = ordina(elementi), corrente = mondo.annoCorrente, mesi = mesiAnno(datati, mondo.calendario);
   const estremi = asse(datati, {...limiti, corrente});
   const righe = datati.map(e => [e, disponi(e, estremi, mesi)]).filter(([, p]) => p);
   if (!righe.length) return {numero: 0, nodi: h('p', {}, T.cronologia.nessuna)};
@@ -536,7 +557,7 @@ function disegnaCronologia(elementi, limiti) {
   const oggi = corrente !== null && corrente >= estremi.da && corrente < estremi.a
     ? posta(h('div', {class: 'oggi'}), (corrente - estremi.da) / (estremi.a - estremi.da) * 100) : null;
   return {numero: righe.length, nodi: [
-    h('p', {class: 'mut'}, T.cronologia.legenda, oggi && ` ${T.cronologia.corrente(T.data({anno: corrente, mese: null, giorno: null, circa: false}, mondo.era))}`),
+    h('p', {class: 'mut'}, T.cronologia.legenda, oggi && ` ${T.cronologia.corrente(T.data({anno: corrente, mese: null, giorno: null, circa: false}, mondo))}`),
     h('div', {class: 'crono'},
       h('div', {class: 'anni', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('span', {}, t.anno), t.sinistra))),
       h('div', {class: 'griglia', 'aria-hidden': 'true'}, tacche(estremi).map(t => posta(h('div'), t.sinistra)), oggi),
@@ -548,7 +569,7 @@ function disegnaCronologia(elementi, limiti) {
   ]};
 }
 const quando = e => e.inizio && e.fine && ['anno', 'mese', 'giorno', 'circa'].every(k => e.inizio[k] === e.fine[k])
-  ? T.data(e.inizio, mondo.era) : T.periodo(e.inizio, e.fine, mondo.era);
+  ? T.data(e.inizio, mondo) : T.periodo(e.inizio, e.fine, mondo);
 const avvisoPeggiore = segnalazioni => !segnalazioni.length ? '' : segnalazioni.some(s => s.certa) ? 'certa' : 'dubbia';
 
 function schedaCronologia() {
@@ -588,9 +609,9 @@ function cronologiaVoce(v) {
   const C = T.cronologia, relazioni = relazioniDi(mondo, v.id);
   const senza = relazioni.filter(r => !r.inizio && !r.fine).length;
   const {nodi} = disegnaCronologia([
-    {inizio: v.inizio, fine: v.fine, titolo: h('strong', {}, C.esistenza), oggetto: v, avviso: avvisoPeggiore(controllaVoce(v))},
+    {inizio: v.inizio, fine: v.fine, titolo: h('strong', {}, C.esistenza), oggetto: v, avviso: avvisoPeggiore(controllaVoce(v, mondo.calendario))},
     ...relazioni.map(r => ({inizio: r.inizio, fine: r.fine, titolo: testoRelazione(v, r), oggetto: r,
-      avviso: avvisoPeggiore(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b)))}))], {});
+      avviso: avvisoPeggiore(controllaRelazione(r, indice.voci.get(r.a), indice.voci.get(r.b), mondo.calendario))}))], {});
   return h('div', {class: 'card'},
     h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: `#v/${v.id}`}, C.apri), h('h2', {tabindex: '-1'}, C.diVoce(nomeDi(v)))),
     senza > 0 && h('p', {class: 'mut'}, C.relazioniSenzaData(senza)), nodi);
@@ -617,8 +638,8 @@ const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o
 function schedaLettura(v) {
   const righe = [
     [T.altriNomi, v.altriNomi.join(', ')],
-    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo.era)],
-    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo.era)],
+    [T.inizio(v.tipo), v.inizio && T.data(v.inizio, mondo)],
+    [T.fine(v.tipo), v.fine && T.data(v.fine, mondo)],
     [T.secondo, v.secondo.length && elencoNomi(v.secondo)],
     [T.etichette, v.etichette.join(', ')],
   ].filter(([, x]) => x);
@@ -627,7 +648,7 @@ function schedaLettura(v) {
       h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
         h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
       h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
-      avvisiControllo(controllaVoce(v)),
+      avvisiControllo(controllaVoce(v, mondo.calendario)),
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
       v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione)),
@@ -651,9 +672,13 @@ function campoData(etichetta, data, alCambio) {
     alCambio(r.data);
   };
   const numero = k => h('input', {value: data?.[k] ?? '', autocomplete: 'off', oninput: leggiCampi});
-  const anno = numero('anno'), mese = numero('mese'), giorno = numero('giorno');
+  const mesi = mondo.calendario?.mesi ?? [], scritto = data?.mese ?? null;
+  // un mese che il calendario non prevede resta tra le scelte: aprire la scheda non deve cambiarlo
+  const mese = !mesi.length ? numero('mese') : h('select', {value: scritto ?? '', onchange: leggiCampi}, opzioni([['', ''],
+    ...mesi.map((m, i) => [i + 1, T.calendario.voceMese(i + 1, m.nome)]), ...scritto > mesi.length ? [[scritto, T.calendario.meseAssente(scritto)]] : []]));
+  const anno = numero('anno'), giorno = numero('giorno');
   const circa = h('input', {type: 'checkbox', checked: !!data?.circa, onchange: leggiCampi});
-  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: 'data'},
+  return h('fieldset', {}, h('legend', {}, etichetta), h('div', {class: mesi.length ? 'data mesi' : 'data'},
     campo(T.anno, anno), campo(T.mese, mese), campo(T.giorno, giorno), h('label', {class: 'spunta'}, circa, T.circa), avviso));
 }
 
@@ -731,7 +756,7 @@ function schedaModifica(v) {
     modificaVoce(mondo, v, campi);
     indice.aggiorna(v);
     if ('inizio' in campi || 'fine' in campi || 'verita' in campi) {
-      controlli.replaceChildren(...avvisiControllo(controllaVoce(v)));
+      controlli.replaceChildren(...avvisiControllo(controllaVoce(v, mondo.calendario)));
       relazioni.firstElementChild?.aggiorna();
     }
     cambiato(); elencoTraPoco();
@@ -745,7 +770,7 @@ function schedaModifica(v) {
   const fatto = h('a', {class: 'bottone pri', href: `#v/${v.id}`}, T.fatto);
   const finale = h('div', {class: 'row', hidden: nuova}, fatto, bottone(T.elimina, () => togliVoce(v)));
   const relazioni = h('div', {}, !nuova && riquadroRelazioni(v));
-  const date = h('div', {class: 'g2'}), controlli = h('div', {role: 'status'}, avvisiControllo(controllaVoce(v)));
+  const date = h('div', {class: 'g2'}), controlli = h('div', {role: 'status'}, avvisiControllo(controllaVoce(v, mondo.calendario)));
   const mostraDate = () => date.replaceChildren(
     campoData(T.inizio(v.tipo), v.inizio, d => cambia({inizio: d})), campoData(T.fine(v.tipo), v.fine, d => cambia({fine: d})));
   mostraDate();
@@ -782,7 +807,7 @@ function testoRelazione(v, r) {
 function rigaRelazione(v, r, modifica) {
   const l = leggi(r, v.id), testo = l.testo || T.relazioneSenzaTesto;
   const a = indice.voci.get(r.a), b = indice.voci.get(r.b);
-  const dettagli = [T.periodo(r.inizio, r.fine, mondo.era), r.note].filter(Boolean).join(' · ');
+  const dettagli = [T.periodo(r.inizio, r.fine, mondo), r.note].filter(Boolean).join(' · ');
   const perEsteso = l.frase ? `${nomeId(l.altra)} ${testo} ${nomeDi(v)}` : `${testo} ${nomeId(l.altra)}`;
   return h('li', {},
     h('div', {}, testoRelazione(v, r), ' ', segno(r),

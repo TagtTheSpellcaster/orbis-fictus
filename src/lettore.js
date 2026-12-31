@@ -46,8 +46,8 @@ export function apriMondo(testo) {
         sintesi: v.sintesi, descrizione: markdown(v.descrizione),
         dati: [
           [T.altriNomi, v.altriNomi.join(', ')],
-          [T.inizio(v.tipo), v.inizio ? T.data(v.inizio, mondo.era) : ''],
-          [T.fine(v.tipo), v.fine ? T.data(v.fine, mondo.era) : ''],
+          [T.inizio(v.tipo), v.inizio ? T.data(v.inizio, mondo) : ''],
+          [T.fine(v.tipo), v.fine ? T.data(v.fine, mondo) : ''],
           [T.etichette, v.etichette.join(', ')],
         ].filter(([, x]) => x),
         secondo: v.secondo.map(rinvio),
@@ -56,7 +56,7 @@ export function apriMondo(testo) {
           const l = leggi(r, id), t = l.testo || T.relazioneSenzaTesto;
           return {
             prima: l.frase ? '' : t, altra: rinvio(l.altra), dopo: l.frase ? `${t} ${nome(v)}` : '', verita: verita(r),
-            periodo: T.periodo(r.inizio, r.fine, mondo.era), note: r.note, secondo: r.secondo.map(rinvio),
+            periodo: T.periodo(r.inizio, r.fine, mondo), note: r.note, secondo: r.secondo.map(rinvio),
           };
         }),
       };

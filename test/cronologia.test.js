@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mesiAnno, ordina, asse, disponi, tacche} from '../src/cronologia.js';
 
 const d = (anno, mese = null) => ({anno, mese, giorno: null, circa: false});
+const M = mesiAnno([]);
 const e = (i, f, nome = '') => ({nome, inizio: i === null ? null : typeof i === 'number' ? d(i) : i, fine: f === null ? null : typeof f === 'number' ? d(f) : f});
 
 test('ordine per inizio, poi per fine; senza date fuori', () => {
@@ -19,26 +20,26 @@ test('asse: tutto il periodo, anno corrente e limiti scelti', () => {
 
 test('barre: interi, mesi, punti, tagli', () => {
   const s = {da: 0, a: 100};
-  assert.deepEqual(disponi(e(10, 19), s, 12), {sinistra: 10, larghezza: 10, punto: false, sfumaPrima: false, sfumaDopo: false});
-  const m = disponi(e(d(10, 7), d(10, 12)), s, 12);
+  assert.deepEqual(disponi(e(10, 19), s, M), {sinistra: 10, larghezza: 10, punto: false, sfumaPrima: false, sfumaDopo: false});
+  const m = disponi(e(d(10, 7), d(10, 12)), s, M);
   assert.ok(m.punto && Math.abs(m.sinistra - 10.5) < 1e-9 && Math.abs(m.larghezza - .5) < 1e-9);
-  assert.deepEqual(disponi(e(-50, 9), s, 12).larghezza, 10);
-  assert.deepEqual(disponi(e(90, 300), s, 12).larghezza, 10);
-  for (const x of [e(-5, -1), e(100, 110), e(100, null), e(null, -1)]) assert.equal(disponi(x, s, 12), null);
-  assert.equal(mesiAnno([e(d(1, 15), null)]), 15);
+  assert.deepEqual(disponi(e(-50, 9), s, M).larghezza, 10);
+  assert.deepEqual(disponi(e(90, 300), s, M).larghezza, 10);
+  for (const x of [e(-5, -1), e(100, 110), e(100, null), e(null, -1)]) assert.equal(disponi(x, s, M), null);
+  assert.equal(mesiAnno([e(d(1, 15), null)]).length, 16);
 });
 
 test('date non indicate: la barra sfuma e resta nell’asse', () => {
   const s = {da: 0, a: 100};
-  const dopo = disponi(e(10, null), s, 12), prima = disponi(e(null, 49), s, 12);
+  const dopo = disponi(e(10, null), s, M), prima = disponi(e(null, 49), s, M);
   assert.deepEqual([dopo.sinistra, dopo.sfumaPrima, dopo.sfumaDopo], [10, false, true]);
   assert.deepEqual([prima.sinistra + prima.larghezza, prima.sfumaPrima, prima.sfumaDopo], [50, true, false]);
-  assert.equal(disponi(e(-500, null), s, 12).sinistra, 0);
-  assert.ok(disponi(e(99, null), s, 12).larghezza <= 1);
+  assert.equal(disponi(e(-500, null), s, M).sinistra, 0);
+  assert.ok(disponi(e(99, null), s, M).larghezza <= 1);
 });
 
 test('fine prima dell’inizio: periodo comunque visibile', () => {
-  const r = disponi(e(20, 10), {da: 0, a: 100}, 12);
+  const r = disponi(e(20, 10), {da: 0, a: 100}, M);
   assert.deepEqual([r.sinistra, r.larghezza], [10, 11]);
 });
 

@@ -1,9 +1,13 @@
 // Tutti i testi dell'interfaccia. Le letture delle relazioni stanno in relazioni.js, perché fanno parte del formato.
 
 const plurale = (n, uno, molti) => `${n.toLocaleString('it')} ${n === 1 ? uno : molti}`;
-const giornoAnno = d => [d.giorno, d.mese, d.anno].filter(x => x !== null).join('/');
+// «10 Gelo 312» se il mese ha un nome nel calendario del mondo, altrimenti «10/3/312»
+const giornoAnno = (d, mondo) => {
+  const mese = mondo.calendario?.mesi[d.mese - 1]?.nome.trim();
+  return [d.giorno, mese || d.mese, d.anno].filter(x => x !== null).join(mese ? ' ' : '/');
+};
 const conEra = (t, era) => era ? `${t} ${era}` : t;
-const senzaEra = d => (d.circa ? 'circa ' : '') + giornoAnno(d);
+const senzaEra = (d, mondo) => (d.circa ? 'circa ' : '') + giornoAnno(d, mondo);
 
 export const T = {
   app: 'Orbis Fictus',
@@ -31,6 +35,18 @@ export const T = {
   eraAiuto: 'Compare dopo l’anno, per esempio «d.F.».',
   annoCorrente: 'Anno corrente',
   annoNonIntero: 'L’anno deve essere un numero intero, anche negativo: finché non lo è, non viene salvato.',
+  calendario: {
+    titolo: 'Calendario',
+    spiegazione: 'Vale per tutte le date del mondo. Cambiarlo non modifica le date già scritte: quelle che non prevede compaiono nei controlli.',
+    nome: 'Nome del calendario',
+    mesi: 'Mesi',
+    mesiAiuto: 'Uno per riga, in ordine, con il nome e i giorni: «Gelo, 30». I giorni si possono omettere.',
+    riepilogo: (mesi, giorni) => !mesi ? 'Nessun mese definito: nelle date si usano i numeri.'
+      : `${plurale(mesi, 'mese', 'mesi')}, ${giorni === null ? 'durata dell’anno non indicata' : plurale(giorni, 'giorno', 'giorni')}`,
+    dubbie: righe => `${righe.length === 1 ? 'Riga' : 'Righe'} ${righe.join(', ')}: dopo la virgola serve un numero intero di giorni, da 1 in su.`,
+    voceMese: (n, nome) => nome ? `${n} – ${nome}` : String(n),
+    meseAssente: n => `${n} (non previsto)`,
+  },
   conteggio: (v, r) => `${plurale(v, 'voce', 'voci')}, ${plurale(r, 'relazione', 'relazioni')}`,
   eliminaMondo: 'Elimina il mondo',
   confermaMondo: t => `Eliminare «${t}» da questo browser?`,
@@ -82,11 +98,12 @@ export const T = {
   fatto: 'Fatto',
   modificaVoce: nome => `Modifica di ${nome}`,
 
-  data: (d, era) => conEra(senzaEra(d), era),
-  periodo(inizio, fine, era) {
-    if (inizio && fine) return conEra(`${senzaEra(inizio)} – ${senzaEra(fine)}`, era);
-    if (inizio) return `${T.data(inizio, era)} – …`;
-    return fine ? `… – ${T.data(fine, era)}` : '';
+  // mondo: ne servono `era` e `calendario`
+  data: (d, mondo) => conEra(senzaEra(d, mondo), mondo.era),
+  periodo(inizio, fine, mondo) {
+    if (inizio && fine) return conEra(`${senzaEra(inizio, mondo)} – ${senzaEra(fine, mondo)}`, mondo.era);
+    if (inizio) return `${T.data(inizio, mondo)} – …`;
+    return fine ? `… – ${T.data(fine, mondo)}` : '';
   },
 
   controlli: {
@@ -99,6 +116,8 @@ export const T = {
     riepilogo: (certe, dubbie) => `${plurale(certe, 'incoerenza', 'incoerenze')}, ${dubbie.toLocaleString('it')} da verificare`,
     // n: nome della voce, x e y: date già scritte
     codici: {
+      meseFuori: (n, x) => `la data ${x} indica un mese che il calendario non prevede`,
+      giornoFuori: (n, x) => `la data ${x} indica un giorno che quel mese non ha`,
       fineInizio: (n, x, y) => `la fine (${x}) precede l’inizio (${y})`,
       relazionePrima: (n, x, y) => `la relazione (${x}) precede l’inizio di ${n} (${y})`,
       relazioneDopo: (n, x, y) => `la relazione (${x}) va oltre la fine di ${n} (${y})`,
@@ -269,6 +288,7 @@ export const T = {
   problemi: {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
+    mese: p => `${p.dove}: mese non valido (${p.valore}), resta senza nome e senza durata`,
     tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
     idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,
     idDoppio: p => `${p.dove}: identificatore già usato (${p.valore}), sostituito`,

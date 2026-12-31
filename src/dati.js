@@ -102,6 +102,25 @@ export function normalizza(grezzo, ora = adesso()) {
     mondo.annoCorrente = null;
   }
   for (const k of ['creato', 'modificato']) istante(mondo, k, '');
+  // facoltativo: se manca non viene aggiunto
+  if (mondo.calendario === null) delete mondo.calendario;
+  else if (mondo.calendario !== undefined && !oggetto(mondo.calendario)) { segnala('valore', '', 'calendario', mondo.calendario); delete mondo.calendario; }
+  if (mondo.calendario) {
+    const c = mondo.calendario = {...mondo.calendario};
+    testo(c, 'nome', 'calendario');
+    if (!Array.isArray(c.mesi)) { if (c.mesi !== undefined && c.mesi !== null) segnala('valore', 'calendario', 'mesi', c.mesi); c.mesi = []; }
+    // un mese non valido resta al suo posto: toglierlo cambierebbe il numero dei successivi
+    c.mesi = c.mesi.map((g, i) => {
+      const dove = `calendario.mesi[${i}]`, m = oggetto(g) ? {...g} : {};
+      if (!oggetto(g)) segnala('mese', dove, '', g);
+      testo(m, 'nome', dove);
+      if (!Number.isSafeInteger(m.giorni) || m.giorni < 1) {
+        if (m.giorni !== undefined && m.giorni !== null) segnala('valore', dove, 'giorni', m.giorni);
+        m.giorni = null;
+      }
+      return m;
+    });
+  }
 
   mondo.voci = [];
   for (const [i, g] of (grezzo.voci ?? []).entries()) {

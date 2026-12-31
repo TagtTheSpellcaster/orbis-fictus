@@ -6,6 +6,7 @@
   "descrizione": "Dati minimi per provare schede, relazioni datate e versioni contrastanti dei fatti.",
   "era": "d.F.",
   "annoCorrente": 520,
+  "calendario": {"nome": "Computo della Fondazione", "mesi": [{"nome": "Gelo", "giorni": 30}, {"nome": "Nebbia", "giorni": 30}, {"nome": "Disgelo", "giorni": 30}, {"nome": "Semina", "giorni": 30}, {"nome": "Fioritura", "giorni": 30}, {"nome": "Luce", "giorni": 30}, {"nome": "Fienagione", "giorni": 30}, {"nome": "Mietitura", "giorni": 30}, {"nome": "Vendemmia", "giorni": 30}, {"nome": "Foglia", "giorni": 30}, {"nome": "Brina", "giorni": 30}, {"nome": "Buio", "giorni": 30}]},
   "creato": "2026-12-31T15:00:00.000Z",
   "modificato": "2026-12-31T15:00:00.000Z",
   "voci": [

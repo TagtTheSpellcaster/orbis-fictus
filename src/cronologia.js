@@ -1,14 +1,20 @@
 // Cronologia: posizioni delle barre in percentuale sull'asse degli anni. Nessun accesso al browser.
 // Un elemento è {inizio, fine, …}; una data mancante significa «non indicata», non «da sempre» o «per sempre».
+import {giorniAnno} from './calendari.js';
 
-// Il formato non dice quanti mesi ha un anno: si usa il più alto comparso, almeno 12.
-export function mesiAnno(elementi) {
-  let n = 12;
-  for (const e of elementi) n = Math.max(n, e.inizio?.mese ?? 0, e.fine?.mese ?? 0);
-  return n;
+// Parte d'anno trascorsa dopo ogni mese: [0, …, 1]. Se il calendario non indica le durate i mesi sono uguali;
+// se non indica i mesi, sono quanti il più alto comparso, almeno 12.
+export function mesiAnno(elementi, calendario) {
+  const mesi = calendario?.mesi ?? [], giorni = giorniAnno(mesi);
+  let n = mesi.length || 12;
+  if (!mesi.length) for (const e of elementi) n = Math.max(n, e.inizio?.mese ?? 0, e.fine?.mese ?? 0);
+  let trascorsi = 0;
+  return [0, ...Array.from({length: n}, (_, i) => giorni ? (trascorsi += mesi[i].giorni) / giorni : (i + 1) / n)];
 }
-const comincia = (d, mesi) => d.anno + (d.mese === null ? 0 : (d.mese - 1) / mesi);
-const finisce = (d, mesi) => d.mese === null ? d.anno + 1 : d.anno + d.mese / mesi;
+// un mese che il calendario non prevede vale come l'ultimo
+const meseValido = (d, mesi) => Math.min(d.mese, mesi.length - 1);
+const comincia = (d, mesi) => d.anno + (d.mese === null ? 0 : mesi[meseValido(d, mesi) - 1]);
+const finisce = (d, mesi) => d.anno + (d.mese === null ? 1 : mesi[meseValido(d, mesi)]);
 
 export function ordina(elementi) {
   const chiave = d => [d.anno, d.mese ?? 0, d.giorno ?? 0];

@@ -13,6 +13,8 @@ Un esempio completo è in `esempio.orbis.json`.
 | `titolo`, `descrizione` | stringa | |
 | `era` | stringa | Sigla mostrata dopo l'anno, per esempio `"d.F."` |
 | `annoCorrente` | intero o `null` | Il «presente» del mondo |
+| `calendario` | Calendario | Facoltativo. Il calendario di riferimento di tutte le date |
+| `calendari` | elenco di calendari aggiuntivi | Facoltativo. Servono solo a leggere e inserire le date |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
 | `relazioni` | elenco | |
@@ -46,9 +48,41 @@ Esempio: un mito fondativo creduto da una religione ma inventato ha `verita: "fa
 ```
 
 `anno` è un intero, anche negativo. `mese` e `giorno` sono interi da 1 in su oppure `null`; `giorno` richiede `mese`.
-Le date seguono un solo calendario di riferimento. I calendari aggiuntivi (0.5) convertiranno da e verso questo.
+Le date sono sempre salvate nel calendario di riferimento. I calendari aggiuntivi convertono da e verso questo.
 
 `inizio: null` significa «non indicato», non «da sempre». Un controllo non segnala nulla quando manca una data necessaria.
+
+## Calendario
+
+```json
+"calendario": {"nome": "Computo della Fondazione", "mesi": [{"nome": "Gelo", "giorni": 30}]},
+"calendari": [{
+  "id": "imperiale", "nome": "Computo imperiale", "era": "A.I.",
+  "mesi": [{"nome": "Primo", "giorni": 30}],
+  "origine": {"anno": 207, "mese": 3, "giorno": 1, "circa": false}
+}]
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `nome` | stringa | |
+| `mesi` | elenco di `{nome, giorni}` | In ordine: il primo è il mese 1. Vuoto se i mesi non sono definiti |
+| `mesi[].nome` | stringa | Se è vuoto si usa il numero |
+| `mesi[].giorni` | intero da 1 in su o `null` | `null` se la durata non è indicata |
+
+Solo nei calendari aggiuntivi:
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | Vedi «Identificatori» |
+| `era` | stringa | Sigla mostrata dopo l'anno |
+| `origine` | Data o `null` | Il giorno del calendario di riferimento in cui comincia l'anno 1 |
+
+- L'era del calendario di riferimento resta nel campo `era` del mondo.
+- Gli anni hanno durata fissa: non sono previsti anni bisestili.
+- Cambiare o togliere un calendario non modifica le date. Un mese o un giorno che il calendario non prevede viene segnalato e conservato.
+- Se in uno dei due calendari mancano i mesi o le durate, si converte solo l'anno.
+- I due campi non cambiano `schemaDati`: chi non li conosce mostra i mesi come numeri e deve conservarli quando salva.
 
 ## Relazione
 

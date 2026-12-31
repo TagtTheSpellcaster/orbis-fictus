@@ -62,8 +62,9 @@ dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px 10px;min-width:0}
 legend{font-size:13px;color:var(--mut)}
 .data{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:0 10px}
+.data.mesi{grid-template-columns:3fr 4fr 2fr auto}
 .data label{margin:0}
-.data input:not([type=checkbox]){min-width:0;padding:6px 8px}
+.data input:not([type=checkbox]),.data select{min-width:0;padding:6px 8px}
 .data .avviso{grid-column:1/-1}
 details{margin:0 0 12px}
 summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
