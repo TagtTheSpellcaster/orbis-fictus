@@ -58,8 +58,9 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 0.3 | Consultazione da Arcana Narrativa (modifica da fare in quel repo) |
 | 0.4 | Importazione da Officina dei Nomi e Tutlayin |
 | 0.5 | Più calendari e conversione delle date |
+| 0.6 | Generatore di un mondo nuovo da tipo, bioma, tecnologia e dimensione |
 
-Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, generatori, grafo delle relazioni, funzioni di IA.
+Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo delle relazioni, funzioni di IA.
 
 ## Modo di lavorare
 
