@@ -122,6 +122,22 @@ export function eliminaSole(mondo) {
   return {genere: 'sole', mondo: mondo.id, sole, relazioni: []};
 }
 
+// La posizione di un luogo sulla mappa; null la toglie. Come le eliminazioni, restituisce quanto serve ad annullare.
+export function collocaVoce(mondo, voce, posizione) {
+  const fatta = {genere: 'posizione', mondo: mondo.id, idVoce: voce.id, prima: voce.posizione ?? null, relazioni: []};
+  imponi(voce, 'posizione', posizione);
+  modificaVoce(mondo, voce, {});
+  return fatta;
+}
+// Il terreno della mappa; null la toglie. Le posizioni dei luoghi non cambiano.
+export function cambiaMappa(mondo, mappa) {
+  const fatta = {genere: 'mappa', mondo: mondo.id, prima: mondo.mappa ?? null, relazioni: []};
+  imponi(mondo, 'mappa', mappa);
+  tocca(mondo);
+  return fatta;
+}
+const imponi = (o, k, v) => { if (v === null) delete o[k]; else o[k] = v; };
+
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
 const righeDi = (mondo, elenco, calendario) => elenco === 'settimana' ? mondo.settimana?.giorni
   : (calendario === null ? mondo.calendario : (mondo.calendari ?? []).find(c => c.id === calendario))?.mesi;
@@ -142,6 +158,11 @@ export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
   if (tolta.genere === 'luna') (mondo.lune ??= []).splice(tolta.indice, 0, tolta.luna);
   if (tolta.genere === 'sole') mondo.secondoSole = tolta.sole;
+  if (tolta.genere === 'mappa') imponi(mondo, 'mappa', tolta.prima);
+  if (tolta.genere === 'posizione') {
+    const voce = mondo.voci.find(v => v.id === tolta.idVoce);
+    if (voce) { imponi(voce, 'posizione', tolta.prima); modificaVoce(mondo, voce, {}); }
+  }
   if (tolta.genere === 'festa') (mondo.festivita ??= []).splice(tolta.indice, 0, tolta.festa);
   if (tolta.genere === 'riga') {
     righeDi(mondo, tolta.elenco, tolta.calendario)?.splice(tolta.indice, 0, tolta.riga);

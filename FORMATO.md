@@ -19,6 +19,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `lune` | elenco di Lune, al massimo tre | Facoltativo. Le loro fasi, sul calendario di riferimento |
 | `secondoSole` | Secondo sole | Facoltativo. Per un pianeta in un sistema binario |
 | `festivita` | elenco di Festività | Facoltativo. Le ricorrenze, sul calendario di riferimento |
+| `mappa` | Mappa | Facoltativo. Il terreno su cui si collocano i luoghi |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
 | `relazioni` | elenco | |
@@ -39,6 +40,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `inizio`, `fine` | Data o `null` | Fondazione e caduta, nascita e morte |
 | `verita` | `"vero"`, `"falso"`, `"incerto"` | Che cosa è vero nel mondo. Predefinito: `"vero"` |
 | `secondo` | elenco di id | Chi sostiene il contenuto della voce, vero o falso che sia |
+| `posizione` | Posizione | Facoltativo. Solo per i luoghi: vedi «Mappa» |
 | `creato`, `modificato` | data ISO 8601 | |
 
 `tipo` è uno tra: `luogo`, `popolo`, `stato` (stati e fazioni), `religione`, `lingua`, `personaggio`, `evento`, `altro`.
@@ -225,6 +227,35 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 - Una regola che non può cadere, per esempio in un mese non previsto, viene segnalata e conservata.
 - Una regola con un `tipo` sconosciuto va conservata così com'è: una versione successiva può aggiungerne altri.
 - Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
+
+## Mappa
+
+```json
+"mappa": {"generatore": 1, "seme": "orbis", "forma": "costa", "montagne": 5, "foreste": 5, "stile": "tolkien"}
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava il terreno. Predefinita: 1 |
+| `seme` | stringa | Con lo stesso seme e le stesse scelte il terreno è lo stesso |
+| `forma` | `"costa"`, `"orientale"`, `"continente"`, `"interno"`, `"arcipelago"`, `"planisfero"` | Predefinita: `"costa"`, cioè una costa occidentale |
+| `montagne`, `foreste` | intero da 0 a 10 | Predefinito: 5 |
+| `stile` | stringa | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
+
+Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
+
+```json
+"posizione": {"x": 0.42, "y": 0.31}
+```
+
+`x` e `y` sono numeri da 0 a 1, dall'angolo in alto a sinistra: frazioni della larghezza e dell'altezza. La mappa è larga 1200 e alta 840.
+
+- Il terreno si calcola e non si salva. Una modifica che ne cambi il risultato richiede un nuovo numero di `generatore`, e quelli precedenti restano validi: altrimenti le coste si sposterebbero sotto i luoghi.
+- Una mappa con un `generatore` sconosciuto va conservata così com'è.
+- Senza `posizione` un luogo è da collocare. Se la voce cambia tipo la posizione si conserva, ma non si mostra.
+- Cambiare o togliere la mappa non modifica le posizioni. Un luogo in mare viene segnalato, non corretto.
+- Una posizione non valida viene segnalata e tolta.
+- I due campi non cambiano `schemaDati`: chi non li conosce deve conservarli quando salva.
 
 ## Relazione
 

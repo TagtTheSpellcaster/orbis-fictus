@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {readFileSync, readdirSync} from 'node:fs';
+import {Script} from 'node:vm';
 
 const radice = new URL('..', import.meta.url);
 const leggi = p => readFileSync(new URL(p, radice), 'utf8');
@@ -11,9 +12,14 @@ test('docs/ corrisponde ai sorgenti', () => {
   assert.equal(r.status, 0, r.stderr || String(r.error));
 });
 
+test('lo script composto è valido: nessun nome ripetuto tra i moduli', () => {
+  const [, codice] = /<script type="module">(.*)<\/script>/s.exec(leggi('docs/index.html'));
+  new Script(`(async () => {'use strict';${codice}})`);
+});
+
 test('la pagina non contiene indirizzi da caricare', () => {
   const p = leggi('docs/index.html');
-  assert.doesNotMatch(p, /<(script|img|iframe)[^>]+src=|<link[^>]+href="(?!data:)|@import|url\(/);
+  assert.doesNotMatch(p, /<(script|img|iframe)[^>]+src=|<link[^>]+href="(?!data:)|@import|url\((?!#)/);
   assert.match(p, /Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/);
 });
 

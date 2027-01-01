@@ -68,8 +68,10 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 0.16 | Settimana nei mondi generati |
 | 0.17 | Settimana e festività nel lettore per Arcana Narrativa |
 | 1.1 | Grafo delle relazioni attorno a una voce, a un solo passaggio |
+| 1.2 | Mappa: terreno generato e luoghi collocati a mano |
+| 1.3 | Secondo stile della mappa, esportazione in SVG e PNG |
 
-Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
+Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, confini, strade e distanze sulla mappa, coste disegnate a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 
 ## Modo di lavorare
 

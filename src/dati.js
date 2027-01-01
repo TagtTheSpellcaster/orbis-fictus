@@ -7,6 +7,8 @@ export const SCHEMA = 1;
 export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
 export const REGOLE = ['data', 'settimana', 'luna', 'sole']; // delle festività
 export const LUNE_MASSIME = 3;
+export const GENERATORE = 1; // dell'algoritmo in terreno.js: vedi «Mappa» in FORMATO.md
+export const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago', 'planisfero'];
 export const VERITA = ['vero', 'falso', 'incerto'];
 
 export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -96,9 +98,9 @@ export function normalizza(grezzo, ora = adesso()) {
       return m;
     });
   };
-  const intero = (o, k, dove, base, minimo = 1) => {
+  const intero = (o, k, dove, base, minimo = 1, massimo = Infinity) => {
     const v = o[k];
-    if (Number.isSafeInteger(v) && v >= minimo) return;
+    if (Number.isSafeInteger(v) && v >= minimo && v <= massimo) return;
     o[k] = base;
     if (v !== undefined && v !== null) segnala('valore', dove, k, v);
   };
@@ -201,6 +203,19 @@ export function normalizza(grezzo, ora = adesso()) {
     data(s, 'riferimento', dove);
     intero(s, 'annoVicino', dove, null, -Infinity);
   }
+  if (mondo.mappa === null) delete mondo.mappa;
+  else if (mondo.mappa !== undefined && !oggetto(mondo.mappa)) { segnala('valore', '', 'mappa', mondo.mappa); delete mondo.mappa; }
+  if (mondo.mappa) {
+    const p = mondo.mappa = {...mondo.mappa}, dove = 'mappa';
+    intero(p, 'generatore', dove, GENERATORE);
+    // quella di una versione più recente resta com'è
+    if (p.generatore <= GENERATORE) {
+      testo(p, 'seme', dove);
+      if (!FORME.includes(p.forma)) { if (p.forma !== undefined && p.forma !== null) segnala('valore', dove, 'forma', p.forma); p.forma = 'costa'; }
+      for (const k of ['montagne', 'foreste']) intero(p, k, dove, 5, 0, 10);
+      testo(p, 'stile', dove, 'tolkien');
+    }
+  }
   if (mondo.calendari === null) delete mondo.calendari;
   else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }
   if (mondo.calendari) {
@@ -259,6 +274,11 @@ export function normalizza(grezzo, ora = adesso()) {
     data(v, 'inizio', dove); data(v, 'fine', dove);
     verita(v, dove);
     elenco(v, 'secondo', dove);
+    if (v.posizione === null) delete v.posizione;
+    else if (v.posizione !== undefined && !(oggetto(v.posizione) && ['x', 'y'].every(k => Number.isFinite(v.posizione[k]) && v.posizione[k] >= 0 && v.posizione[k] <= 1))) {
+      segnala('valore', dove, 'posizione', v.posizione);
+      delete v.posizione;
+    }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
     mondo.voci.push(v);
   }

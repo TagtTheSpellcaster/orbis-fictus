@@ -1,5 +1,14 @@
 # Modifiche
 
+## 1.2.0 – 2027-01-01
+
+- Mappa del mondo: un terreno generato da un seme, in sei forme, su cui si collocano i luoghi delle schede. I nomi aprono le schede.
+- Un luogo si colloca e si sposta con il mouse o da tastiera. Chi contiene altri luoghi appare come nome di un'area, gli altri come punti.
+- Un luogo in mare viene segnalato nella pagina della mappa. Collocazioni e cambi di terreno si annullano dal pulsante in alto.
+- Dalla scheda di un luogo si passa alla sua posizione sulla mappa.
+- Il formato ha i nuovi campi facoltativi `mappa`, nel mondo, e `posizione`, nelle voci; lo schema resta 1. Il lettore per Arcana Narrativa non va rigenerato.
+- L'app pesa circa 52 KB in più: sono il terreno e il suo disegno, che non si salvano nel file.
+
 ## 1.1.0 – 2027-01-01
 
 - Grafo delle relazioni, dalla scheda di una voce: la voce al centro, quelle collegate attorno e i legami anche tra loro. Scegliendone una, con il mouse o da tastiera, passa al centro.
