@@ -68,7 +68,7 @@ test('durate dei mesi non indicate', () => {
 test('regole che non possono cadere: segnalate con un testo', () => {
   const casi = [[fissa(1, 1), ''], [fissa(null, 1), 'incompleta'], [fissa(1, null), 'incompleta'], [fissa(4, 1), 'meseFuori'], [fissa(1, 11), 'giornoFuori'], [fissa(1, 1, {durata: 32}), 'troppoLunga'],
     [sett(5, null), ''], [sett(null, 1), 'incompleta'], [sett(6, 1), 'giornoSettimanaFuori'], [sett(1, 1, 4), 'meseFuori'], [sett(1, 2, 1), ''], [sett(1, 3, 1), 'numeroFuori'], [sett(1, 3, 2), ''],
-    [nuovaFesta({regola: {tipo: 'luna', fase: 1}}), 'sconosciuta']];
+    [nuovaFesta({regola: {tipo: 'cometa', fase: 1}}), 'sconosciuta']];
   for (const [f, atteso] of casi) {
     assert.equal(statoFesta(f, M), atteso, JSON.stringify(f.regola));
     if (atteso) assert.equal(typeof T.festivita.stato[atteso], 'string');
@@ -101,13 +101,13 @@ test('regole a parole', () => {
 test('lettura del file: facoltative, completate e segnalate', () => {
   for (const x of [{}, {festivita: null}]) assert.equal('festivita' in mondo(x).mondo, false);
   const {mondo: m, problemi} = mondo({festivita: [{id: 'f'}, 'x', {id: 'f', nome: 'G', regola: {tipo: 'settimana', numero: 0, mese: -1}, durata: 0, ogni: 1.5, dal: -3, voci: ['a', 3, 'zz', 'a'], colore: 'x'},
-    {id: 'l', regola: {tipo: 'luna', fase: .5}}, {id: 'k', regola: 7}]});
+    {id: 'l', regola: {tipo: 'cometa', fase: .5}}, {id: 'k', regola: 7}]});
   const base = {nome: '', descrizione: '', durata: 1, ogni: 1, dal: null, voci: []}, vuota = {tipo: 'data', mese: null, giorno: null};
   assert.deepEqual(m.festivita[0], {id: 'f', ...base, regola: vuota});
   const {id, ...g} = m.festivita[1];
   assert.notEqual(id, 'f');
   assert.deepEqual(g, {...base, nome: 'G', dal: -3, voci: ['a', 'zz'], colore: 'x', regola: {tipo: 'settimana', giornoSettimana: null, numero: 1, mese: null}});
-  assert.deepEqual(m.festivita[2].regola, {tipo: 'luna', fase: .5});
+  assert.deepEqual(m.festivita[2].regola, {tipo: 'cometa', fase: .5});
   assert.deepEqual(m.festivita[3].regola, vuota);
   assert.deepEqual(problemi.map(p => p.codice), ['festaScartata', 'idDoppio', 'valore', 'valore', 'valore', 'valore', 'valore', 'regolaSconosciuta', 'valore', 'festaVoceAssente']);
   for (const p of problemi) assert.equal(typeof T.problemi[p.codice](p), 'string');

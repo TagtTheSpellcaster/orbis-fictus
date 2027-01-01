@@ -1,12 +1,13 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
-import {leggiMesi, leggiDurata, giorniAnno, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate} from './calendari.js';
-import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste} from './festivita.js';
+import {leggiMesi, leggiDurata, giorniAnno, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate, FASI} from './calendari.js';
+import {statoLuna, faseLuna, fasiAnno} from './lune.js';
+import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste, prossimeVolte} from './festivita.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
-import {TIPI, VERITA, REGOLE, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
+import {TIPI, VERITA, REGOLE, LUNE_MASSIME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {BIOMI, DIMENSIONI, GENERI, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
@@ -369,7 +370,7 @@ async function annullaUltima() {
     if (x.voce) indice.aggiorna(x.voce);
     cambiato();
     if (x.voce) naviga(`v/${x.voce.id}`);
-    if (['calendario', 'riga', 'festa'].includes(x.genere)) naviga('mondo');
+    if (['calendario', 'riga', 'festa', 'luna'].includes(x.genere)) naviga('mondo');
     mostraElenco(); mostraScheda(true);
   }
   mostraPila();
@@ -405,6 +406,16 @@ function togliVoce(v) {
 function togliCalendario(c) {
   const x = eliminaCalendario(mondo, c.id);
   x.cosa = T.cosaCalendario(c.nome.trim() || T.senzaNome);
+  pila.push(x);
+  cambiato();
+  mostraPila(); mostraScheda();
+  annuncia(T.eliminata(x.cosa, 0));
+  bottoneAnnulla.focus();
+}
+
+function togliLuna(l) {
+  const x = eliminaLuna(mondo, l.id);
+  x.cosa = T.cosaLuna(l.nome.trim() || T.senzaNome);
   pila.push(x);
   cambiato();
   mostraPila(); mostraScheda();
@@ -537,6 +548,7 @@ function schedaMondo() {
   const cambia = (k, v) => { modificaMondo(m, {[k]: v}); cambiato(); };
   const avviso = h('p', {class: 'avviso', role: 'status'});
   const titolo = h('h2', {tabindex: '-1'}, titoloDi(m)), altri = riquadroAltriCalendari(m), feste = riquadroFestivita(m);
+  const lune = riquadroLune(m, () => { altri.aggiorna(); feste.aggiorna(); });
   const settimana = riquadroSettimana(m, cambia, () => feste.aggiorna());
   const anno = h('input', {value: m.annoCorrente ?? '', oninput: () => {
     const {data} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
@@ -561,7 +573,7 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
-    riquadroCalendario(m, cambia, () => { altri.aggiorna(); settimana.aggiorna(); feste.aggiorna(); }), settimana.riquadro, feste.riquadro, altri.riquadro,
+    riquadroCalendario(m, cambia, () => { altri.aggiorna(); settimana.aggiorna(); lune.aggiorna(); feste.aggiorna(); }), settimana.riquadro, lune.riquadro, feste.riquadro, altri.riquadro,
     h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
       h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
@@ -616,12 +628,13 @@ function tabellaRighe({colonne, righe, nuova, aggiungi, nomeRiga, cambia, togli}
 }
 
 // Mesi di un calendario: `leggi` restituisce quelli attuali, `id` è null per il calendario del mondo
-function campoMesi(id, leggi, alCambio) {
+// con `lunare` le durate non si scrivono
+function campoMesi(id, leggi, alCambio, lunare = false) {
   const C = T.calendario, riepilogo = h('p', {class: 'mut', role: 'status'});
-  const mostra = () => { riepilogo.textContent = C.riepilogo(leggi().length, giorniAnno(leggi())); };
+  const mostra = () => { riepilogo.textContent = lunare ? C.riepilogoLunare(leggi().length) : C.riepilogo(leggi().length, giorniAnno(leggi())); };
   const cambia = mesi => { alCambio(mesi); mostra(); };
   const t = tabellaRighe({
-    colonne: [{chiave: 'nome', testo: C.nomeMese}, {chiave: 'giorni', testo: C.giorniMese, numero: true}],
+    colonne: [{chiave: 'nome', testo: C.nomeMese}, ...lunare ? [] : [{chiave: 'giorni', testo: C.giorniMese, numero: true}]],
     righe: leggi, nuova: () => ({nome: '', giorni: leggi().at(-1)?.giorni ?? null}), aggiungi: C.aggiungiMese, nomeRiga: C.mese, cambia,
     togli: i => { togliRiga('mesi', id, i, leggi()[i].nome); cambia(leggi()); },
   });
@@ -672,10 +685,45 @@ function riquadroSettimana(m, cambia, alCambio) {
   return {riquadro: h('div', {class: 'card'}, h('h3', {}, C.settimana), h('p', {class: 'mut'}, C.settimanaSpiegazione), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
+const ANNI_CERCATI = 200; // per le prossime volte di una festività lunare
+const nomeLuna = l => l.nome.trim() || T.lune.senzaNome;
+
+function riquadroLune(m, alCambio) {
+  const L = T.lune, elencoLune = h('div'), aperte = new Set();
+  const riga = l => {
+    const titolo = h('summary'), stato = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
+    const togli = bottone(T.elimina, () => togliLuna(l));
+    const mostra = () => {
+      titolo.textContent = nomeLuna(l);
+      togli.setAttribute('aria-label', L.elimina(nomeLuna(l)));
+      const testo = L.stato[statoLuna(l, m)] ?? '';
+      if (stato.textContent !== testo) stato.textContent = testo;
+    };
+    const cambia = campi => { modificaLuna(m, l, campi); cambiato(); mostra(); alCambio(); };
+    const periodo = h('input', {value: l.periodo === null ? '' : String(l.periodo).replace('.', ','), inputmode: 'decimal', autocomplete: 'off', oninput: () => {
+      const t = periodo.value.trim(), n = /^\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : NaN, buono = !t || Number.isFinite(n) && n >= 2;
+      if (buono) { periodo.removeAttribute('aria-invalid'); cambia({periodo: t ? n : null}); } else periodo.setAttribute('aria-invalid', 'true');
+      avviso.textContent = buono ? '' : L.periodoNonValido;
+    }});
+    mostra();
+    return h('details', {open: aperte.has(l.id), ontoggle: e => { if (e.target.open) aperte.add(l.id); else aperte.delete(l.id); }}, titolo,
+      h('div', {class: 'g2'}, campo(L.nome, h('input', {value: l.nome, oninput: e => cambia({nome: e.target.value})})), campo(L.periodo, periodo, L.periodoAiuto)), avviso,
+      campoData(L.riferimento, l.riferimento, riferimento => cambia({riferimento}), L.riferimentoAiuto), stato, togli);
+  };
+  const aggiungi = bottone(L.aggiungi, () => {
+    aperte.add(aggiungiLuna(m, nuovaLuna()).id);
+    cambiato(); mostra(); alCambio();
+    elencoLune.lastChild.querySelector('input').focus();
+  });
+  const mostra = () => { elencoLune.replaceChildren(...(m.lune ?? []).map(riga)); aggiungi.hidden = m.lune?.length >= LUNE_MASSIME; };
+  mostra();
+  return {riquadro: h('div', {class: 'card'}, h('h3', {}, L.titolo), h('p', {class: 'mut'}, L.spiegazione), elencoLune, aggiungi), aggiorna: mostra};
+}
+
 const nomeFesta = f => f.nome.trim() || T.festivita.senzaNome;
 const linkFesta = f => h('a', {href: `#mondo/${f.id}`}, nomeFesta(f));
 
-// Campi della regola, secondo il tipo; `cambia` riceve la regola nuova
+// Campi della regola, secondo il tipo; `cambia` riceve i campi cambiati e, se vanno ridisegnati, dove riportare il fuoco
 function campiRegola(m, r, cambia) {
   const F = T.festivita, mesi = m.calendario?.mesi ?? [], intero = e => leggiDurata(e.value) ?? null;
   if (r.tipo === 'data') {
@@ -683,23 +731,41 @@ function campiRegola(m, r, cambia) {
     const giorno = h('input', {value: r.giorno ?? '', inputmode: 'numeric', autocomplete: 'off', oninput: () => cambia({giorno: intero(giorno)})});
     return h('div', {class: 'g3'}, campo(T.mese, mese), campo(T.giorno, giorno));
   }
+  const scelta = (valore, coppie, chiave, testuale = false) => h('select', {value: valore ?? '', onchange: e => cambia({[chiave]: testuale ? e.target.value : e.target.value === '' ? null : Number(e.target.value)})}, opzioni(coppie));
+  // tante volte quante ne stanno nel periodo, più quella già scritta se è oltre
+  const sceltaVolte = tante => {
+    const volte = Array.from({length: Math.min(tante, 100)}, (_, i) => i + 1);
+    if (r.numero > volte.length) volte.push(r.numero);
+    return scelta(r.numero, [['', F.volta(null)], ...[...volte, -1].map(n => [n, F.volta(n)])], 'numero');
+  };
+  if (r.tipo === 'luna') {
+    const tutte = m.lune ?? [], ids = [...tutte.map(l => l.id), ...r.lune.filter(id => !tutte.some(l => l.id === id))];
+    const lune = h('fieldset', {}, h('legend', {}, F.lune), ids.length > 1 && h('p', {class: 'mut'}, F.luneAiuto), ids.map(id => h('label', {class: 'spunta'},
+      h('input', {type: 'checkbox', 'data-luna': id, checked: r.lune.includes(id), onchange: e => cambia({lune: ids.filter(x => x === id ? e.target.checked : r.lune.includes(x))}, `[data-luna="${CSS.escape(id)}"]`)}),
+      tutte.some(l => l.id === id) ? nomeLuna(tutte.find(l => l.id === id)) : T.lune.assente)));
+    const pronta = r.lune.length && ['', 'numeroFuori', 'giornoFuori', 'meseFuori'].includes(statoFesta({regola: {...r, numero: null, mese: null, giorno: null}, durata: 1}, m));
+    const mese = campoMese(mesi, r.mese, () => cambia({mese: intero(mese)}), F.tuttoAnno);
+    const giorno = h('input', {value: r.giorno ?? '', inputmode: 'numeric', autocomplete: 'off', oninput: () => cambia({giorno: intero(giorno)})});
+    const tolleranza = h('input', {value: r.tolleranza, inputmode: 'numeric', autocomplete: 'off', oninput: () => cambia({tolleranza: intero(tolleranza) ?? 0})});
+    return [lune, h('div', {class: 'g3'}, campo(F.fase, scelta(r.fase, FASI.map(x => [x, F.fasi[x]]), 'fase', true)),
+      campo(F.numero, sceltaVolte(pronta ? volteMassime({...r, mese: null}, m) : 5)), (r.lune.length > 1 || r.tolleranza > 0) && campo(F.tolleranza, tolleranza, F.tolleranzaAiuto)),
+    h('div', {class: 'g3'}, campo(F.periodo, mese), campo(F.daGiorno, giorno, F.daGiornoAiuto))];
+  }
   if (r.tipo !== 'settimana') return null;
-  const giorni = m.settimana?.giorni ?? [], scelta = (valore, coppie, chiave) => h('select', {value: valore ?? '', onchange: e => cambia({[chiave]: e.target.value === '' ? null : Number(e.target.value)})}, opzioni(coppie));
+  const giorni = m.settimana?.giorni ?? [];
   const giorno = scelta(r.giornoSettimana, [['', ''], ...giorni.map((g, i) => [i + 1, T.calendario.voceMese(i + 1, g.trim())]),
     ...r.giornoSettimana > giorni.length ? [[r.giornoSettimana, F.giornoAssente(r.giornoSettimana)]] : []], 'giornoSettimana');
-  // tante volte quante ne stanno nel periodo, più quella già scritta se è oltre
-  const tante = giorni.length && giorniAnno(mesi) && !(r.mese > mesi.length) ? Math.min(volteMassime(r, m), 100) : 5;
-  const volte = Array.from({length: tante}, (_, i) => i + 1);
-  if (r.numero > tante) volte.push(r.numero);
-  const numero = scelta(r.numero, [['', F.volta(null)], ...[...volte, -1].map(n => [n, F.volta(n)])], 'numero');
-  const mese = campoMese(mesi, r.mese, () => cambia({mese: intero(mese)}), F.tuttoAnno);
+  const tante = giorni.length && giorniAnno(mesi) && !(r.mese > mesi.length) ? volteMassime(r, m) : 5;
+  const numero = sceltaVolte(tante);
+  const mese = campoMese(mesi, r.mese, () => cambia({mese: intero(mese)}, '[data-periodo]'), F.tuttoAnno);
+  mese.dataset.periodo = '';
   return h('div', {class: 'g3'}, campo(F.giornoSettimana, giorno), campo(F.numero, numero), campo(F.periodo, mese));
 }
 
 function riquadroFestivita(m) {
   const F = T.festivita, elencoFeste = h('div'), aperte = new Set([rotta().id]);
   const riga = f => {
-    const titolo = h('strong'), quando = h('span'), stato = h('p', {class: 'avviso', role: 'status'}), guasti = h('p', {class: 'avviso', role: 'status'}), regola = h('div');
+    const titolo = h('strong'), quando = h('span'), stato = h('p', {class: 'avviso', role: 'status'}), guasti = h('p', {class: 'avviso', role: 'status'}), regola = h('div'), volte = h('p', {class: 'mut'});
     const togli = bottone(T.elimina, () => togliFesta(f));
     const mostra = () => {
       const codice = statoFesta(f, m), testo = codice ? `${T.controlli.dubbia}: ${F.stato[codice]}` : '';
@@ -707,18 +773,21 @@ function riquadroFestivita(m) {
       quando.textContent = [F.regola(f, m), codice && T.controlli.dubbia.toLowerCase()].filter(Boolean).map(x => ` · ${x}`).join('');
       if (stato.textContent !== testo) stato.textContent = testo;
       togli.setAttribute('aria-label', F.elimina(nomeFesta(f)));
+      const da = m.annoCorrente ?? 1, date = f.regola.tipo === 'luna' && ['', 'troppoLunga'].includes(codice) ? prossimeVolte(f, da, m, 3, ANNI_CERCATI) : null;
+      volte.textContent = !date ? '' : date.length ? F.prossime(da, date.map(d => T.data({...d, circa: false}, m))) : F.maiPresto(da, ANNI_CERCATI);
     };
     const cambia = campi => { modificaFesta(m, f, campi); cambiato(); mostra(); };
-    const mostraRegola = () => regola.replaceChildren(...[campiRegola(m, f.regola, campi => {
-      const volteDa = 'mese' in campi && f.regola.tipo === 'settimana';
+    const mostraRegola = () => regola.replaceChildren(...[campiRegola(m, f.regola, (campi, fuoco) => {
       cambia({regola: {...f.regola, ...campi}});
-      if (volteDa) { mostraRegola(); regola.querySelector('label:last-child').control.focus(); } // le volte possibili dipendono dal periodo
-    })].filter(Boolean));
+      if (fuoco) { mostraRegola(); regola.querySelector(fuoco).focus(); }
+    })].flat().filter(Boolean));
     const tipo = h('select', {value: f.regola.tipo, onchange: () => {
       const {mese = null} = f.regola;
-      cambia({regola: tipo.value === 'data' ? {tipo: 'data', mese, giorno: null} : {tipo: 'settimana', giornoSettimana: null, numero: 1, mese}});
+      cambia({regola: tipo.value === 'data' ? {tipo: 'data', mese, giorno: null}
+        : tipo.value === 'luna' ? {tipo: 'luna', lune: (m.lune ?? []).slice(0, 1).map(l => l.id), fase: 'piena', tolleranza: 0, numero: 1, mese, giorno: null}
+        : {tipo: 'settimana', giornoSettimana: null, numero: 1, mese}});
       mostraRegola();
-    }}, opzioni([...REGOLE.map(t => [t, F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
+    }}, opzioni([...REGOLE.filter(t => t !== 'luna' || m.lune?.length || f.regola.tipo === 'luna').map(t => [t, F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
     // un valore non valido non viene salvato: resta quello di prima, e l'avviso lo dice
     const numero = (k, leggiValore) => h('input', {value: f[k] ?? '', inputmode: k === 'dal' ? null : 'numeric', autocomplete: 'off', oninput: e => {
       const v = leggiValore(e.target.value);
@@ -732,7 +801,7 @@ function riquadroFestivita(m) {
     return h('details', {id: `festa-${f.id}`, open: aperte.has(f.id), ontoggle: e => { if (e.target.open) aperte.add(f.id); else aperte.delete(f.id); }},
       h('summary', {}, titolo, quando),
       campo(F.nome, h('input', {value: f.nome, oninput: e => cambia({nome: e.target.value})})),
-      campo(F.tipo, tipo), regola, stato, numeri, guasti,
+      campo(F.tipo, tipo), regola, stato, volte, numeri, guasti,
       campo(F.descrizione, h('textarea', {value: f.descrizione, oninput: e => cambia({descrizione: e.target.value})}), T.descrizioneAiuto),
       campoVoci({titolo: F.voci, aiuto: F.vociAiuto, aggiungi: F.aggiungiVoce}, f.voci, null, voci => cambia({voci})), togli);
   };
@@ -753,7 +822,7 @@ function riquadroAltriCalendari(m) {
   const riga = c => {
     const stato = h('p', {class: 'mut', role: 'status'}), titolo = h('summary', {}, nome(c));
     const togli = bottone(T.elimina, () => togliCalendario(c), {'aria-label': C.elimina(nome(c))});
-    const mostra = () => { stato.textContent = C.stato[statoConversione(c, m.calendario)]; };
+    const mostra = () => { stato.textContent = C.stato[statoConversione(c, m.calendario, m.lune)]; };
     const cambia = campi => { modificaCalendario(m, c, campi); cambiato(); mostra(); };
     mostra();
     return h('details', {open: aperti.has(c.id), ontoggle: e => { if (e.target.open) aperti.add(c.id); else aperti.delete(c.id); }}, titolo,
@@ -764,8 +833,21 @@ function riquadroAltriCalendari(m) {
           togli.setAttribute('aria-label', C.elimina(nome(c)));
         }})),
         campo(T.era, h('input', {value: c.era, oninput: e => cambia({era: e.target.value})}), T.eraAiuto)),
-      campoData(C.origine, c.origine, origine => cambia({origine}), C.origineAiuto),
-      campoMesi(c.id, () => c.mesi, mesi => cambia({mesi})), stato, togli);
+      campoLuna(c, cambia),
+      campoData(C.origine, c.origine, origine => cambia({origine}), c.luna ? C.origineLunareAiuto : C.origineAiuto),
+      campoMesi(c.id, () => c.mesi, mesi => cambia({mesi}), !!c.luna), stato, togli);
+  };
+  // senza lune un calendario lunare non si può scegliere
+  const campoLuna = (c, cambia) => {
+    const lune = m.lune ?? [];
+    if (!lune.length && !c.luna) return null;
+    const scelta = h('select', {value: c.luna ?? '', onchange: () => {
+      if (scelta.value) cambia({luna: scelta.value}); else { delete c.luna; cambia({}); }
+      const posto = (m.calendari ?? []).indexOf(c);
+      mostra();
+      elencoCalendari.children[posto].querySelector('select').focus();
+    }}, opzioni([['', C.durataFissa], ...lune.map(l => [l.id, C.durataLunare(nomeLuna(l))]), ...c.luna && !lune.some(l => l.id === c.luna) ? [[c.luna, C.lunaAssente]] : []]));
+    return campo(C.durataMesi, scelta, c.luna ? C.lunareAiuto : '');
   };
   const mostra = () => elencoCalendari.replaceChildren(...(m.calendari ?? []).map(riga));
   mostra();
@@ -821,12 +903,13 @@ let annoVisto = {anno: null}; // vale finché resta aperto lo stesso mondo
 const COLONNE = 10;           // giorni per riga quando la settimana non è definita
 const GIORNI_MASSIMI = 2000;  // oltre, le caselle rallenterebbero la pagina
 
-function grigliaGiorni(anno, mese, giorni, segnati, festivi, etichetta) {
+function grigliaGiorni(anno, mese, giorni, segnati, festivi, fasi, etichetta) {
   const nomi = mondo.settimana?.giorni ?? [], primo = giornoSettimana({anno, mese, giorno: 1}, mondo.calendario, mondo.settimana);
   const righe = primo === null ? grigliaMese(giorni, COLONNE) : grigliaMese(giorni, nomi.length, primo);
   return h('div', {class: 'scorri'}, h('table', {class: 'mese', 'aria-labelledby': etichetta},
     primo !== null && h('thead', {}, h('tr', {}, nomi.map((g, i) => h('th', {scope: 'col', abbr: g.trim() || i + 1, title: g.trim() || null}, [...g.trim()].slice(0, 3).join('') || i + 1)))),
-    h('tbody', {}, righe.map(r => h('tr', {}, r.map(g => h('td', {class: [segnati.has(g) && 'segnato', festivi.has(g) && 'festa'].filter(Boolean).join(' ') || null}, g)))))));
+    h('tbody', {}, righe.map(r => h('tr', {}, r.map(g => h('td', {class: [segnati.has(g) && 'segnato', festivi.has(g) && 'festa'].filter(Boolean).join(' ') || null}, g,
+      fasi.has(g) && h('span', {class: `luna ${fasi.get(g)}`, title: T.lune.fasi[fasi.get(g)]}))))))));
 }
 
 function schedaCalendario() {
@@ -836,6 +919,9 @@ function schedaCalendario() {
   const conGiorni = mesi.reduce((s, m) => s + (m.giorni ?? 0), 0) <= GIORNI_MASSIMI;
   const riga = ({voce, data, quando}) => h('li', {}, data.giorno !== null && `${data.giorno} · `, data.circa && 'circa ', collegamento(voce.id),
     quando !== 'unico' && ` – ${T[quando](voce.tipo).toLowerCase()}`, ' ', segno(voce));
+  const lune = (mondo.lune ?? []).filter(l => !statoLuna(l, mondo));
+  const inGriglia = h('select', {value: lune.some(l => l.id === annoVisto.luna) || annoVisto.luna === '' ? annoVisto.luna : lune[0]?.id ?? '', onchange: () => { annoVisto.luna = inGriglia.value; mostra(); }},
+    opzioni([['', T.lune.nessuna], ...lune.map(l => [l.id, nomeLuna(l)])]));
   const mostra = () => {
     const {data, avviso: guasto} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
     avviso.textContent = guasto || !data ? T.calendario.avvisi[guasto || 'annoMancante'] : '';
@@ -844,13 +930,15 @@ function schedaCalendario() {
     const [senza, ...perMese] = dateAnno(mondo.voci, data.anno, mesi);
     const feste = festeAnno(mondo.festivita ?? [], data.anno, mondo), quante = new Set(feste.flat().map(x => x.festa)).size;
     numero.textContent = [C.nellAnno(senza.length + perMese.reduce((s, x) => s + x.length, 0)), quante > 0 && T.festivita.nellAnno(quante), !conGiorni && C.troppiGiorni, mondo.settimana?.giorni.length > 0 && !giorniAnno(mesi) && C.settimanaSenzaDurate].filter(Boolean).join(' · ');
+    const fasi = lune.map(l => [l, fasiAnno(l, data.anno, mondo.calendario)]), scelta = fasi.find(([l]) => l.id === inGriglia.value)?.[1];
     corpo.replaceChildren(...[
       senza.length > 0 && h('section', {}, h('h3', {}, C.senzaMese), h('ul', {class: 'giorni'}, senza.map(riga))),
       h('div', {class: 'anno'}, mesi.map((m, i) => {
         const id = `mese-${i + 1}`, date = perMese[i];
         return h('section', {}, h('h3', {id}, C.voceMese(i + 1, m.nome.trim()), ' ', h('small', {class: 'mut'}, m.giorni === null ? C.durataIgnota : C.durata(m.giorni))),
           m.giorni !== null && conGiorni && grigliaGiorni(data.anno, i + 1, m.giorni, new Set(date.map(x => x.data.giorno)),
-            new Set(feste[i].flatMap(x => x.tratti.flatMap(({da, a}) => Array.from({length: a - da + 1}, (_, n) => da + n)))), id),
+            new Set(feste[i].flatMap(x => x.tratti.flatMap(({da, a}) => Array.from({length: a - da + 1}, (_, n) => da + n)))), new Map(scelta?.[i].map(x => [x.giorno, x.fase])), id),
+          fasi.some(([, x]) => x[i].length) && h('ul', {class: 'feste mut', 'aria-label': T.lune.titolo}, fasi.filter(([, x]) => x[i].length).map(([l, x]) => h('li', {}, `${nomeLuna(l)}: ${T.lune.nelMese(x[i])}`))),
           feste[i].length > 0 && h('ul', {class: 'feste', 'aria-label': T.festivita.titolo}, feste[i].map(x => h('li', {}, `${T.festivita.tratti(x.tratti)} · `, linkFesta(x.festa)))),
           date.length > 0 && h('ul', {class: 'giorni'}, date.map(riga)));
       })),
@@ -862,7 +950,8 @@ function schedaCalendario() {
   mostra();
   return h('div', {class: 'card'}, testata,
     h('div', {class: 'row scelta-anno'}, bottone('←', passo(-1), {'aria-label': C.annoPrima, title: C.annoPrima}), campo(T.anno, anno), bottone('→', passo(1), {'aria-label': C.annoDopo, title: C.annoDopo}),
-      mondo.annoCorrente !== null && bottone(T.annoCorrente, () => vai(mondo.annoCorrente))),
+      mondo.annoCorrente !== null && bottone(T.annoCorrente, () => vai(mondo.annoCorrente)),
+      lune.length > 0 && conGiorni && campo(T.lune.nellaGriglia, inGriglia)),
     avviso, numero, corpo);
 }
 
@@ -963,9 +1052,14 @@ const elencoNomi = ids => ids.map((id, i) => [i ? ', ' : '', collegamento(id)]);
 const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o.verita]);
 
 const dataConvertita = d => [T.data(d, mondo), (mondo.calendari ?? []).map(c => {
-  const x = converti(d, mondo.calendario, c);
+  const x = converti(d, mondo.calendario, c, mondo.lune);
   return x && h('div', {class: 'mut'}, T.convertita(x, d.circa, c));
-})];
+}), fasiData(d)];
+// Solo per un giorno preciso
+function fasiData(d) {
+  const fasi = d.circa ? [] : (mondo.lune ?? []).map(l => [nomeLuna(l), faseLuna(l, d, mondo.calendario)]).filter(([, fase]) => fase);
+  return fasi.length > 0 && h('div', {class: 'mut'}, T.lune.inData(fasi));
+}
 
 function schedaLettura(v) {
   const righe = [
@@ -1040,7 +1134,7 @@ function campoData(etichetta, data, alCambio, aiuto = '') {
 
 // Comando che converte una data scritta in un altro calendario; `usa` riceve quella di riferimento.
 function daAltroCalendario(etichetta, usa) {
-  const C = T.calendario, calendari = (mondo.calendari ?? []).filter(c => convertibile(c, mondo.calendario));
+  const C = T.calendario, calendari = (mondo.calendari ?? []).filter(c => convertibile(c, mondo.calendario, mondo.lune));
   if (!calendari.length) return null;
   const posto = h('div'), apri = bottone(C.daAltro, () => mostra(), {'aria-label': C.daAltroPer(etichetta)});
   const chiudi = () => { posto.replaceChildren(); apri.hidden = false; apri.focus(); };
@@ -1052,7 +1146,7 @@ function daAltroCalendario(etichetta, usa) {
     const prendi = d => { posto.replaceChildren(); apri.hidden = false; usa(d); };
     const calcola = () => {
       const c = scelto(), {data: d, avviso} = componiData({...Object.fromEntries(Object.entries(campi).map(([k, e]) => [k, e.value])), circa: false});
-      const r = !avviso && riconverti(d, mondo.calendario, c);
+      const r = !avviso && riconverti(d, mondo.calendario, c, mondo.lune);
       pronte = r ? candidate(r, mondo.calendario?.mesi ?? []) : [];
       esito.textContent = avviso ? C.avvisi[avviso] : !d ? '' : !r ? C.nonPrevista
         : [d.mese !== null && r.da.mese === null && C.persoMese, pronte.length > 1 && C.piuDate].filter(Boolean).join(' ');

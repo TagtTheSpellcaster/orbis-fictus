@@ -82,7 +82,15 @@ export const T = {
       origineFuori: 'L’inizio dell’anno 1 indica un mese o un giorno che il calendario del mondo non prevede: le date non vengono convertite.',
       soloAnno: 'Si converte solo l’anno, come se gli anni durassero uguale: per mesi e giorni servono le durate di tutti i mesi, qui e nel calendario del mondo.',
       completa: 'Le date vengono convertite fino al giorno.',
+      lunareSenzaDurate: 'Per un calendario lunare servono le durate di tutti i mesi del calendario del mondo.',
+      lunareSenzaLuna: 'La luna scelta manca, oppure non ha ancora un periodo e un giorno di luna nuova validi: le date non vengono convertite.',
+      lunareSenzaMesi: 'Servono i mesi: l’anno lunare ne ha tanti quanti sono quelli in tabella.',
     },
+    durataMesi: 'I mesi', durataFissa: 'hanno una durata fissa', durataLunare: nome => `seguono le fasi di ${nome}`,
+    lunaAssente: 'una luna che non c’è più',
+    lunareAiuto: 'Ogni mese va da una luna nuova alla seguente, quindi la durata si calcola e cambia di poco. L’anno non è riallineato alle stagioni: non ci sono mesi aggiunti.',
+    origineLunareAiuto: 'Nel calendario del mondo. L’anno 1 comincia dalla prima luna nuova a partire da questo giorno.',
+    riepilogoLunare: n => n ? `${plurale(n, 'mese lunare', 'mesi lunari')} per anno` : 'Nessun mese definito.',
     daAltro: 'Da un altro calendario',
     daAltroPer: campo => `${campo}: da un altro calendario`,
     quale: 'Calendario',
@@ -157,6 +165,28 @@ export const T = {
     const testo = uguali ? T.data(da, m) : `tra ${senzaEra(da, m)} e ${T.data(a, m)}`;
     return [(circa ? 'circa ' : '') + testo, c.nome.trim()].filter(Boolean).join(' · ');
   },
+  lune: {
+    titolo: 'Lune',
+    spiegazione: 'Facoltative, fino a tre. Le fasi compaiono nella pagina «Calendario» e accanto alle date complete; un calendario aggiuntivo e le festività possono seguirle.',
+    aggiungi: 'Aggiungi luna',
+    senzaNome: '(luna senza nome)', assente: '(luna che non c’è più)',
+    elimina: nome => `Elimina ${nome}`,
+    nome: 'Nome',
+    periodo: 'Giorni da una luna nuova alla seguente', periodoAiuto: 'Anche con i decimali, per esempio 29,5.',
+    periodoNonValido: 'Serve un numero da 2 in su: finché non lo è, il periodo non viene salvato.',
+    riferimento: 'Un giorno di luna nuova', riferimentoAiuto: 'Nel calendario del mondo. Da qui si contano tutte le fasi, prima e dopo. Se mancano mese e giorno vale l’inizio dell’anno.',
+    stato: {
+      incompleta: 'Servono il periodo e un giorno di luna nuova.',
+      senzaDurate: 'Per calcolare le fasi servono le durate di tutti i mesi.',
+      riferimentoFuori: 'Il giorno di luna nuova indica un mese o un giorno che il calendario non prevede.',
+      lontana: 'Il giorno di luna nuova è troppo lontano per calcolare le fasi.',
+    },
+    fasi: {nuova: 'nuova', crescente: 'crescente', primoQuarto: 'primo quarto', gibbosaCrescente: 'gibbosa crescente', piena: 'piena', gibbosaCalante: 'gibbosa calante', ultimoQuarto: 'ultimo quarto', calante: 'calante'},
+    // «Selene: piena · Brina: calante»
+    inData: coppie => coppie.map(([nome, fase]) => `${nome}: ${T.lune.fasi[fase]}`).join(' · '),
+    nelMese: x => x.map(({giorno, fase}) => `${T.lune.fasi[fase]} ${giorno}`).join(', '),
+    nellaGriglia: 'Fasi nella griglia', nessuna: 'nessuna',
+  },
   festivita: {
     titolo: 'Festività',
     spiegazione: 'Ricorrenze sul calendario del mondo. Compaiono nella pagina «Calendario» e nelle schede delle voci collegate.',
@@ -165,11 +195,17 @@ export const T = {
     senzaNome: '(festività senza nome)',
     elimina: nome => `Elimina ${nome}`,
     nome: 'Nome', descrizione: 'Descrizione',
-    tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana'},
+    tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana', luna: 'In una fase lunare'},
     tipoIgnoto: t => `Regola non prevista da questa versione (${t})`,
     giornoSettimana: 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
     numero: 'Quale volta', volta: n => n === null ? 'tutte le volte' : n === -1 ? 'l’ultima volta' : `la ${n}ª volta`,
     periodo: 'Nel periodo', tuttoAnno: 'tutto l’anno',
+    lune: 'Lune', luneAiuto: 'Con più lune, la festività cade quando raggiungono insieme la stessa fase.',
+    fase: 'Fase', fasi: {nuova: 'luna nuova', primoQuarto: 'primo quarto', piena: 'luna piena', ultimoQuarto: 'ultimo quarto'},
+    daGiorno: 'A partire dal giorno', daGiornoAiuto: 'Facoltativo. Con un mese e un giorno si conta da quella data in poi, anche oltre la fine del mese.',
+    tolleranza: 'Tolleranza in giorni', tolleranzaAiuto: 'Scarto massimo tra la prima e l’ultima luna. Vale il giorno dell’ultima.',
+    prossime: (anno, date) => `Prossime volte dall’anno ${anno}: ${date.join('; ')}.`,
+    maiPresto: (anno, anni) => `Dall’anno ${anno} non cade per almeno ${anni} anni: se dipende da più lune, una tolleranza maggiore la rende più frequente.`,
     durata: 'Durata in giorni', ogni: 'Ogni quanti anni', dal: 'Primo anno',
     dalAiuto: 'Facoltativo. Da qui si contano gli anni; se manca, si contano dall’anno 1.',
     nonValidi: 'Durata e frequenza devono essere numeri interi da 1 in su, il primo anno un numero intero: finché non lo sono, non vengono salvati.',
@@ -181,6 +217,14 @@ export const T = {
         if (r.tipo === 'data') {
           if (r.mese === null || r.giorno === null) return '';
           return nomeMese(r.mese) ? `${r.giorno} ${nomeMese(r.mese)}` : `${r.giorno}/${r.mese}`;
+        }
+        if (r.tipo === 'luna') {
+          if (!r.lune.length) return '';
+          const nomi = r.lune.map(id => { const l = (mondo.lune ?? []).find(x => x.id === id); return l ? l.nome.trim() || T.lune.senzaNome : T.lune.assente; });
+          const cosa = `${T.festivita.fasi[r.fase]} di ${nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)} insieme` : nomi[0]}${nomi.length > 1 && r.tolleranza ? ` (entro ${plurale(r.tolleranza, 'giorno', 'giorni')})` : ''}`;
+          const mese = nomeMese(r.mese);
+          const dove = r.mese === null ? 'nell’anno' : r.giorno !== null ? `dal ${mese ? `${r.giorno} ${mese}` : `${r.giorno}/${r.mese}`}` : mese ? `in ${mese}` : `nel mese ${r.mese}`;
+          return r.numero === null ? `ogni ${cosa}${r.mese === null || r.giorno !== null ? '' : ` ${dove}`}` : `${cosa}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
         }
         if (r.tipo !== 'settimana' || r.giornoSettimana === null) return '';
         const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || `giorno ${r.giornoSettimana} della settimana`;
@@ -195,9 +239,10 @@ export const T = {
       meseFuori: 'indica un mese che il calendario non prevede',
       giornoFuori: 'indica un giorno che il calendario non prevede',
       senzaSettimana: 'serve una settimana, che il mondo non ha',
-      senzaDurate: 'per i giorni della settimana servono le durate di tutti i mesi',
+      senzaDurate: 'per calcolare quando cade servono le durate di tutti i mesi',
       giornoSettimanaFuori: 'indica un giorno che la settimana non prevede',
-      numeroFuori: 'in quel periodo il giorno non cade mai così tante volte',
+      lunaIncompleta: 'usa una luna che manca, oppure senza un periodo e un giorno di luna nuova validi',
+      numeroFuori: 'in quel periodo non cade mai così tante volte',
       troppoLunga: 'dura più di un anno: nel calendario si ferma a un anno',
       sconosciuta: 'usa una regola non prevista da questa versione: resta nel file, ma non compare nel calendario',
     },
@@ -281,6 +326,7 @@ export const T = {
   cosaVoce: nome => `«${nome}»`,
   cosaCalendario: nome => `calendario «${nome}»`,
   cosaRiga: (elenco, nome) => `${elenco === 'settimana' ? 'giorno' : 'mese'} «${nome}»`,
+  cosaLuna: nome => `luna «${nome}»`,
   cosaFesta: nome => `festività «${nome}»`,
   cosaRelazione: 'relazione',
   cosaMondo: nome => `mondo «${nome}»`,
@@ -416,6 +462,8 @@ export const T = {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
     calendarioScartato: p => `${p.dove}: non è un calendario (${p.valore}), escluso`,
+    lunaScartata: p => `${p.dove}: non è una luna (${p.valore}), esclusa`,
+    troppeLune: p => `Le lune sono ${p.valore}: l’app ne prevede al massimo tre, ma le conserva tutte`,
     festaScartata: p => `${p.dove}: non è una festività (${p.valore}), esclusa`,
     festaVoceAssente: p => `${p.dove}: la festività cita una voce inesistente (${p.valore}), conservata`,
     regolaSconosciuta: p => `${p.dove}: regola non prevista da questa versione (${p.valore}), conservata`,

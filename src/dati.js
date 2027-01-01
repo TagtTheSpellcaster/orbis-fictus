@@ -1,10 +1,12 @@
 // Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
 import {TABELLA, cicli} from './relazioni.js';
+import {FASI} from './calendari.js';
 
 export const FORMATO = 'orbis-fictus';
 export const SCHEMA = 1;
 export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
-export const REGOLE = ['data', 'settimana']; // delle festività
+export const REGOLE = ['data', 'settimana', 'luna']; // delle festività
+export const LUNE_MASSIME = 3;
 export const VERITA = ['vero', 'falso', 'incerto'];
 
 export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -107,8 +109,15 @@ export function normalizza(grezzo, ora = adesso()) {
     // una regola di una versione più recente resta com'è
     if (!REGOLE.includes(r.tipo)) { segnala('regolaSconosciuta', dove, 'regola', r.tipo); return; }
     intero(r, 'mese', dove, null);
-    if (r.tipo === 'data') { intero(r, 'giorno', dove, null); return; }
-    intero(r, 'giornoSettimana', dove, null);
+    if (r.tipo !== 'settimana') intero(r, 'giorno', dove, null);
+    if (r.tipo === 'data') return;
+    if (r.tipo === 'settimana') intero(r, 'giornoSettimana', dove, null);
+    else {
+      elenco(r, 'lune', dove);
+      r.lune = [...new Set(r.lune)];
+      if (!FASI.includes(r.fase)) { if (r.fase !== undefined && r.fase !== null) segnala('valore', dove, 'fase', r.fase); r.fase = 'piena'; }
+      intero(r, 'tolleranza', dove, 0, 0);
+    }
     // null vuol dire «tutte»: un numero guasto non deve moltiplicare la festività
     if (r.numero === undefined) r.numero = null;
     if (r.numero !== null && r.numero !== -1) intero(r, 'numero', dove, 1);
@@ -156,6 +165,25 @@ export function normalizza(grezzo, ora = adesso()) {
       s.primo = 1;
     }
   }
+  if (mondo.lune === null) delete mondo.lune;
+  else if (mondo.lune !== undefined && !Array.isArray(mondo.lune)) { segnala('valore', '', 'lune', mondo.lune); delete mondo.lune; }
+  if (mondo.lune) {
+    const usati = new Set();
+    mondo.lune = mondo.lune.flatMap((g, i) => {
+      if (!oggetto(g)) { segnala('lunaScartata', `lune[${i}]`, '', g); return []; }
+      const l = {...g};
+      testo(l, 'nome', `lune[${i}]`);
+      const dove = l.nome || `lune[${i}]`;
+      identifica(l, usati, dove);
+      if (!Number.isFinite(l.periodo) || l.periodo < 2) {
+        if (l.periodo !== undefined && l.periodo !== null) segnala('valore', dove, 'periodo', l.periodo);
+        l.periodo = null;
+      }
+      data(l, 'riferimento', dove);
+      return [l];
+    });
+    if (mondo.lune.length > LUNE_MASSIME) segnala('troppeLune', '', 'lune', mondo.lune.length);
+  }
   if (mondo.calendari === null) delete mondo.calendari;
   else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }
   if (mondo.calendari) {
@@ -169,6 +197,8 @@ export function normalizza(grezzo, ora = adesso()) {
       testo(c, 'era', dove);
       mesi(c, dove);
       data(c, 'origine', dove);
+      if (c.luna === null) delete c.luna;
+      else if (c.luna !== undefined && typeof c.luna !== 'string') { segnala('valore', dove, 'luna', c.luna); delete c.luna; }
       return [c];
     });
   }
@@ -261,10 +291,10 @@ const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
   : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
   : JSON.stringify(v ?? null);
 
-// Una voce, relazione, festività o calendario per riga: le differenze tra due versioni del file restano leggibili.
+// Una voce, relazione, festività, luna o calendario per riga: le differenze tra due versioni del file restano leggibili.
 export function scriviMondo(mondo) {
   const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
-    const righe = ['calendari', 'festivita', 'voci', 'relazioni'].includes(k) && v.length;
+    const righe = ['lune', 'calendari', 'festivita', 'voci', 'relazioni'].includes(k) && v.length;
     return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
   });
   return `{\n${campi.join(',\n')}\n}\n`;

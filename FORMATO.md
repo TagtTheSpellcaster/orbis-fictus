@@ -16,6 +16,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `calendario` | Calendario | Facoltativo. Il calendario di riferimento di tutte le date |
 | `calendari` | elenco di calendari aggiuntivi | Facoltativo. Servono solo a leggere e inserire le date |
 | `settimana` | Settimana | Facoltativo. I giorni della settimana, sul calendario di riferimento |
+| `lune` | elenco di Lune, al massimo tre | Facoltativo. Le loro fasi, sul calendario di riferimento |
 | `festivita` | elenco di Festività | Facoltativo. Le ricorrenze, sul calendario di riferimento |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
@@ -79,6 +80,7 @@ Solo nei calendari aggiuntivi:
 | `id` | stringa | Vedi «Identificatori» |
 | `era` | stringa | Sigla mostrata dopo l'anno |
 | `origine` | Data o `null` | Il giorno del calendario di riferimento in cui comincia l'anno 1. Senza mese e giorno vale l'inizio dell'anno; se è `null` non si converte nulla |
+| `luna` | id di una luna | Facoltativo. Se c'è, il calendario è lunare: vedi «Lune» |
 
 - L'era del calendario di riferimento resta nel campo `era` del mondo.
 - Gli anni hanno durata fissa: non sono previsti anni bisestili.
@@ -101,6 +103,34 @@ Solo nei calendari aggiuntivi:
 - La settimana scorre senza interruzioni: non ricomincia con il mese né con l'anno.
 - Il giorno della settimana di una data si calcola e non si salva. Servono le durate di tutti i mesi.
 - Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
+
+## Lune
+
+```json
+"lune": [{"id": "selene", "nome": "Selene", "periodo": 29.53, "riferimento": {"anno": 1, "mese": 1, "giorno": 1, "circa": false}}]
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | Vedi «Identificatori» |
+| `nome` | stringa | |
+| `periodo` | numero da 2 in su o `null` | Giorni da una luna nuova alla seguente, anche con decimali |
+| `riferimento` | Data o `null` | Un giorno di luna nuova. Senza mese e giorno vale l'inizio dell'anno |
+
+- Le fasi si calcolano e non si salvano. Servono le durate di tutti i mesi del calendario di riferimento.
+- La luna nuova numero `k` cade nel giorno `riferimento + k × periodo`, arrotondato per difetto; primo quarto, luna piena e ultimo quarto a 1/4, 1/2 e 3/4 di periodo dopo.
+- Chi trova più di tre lune le conserva tutte.
+
+Un calendario aggiuntivo con il campo `luna` è **lunare**:
+
+- ogni mese va da una luna nuova di quella luna al giorno prima della seguente. `mesi[].giorni` non conta;
+- l'anno ha tanti mesi quanti sono in `mesi`, quindi la sua durata varia. Non ci sono mesi aggiunti per riallinearlo alle stagioni;
+- l'anno 1 comincia dalla prima luna nuova a partire da `origine`, quel giorno compreso;
+- se la luna manca o non è completa non si converte nulla, neppure l'anno.
+
+Eliminando una luna, i calendari e le festività che la usano ne conservano l'id.
+
+Chi non conosce questi campi deve conservarli quando salva. `schemaDati` non cambia, ma una versione precedente alla 0.12 legge un calendario lunare come uno a durata fissa e ne converte gli anni in modo sbagliato.
 
 ## Festività
 
@@ -137,6 +167,20 @@ Regola con `tipo: "settimana"`, un giorno della settimana:
 | `giornoSettimana` | intero da 1 in su o `null` | Il posto nell'elenco `settimana.giorni` |
 | `numero` | intero da 1 in su, `-1` o `null` | Quale volta nel periodo; `-1` è l'ultima, `null` tutte |
 | `mese` | intero da 1 in su o `null` | Il periodo: un mese, oppure tutto l'anno se è `null` |
+
+Regola con `tipo: "luna"`, una fase lunare:
+
+```json
+{"tipo": "luna", "lune": ["selene"], "fase": "piena", "tolleranza": 0, "numero": 1, "mese": 3, "giorno": 10}
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `lune` | elenco di id | Con più lune, la festività cade quando raggiungono insieme la fase |
+| `fase` | `"nuova"`, `"primoQuarto"`, `"piena"`, `"ultimoQuarto"` | Predefinita: `"piena"` |
+| `tolleranza` | intero da 0 in su | Con più lune, lo scarto massimo in giorni tra la prima e l'ultima; vale il giorno dell'ultima. Predefinita: 0 |
+| `numero` | come sopra | Quale volta nel periodo |
+| `mese`, `giorno` | intero da 1 in su o `null` | Solo `mese`: il periodo è quel mese. Tutti e due: un anno a partire da quella data, compresa. Nessuno: tutto l'anno |
 
 - Le date in cui cade si calcolano e non si salvano. Una festività può finire nel mese o nell'anno seguente.
 - Una regola che non può cadere, per esempio in un mese non previsto, viene segnalata e conservata.

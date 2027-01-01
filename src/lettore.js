@@ -27,7 +27,7 @@ export function apriMondo(testo) {
   // «10 Gelo 312 d.F. (3 Alba 106 A.I. · Imperiale)»: un testo solo, perché Arcana mostra ogni dato su una riga
   const data = d => {
     if (!d) return '';
-    const altre = (mondo.calendari ?? []).map(c => [converti(d, mondo.calendario, c), c]).filter(([x]) => x).map(([x, c]) => T.convertita(x, d.circa, c));
+    const altre = (mondo.calendari ?? []).map(c => [converti(d, mondo.calendario, c, mondo.lune), c]).filter(([x]) => x).map(([x, c]) => T.convertita(x, d.circa, c));
     return T.data(d, mondo) + (altre.length ? ` (${altre.join('; ')})` : '');
   };
   const rinvio = id => {

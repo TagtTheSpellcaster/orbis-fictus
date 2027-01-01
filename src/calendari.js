@@ -40,9 +40,17 @@ export function fuoriCalendario(d, calendario) {
 // Un calendario aggiuntivo ha anche {id, era, origine}: `origine` è il giorno del calendario di riferimento
 // in cui comincia il suo anno 1. L'anno prima dell'1 è lo 0, poi il -1.
 
-export function statoConversione(altro, riferimento) {
+// Se ha anche `luna`, l'id di una delle `lune` del mondo, è lunare: ogni mese va da una luna nuova alla seguente,
+// l'anno ha tanti mesi quanti sono i nomi, e comincia dalla prima luna nuova a partire da `origine`.
+
+export function statoConversione(altro, riferimento, lune = []) {
   if (!altro.origine) return 'senzaOrigine';
   if (fuoriCalendario(altro.origine, riferimento)) return 'origineFuori';
+  if (altro.luna) {
+    if (!giorniAnno(riferimento?.mesi ?? [])) return 'lunareSenzaDurate';
+    if (!epocaLuna(lune.find(l => l.id === altro.luna), riferimento)) return 'lunareSenzaLuna';
+    return altro.mesi.length ? 'completa' : 'lunareSenzaMesi';
+  }
   return giorniAnno(altro.mesi) && giorniAnno(riferimento?.mesi ?? []) ? 'completa' : 'soloAnno';
 }
 
@@ -55,39 +63,93 @@ export function dataDaGiorni(n, mesi) {
   return {anno, mese: mese + 1, giorno: resto + 1};
 }
 
-// {da, a} con la stessa precisione di d, da un calendario all'altro; `scarto` è in giorni
-function sposta(d, mesiDa, mesiA, scarto) {
-  const primo = contaGiorni(d, mesiDa) + scarto;
-  const ultimo = primo + (d.giorno !== null ? 1 : d.mese !== null ? mesiDa[d.mese - 1].giorni : giorniAnno(mesiDa)) - 1;
-  if (![primo - scarto, scarto, primo, ultimo].every(Number.isSafeInteger)) return null;
+/* ---------- cicli delle lune ---------- */
+
+// Una luna è {id, nome, periodo, riferimento}: `periodo` in giorni, anche decimale; `riferimento` è un giorno di luna nuova.
+export const FASI = ['nuova', 'primoQuarto', 'piena', 'ultimoQuarto']; // a distanza di un quarto di periodo
+const GIORNI_LUNE = 1e9; // oltre, i decimali del periodo non sono più affidabili
+
+// → {inizio, periodo}, con l'inizio in giorni dall'anno 0, oppure null se le fasi non si possono calcolare
+export function epocaLuna(luna, calendario) {
+  const mesi = calendario?.mesi ?? [];
+  if (!luna || luna.periodo === null || !luna.riferimento || !giorniAnno(mesi) || fuoriCalendario(luna.riferimento, calendario)) return null;
+  const inizio = contaGiorni(luna.riferimento, mesi);
+  return Math.abs(inizio) <= GIORNI_LUNE ? {inizio, periodo: luna.periodo} : null;
+}
+// Giorno in cui cade la k-esima luna nuova, o la fase a `quota` di periodo dopo. Il margine corregge i decimali: 100 × 29,53
+export const giornoEvento = (e, k, quota = 0) => Math.floor(e.inizio + (k + quota) * e.periodo + 1e-6);
+// L'ultima che cade entro il giorno n
+export function ultimoEvento(e, n, quota = 0) {
+  let k = Math.floor((n - e.inizio) / e.periodo - quota);
+  while (giornoEvento(e, k, quota) > n) k--;
+  while (giornoEvento(e, k + 1, quota) <= n) k++;
+  return k;
+}
+
+/* ---------- conversione ---------- */
+
+// Un asse conta i giorni di un calendario a partire dall'anno 0 di quello di riferimento:
+// conta(d) è il primo giorno di d, durata(d) quanti ne comprende, data(n) il contrario; `valido` esclude i numeri troppo grandi
+const asseFisso = (mesi, scarto = 0) => ({
+  conta: d => contaGiorni(d, mesi) + scarto,
+  durata: d => d.giorno !== null ? 1 : d.mese !== null ? mesi[d.mese - 1].giorni : giorniAnno(mesi),
+  data: n => dataDaGiorni(n - scarto, mesi),
+  valido: n => Number.isSafeInteger(n) && Number.isSafeInteger(n - scarto),
+});
+function asseLunare(altro, riferimento, lune) {
+  const e = epocaLuna(lune.find(l => l.id === altro.luna), riferimento), quanti = altro.mesi.length;
+  const prima = ultimoEvento(e, contaGiorni(altro.origine, riferimento.mesi) - 1) + 1;
+  const mese = d => (d.anno - 1) * quanti + (d.mese ?? 1) - 1, inizio = i => giornoEvento(e, prima + i);
+  return {
+    conta: d => inizio(mese(d)) + (d.giorno ?? 1) - 1,
+    durata: d => d.giorno !== null ? 1 : inizio(mese(d) + (d.mese !== null ? 1 : quanti)) - inizio(mese(d)),
+    data(n) {
+      const i = ultimoEvento(e, n) - prima, anno = Math.floor(i / quanti);
+      return {anno: anno + 1, mese: i - anno * quanti + 1, giorno: n - inizio(i) + 1};
+    },
+    valido: n => Math.abs(n) <= GIORNI_LUNE,
+  };
+}
+// l'anno 1 comincia dopo un anno intero, lo 0
+const asseAltro = (altro, riferimento, lune) => altro.luna ? asseLunare(altro, riferimento, lune)
+  : asseFisso(altro.mesi, contaGiorni(altro.origine, riferimento.mesi) - giorniAnno(altro.mesi));
+
+// {da, a} con la stessa precisione di d, da un asse all'altro
+function sposta(d, x, y) {
+  const primo = x.conta(d), ultimo = primo + x.durata(d) - 1;
+  if (![primo, ultimo].every(n => x.valido(n) && y.valido(n))) return null;
   const [da, a] = [primo, ultimo].map(n => {
-    const x = dataDaGiorni(n, mesiA);
-    return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
+    const z = y.data(n);
+    return {anno: z.anno, mese: d.mese === null ? null : z.mese, giorno: d.giorno === null ? null : z.giorno};
   });
   return {da, a};
 }
-// l'anno 1 comincia dopo un anno intero, lo 0
-const scartoGiorni = (riferimento, altro) => giorniAnno(altro.mesi) - contaGiorni(altro.origine, riferimento.mesi);
 const soloAnni = (da, a) => Number.isSafeInteger(da) && Number.isSafeInteger(a)
   ? {da: {anno: da, mese: null, giorno: null}, a: {anno: a, mese: null, giorno: null}} : null;
 // 0 se l'anno 1 comincia insieme a un anno di riferimento, 1 se comincia durante
 const aCavallo = ({mese, giorno}) => (mese ?? 1) === 1 && (giorno ?? 1) === 1 ? 0 : 1;
-export const convertibile = (altro, riferimento) => ['soloAnno', 'completa'].includes(statoConversione(altro, riferimento));
+export const convertibile = (altro, riferimento, lune = []) => ['soloAnno', 'completa'].includes(statoConversione(altro, riferimento, lune));
 
 // Data del calendario di riferimento → {da, a} nell'altro, con la stessa precisione. Se `da` e `a` differiscono,
 // il periodo indicato cade a cavallo tra i due. → null se la data non si può convertire.
 // Senza le durate si converte solo l'anno, supponendo che gli anni siano lunghi uguali.
-export function converti(d, riferimento, altro) {
-  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, riferimento)) return null;
-  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, riferimento.mesi, altro.mesi, scartoGiorni(riferimento, altro));
+export function converti(d, riferimento, altro, lune = []) {
+  if (!d || !convertibile(altro, riferimento, lune) || fuoriCalendario(d, riferimento)) return null;
+  if (statoConversione(altro, riferimento, lune) === 'completa') return sposta(d, asseFisso(riferimento.mesi), asseAltro(altro, riferimento, lune));
   const anno = d.anno - altro.origine.anno + 1;
   return soloAnni(anno - aCavallo(altro.origine), anno);
 }
 
 // Il contrario: data scritta nell'altro calendario → {da, a} in quello di riferimento
-export function riconverti(d, riferimento, altro) {
-  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, altro)) return null;
-  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, altro.mesi, riferimento.mesi, -scartoGiorni(riferimento, altro));
+export function riconverti(d, riferimento, altro, lune = []) {
+  if (!d || !convertibile(altro, riferimento, lune)) return null;
+  if (altro.luna) {
+    const asse = asseLunare(altro, riferimento, lune);
+    // la durata di un mese lunare cambia di volta in volta
+    return d.mese > altro.mesi.length || d.giorno !== null && !(d.giorno <= asse.durata({...d, giorno: null})) ? null : sposta(d, asse, asseFisso(riferimento.mesi));
+  }
+  if (fuoriCalendario(d, altro)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, asseAltro(altro, riferimento), asseFisso(riferimento.mesi));
   const anno = d.anno + altro.origine.anno - 1;
   return soloAnni(anno, anno + aCavallo(altro.origine));
 }

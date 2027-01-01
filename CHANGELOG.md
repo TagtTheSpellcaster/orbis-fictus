@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.12.0 – 2027-01-01
+
+- Da zero a tre lune, da «Dati del mondo», ognuna con nome, periodo anche decimale e un giorno di luna nuova. La pagina «Calendario» mostra le fasi sotto ogni mese e, per una luna a scelta, nella griglia; le schede le aggiungono alle date complete.
+- Calendario lunare: un altro calendario può seguire una luna, con mesi che cominciano a ogni luna nuova e anni di durata variabile. Le date si convertono nei due sensi.
+- Festività lunari: una fase di una luna, oppure di più lune insieme con una tolleranza in giorni; nell'anno, in un mese o a partire da una data. L'app mostra le prossime volte.
+- Il formato ha il nuovo campo facoltativo `lune`, `luna` nei calendari aggiuntivi e una nuova regola per le festività; lo schema resta 1. Il lettore per Arcana Narrativa va rigenerato prima di usare un calendario lunare: la versione precedente ne sbaglia gli anni.
+
 ## 0.11.0 – 2027-01-01
 
 - Festività, da «Dati del mondo»: in un giorno fisso o in un giorno della settimana (una certa volta, l'ultima o tutte, in un mese o nell'anno), con durata, frequenza in anni, primo anno e descrizione. L'eliminazione si annulla.

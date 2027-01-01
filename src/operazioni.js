@@ -25,6 +25,8 @@ export function nuovoCalendario(campi = {}) {
   return {id: nuovoId(), nome: '', era: '', mesi: [], origine: null, ...campi};
 }
 
+export function nuovaLuna(campi = {}) { return {id: nuovoId(), nome: '', periodo: null, riferimento: null, ...campi}; }
+
 export function nuovaFesta(campi = {}) {
   return {id: nuovoId(), nome: '', descrizione: '', regola: {tipo: 'data', mese: null, giorno: null}, durata: 1, ogni: 1, dal: null, voci: [], ...campi};
 }
@@ -34,6 +36,8 @@ const tocca = mondo => { mondo.modificato = adesso(); };
 export function modificaMondo(mondo, campi) { Object.assign(mondo, campi); tocca(mondo); }
 export function aggiungiCalendario(mondo, c) { (mondo.calendari ??= []).push(c); tocca(mondo); return c; }
 export function modificaCalendario(mondo, c, campi) { Object.assign(c, campi); tocca(mondo); }
+export function aggiungiLuna(mondo, l) { (mondo.lune ??= []).push(l); tocca(mondo); return l; }
+export function modificaLuna(mondo, l, campi) { Object.assign(l, campi); tocca(mondo); }
 export function aggiungiFesta(mondo, f) { (mondo.festivita ??= []).push(f); tocca(mondo); return f; }
 export function modificaFesta(mondo, f, campi) { Object.assign(f, campi); tocca(mondo); }
 export function aggiungiVoce(mondo, voce) { mondo.voci.push(voce); tocca(mondo); return voce; }
@@ -93,6 +97,15 @@ export function eliminaFesta(mondo, id) {
   return {genere: 'festa', mondo: mondo.id, festa, indice, relazioni: []};
 }
 
+// Calendari e festività che la usano ne conservano l'id: vengono segnalati, e annullando tornano come prima
+export function eliminaLuna(mondo, id) {
+  const indice = (mondo.lune ?? []).findIndex(l => l.id === id);
+  if (indice < 0) return null;
+  const [luna] = mondo.lune.splice(indice, 1);
+  tocca(mondo);
+  return {genere: 'luna', mondo: mondo.id, luna, indice, relazioni: []};
+}
+
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
 const righeDi = (mondo, elenco, calendario) => elenco === 'settimana' ? mondo.settimana?.giorni
   : (calendario === null ? mondo.calendario : (mondo.calendari ?? []).find(c => c.id === calendario))?.mesi;
@@ -111,6 +124,7 @@ export function eliminaRiga(mondo, elenco, calendario, indice) {
 
 export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
+  if (tolta.genere === 'luna') (mondo.lune ??= []).splice(tolta.indice, 0, tolta.luna);
   if (tolta.genere === 'festa') (mondo.festivita ??= []).splice(tolta.indice, 0, tolta.festa);
   if (tolta.genere === 'riga') {
     righeDi(mondo, tolta.elenco, tolta.calendario)?.splice(tolta.indice, 0, tolta.riga);
