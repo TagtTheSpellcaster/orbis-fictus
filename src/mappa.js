@@ -1,5 +1,6 @@
 // Luoghi sulla mappa: quali vi compaiono, dove stanno i nomi, come si spostano. Nessun accesso al browser.
 import {GENERATORE, FORME} from './dati.js';
+import {Calcolo} from './calcolo.js';
 import {Terreno} from './terreno.js';
 import {Disegno} from './disegno.js';
 
@@ -43,7 +44,7 @@ export function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo, schede =
   return {...d, stile: stileDi(stile), tolte: carta.tolte ?? []};
 }
 
-// Cambia `nome`, `punto`, `scritta`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
+// Cambia `nome`, `punto`, `scritta`, `angolo`, `curva`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
 export function conModifica(p, chiave, cambi) {
   const {[chiave]: prima, ...altre} = p.modifiche, resto = Object.entries({...prima, ...cambi}).filter(([, v]) => v !== null);
   return {...p, modifiche: resto.length ? {...altre, [chiave]: Object.fromEntries(resto)} : altre};
@@ -59,6 +60,8 @@ export function senzaCitta(p, chiave) {
   const {[chiave]: _, ...modifiche} = p.modifiche;
   return {...p, modifiche};
 }
+// La linea di base di una scritta con altre misure, per mostrarla mentre cambia
+export const lineaNome = ({centro, forma}, cambi) => Disegno.linea(centro, {...forma, ...cambi});
 export const nomeCitta = (presenti, seme) => Terreno.inventaNome(presenti, seme);
 const MARGINE = 14;
 // Un punto dentro la cornice, al decimo di unità
@@ -78,7 +81,7 @@ function sporgenti({svg, elementi}, schede) {
   for (const [tag, chiave] of svg.matchAll(/<text[^>]* data-k="([^"]*)"[^>]*>/g)) {
     const e = di.get(chiave), misura = k => Number(new RegExp(` ${k}="([\\d.]+)"`).exec(tag)?.[1] ?? 0);
     if (!schede.has(chiave) || !e?.centro) continue;
-    const testo = e.tipo === 'stati' ? e.nome.toUpperCase() : e.nome, mezza = (ampiezza(testo) * misura('font-size') + testo.length * misura('letter-spacing')) / 2;
+    const testo = e.tipo === 'stati' ? e.nome.toUpperCase() : e.nome, mezza = (ampiezza(testo) * misura('font-size') + testo.length * misura('letter-spacing')) / 2 * Calcolo.cos(e.forma.angolo * Math.PI / 180);
     const x = Math.max(16 + mezza, Math.min(FOGLIO.l - 16 - mezza, e.centro[0]));
     if (Math.abs(x - e.centro[0]) > .1) esito.push([chiave, [x - (e.punto?.[0] ?? 0), e.centro[1] - (e.punto?.[1] ?? 0)].map(v => Math.round(v * 10) / 10)]);
   }

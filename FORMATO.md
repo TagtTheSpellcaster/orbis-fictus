@@ -247,7 +247,7 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 | `nomi` | booleano | Mostra i nomi inventati. Predefinito: `true` |
 | `modifiche` | oggetto | Nomi e posti cambiati a mano, e schede collegate. Predefinito: vuoto |
 
-`modifiche` segue il contratto di Theatrum Orbis (`FORMATO.md` di quel repository, «Modifiche a mano»): la chiave è `tipo/nome originale`, il valore può avere `nome`, `punto`, `scritta`, `rango` e `tolta`. I punti sono in unità del foglio, 1200 × 840. Si scartano, con una segnalazione, solo le parti non valide; i campi sconosciuti si conservano. Le modifiche valgono per una sola geografia: cambiando seme, forma, monti, boschi o acqua si perdono, e si riottengono con l'annullamento.
+`modifiche` segue il contratto di Theatrum Orbis (`FORMATO.md` di quel repository, «Modifiche a mano»): la chiave è `tipo/nome originale`, il valore può avere `nome`, `punto`, `scritta`, `angolo`, `curva`, `rango` e `tolta`. `angolo` (da -90 a 90 gradi, positivo in senso orario) e `curva` (da -50 a 50 centesimi, positiva verso l'alto) danno la forma del nome e sono facoltativi: le app fino alla 1.6 li conservano senza mostrarli. I punti sono in unità del foglio, 1200 × 840. Si scartano, con una segnalazione, solo le parti non valide; i campi sconosciuti si conservano. Le modifiche valgono per una sola geografia: cambiando seme, forma, monti, boschi o acqua si perdono, e si riottengono con l'annullamento.
 
 A questo contratto Orbis Fictus aggiunge `voce`, facoltativo: l'id della voce a cui corrisponde l'elemento. Theatrum Orbis non lo usa.
 

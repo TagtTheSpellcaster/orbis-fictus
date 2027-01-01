@@ -425,6 +425,7 @@ export const T = {
       scelto: nome => `Scelto: ${nome}.`,
       sposta: 'Che cosa spostare', parti: {punto: 'La città', scritta: 'Il suo nome'},
       aiutoSposta: 'Trascinalo, oppure usa Maiusc e frecce con la mappa attiva.',
+      angolo: 'Inclinazione', curva: 'Curvatura', misure: {angolo: v => `${v}°`, curva: v => `${v}%`}, formaOriginale: 'Forma originale',
       importanza: 'Importanza', ranghi: ['Grande', 'Media', 'Piccola'],
       scheda: 'Scheda', nessunaScheda: 'Nessuna', creaScheda: 'Crea la scheda', stacca: 'Stacca la scheda', nomeScheda: 'Nome della scheda', sottotipoCitta: 'città',
       usaSchede: n => n === 1 ? 'Metti sulla mappa la scheda libera' : `Metti sulla mappa ${n} schede libere`,
@@ -441,7 +442,7 @@ export const T = {
       togliTutte: n => n === 1 ? 'Togli l’unica modifica' : `Togli tutte le ${n} modifiche`,
       fatto: cosa => `Fatto: ${cosa}. Si può annullare.`,
       cosa: {
-        nome: nome => `nome «${nome}»`, posto: nome => `posto di «${nome}»`, scritta: nome => `scritta «${nome}»`, importanza: nome => `importanza di «${nome}»`,
+        nome: nome => `nome «${nome}»`, posto: nome => `posto di «${nome}»`, scritta: nome => `scritta «${nome}»`, forma: nome => `forma di «${nome}»`, importanza: nome => `importanza di «${nome}»`,
         aggiunta: 'città aggiunta', tolta: nome => `città «${nome}» eliminata`, rimessa: nome => `città «${nome}» rimessa`, nomeTolto: nome => `nome «${nome}» eliminato`,
         creata: nome => `scheda «${nome}» creata`, collegata: nome => `scheda «${nome}» collegata`, staccata: nome => `scheda «${nome}» staccata`, staccate: 'schede staccate', usate: n => `${plurale(n, 'scheda messa', 'schede messe')} sulla mappa`, tutte: 'modifiche a mano tolte',
       },

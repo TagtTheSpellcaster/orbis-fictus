@@ -74,6 +74,7 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 1.4 | Mondo completo sulla mappa con il motore di Theatrum Orbis: stati, città, strade, nomi, acqua, zoom, terzo stile |
 | 1.5 | Modifiche a mano della mappa: città e nomi da spostare, rinominare, aggiungere, togliere |
 | 1.6 | Collegamento tra città e stati della mappa e schede, con «Crea la scheda» |
+| 1.7 | Inclinazione e curvatura dei nomi sulla mappa |
 
 Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, distanze sulla mappa, coste, rilievi e confini modificabili a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 

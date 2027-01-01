@@ -8,11 +8,11 @@ import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste, prossimeVo
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {VICINE_MASSIME, NODO, CENTRO, vicinato, anello, ingombro, raggio, corda, angolo, accorcia} from './grafo.js';
-import {TIPI, VERITA, REGOLE, LUNE_MASSIME, GENERATORE, FORME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
+import {TIPI, VERITA, REGOLE, LUNE_MASSIME, GENERATORE, FORME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId, ANGOLO_MASSIMO, CURVA_MASSIMA} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, collocaVoce, cambiaMappa, creaDaMappa, daMappaIntatta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {Disegno} from './disegno.js';
 import {adatta, limita, ingrandisci, spostaVista} from './vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, tipoScheda, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, tipoScheda, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
 import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
@@ -1487,6 +1487,17 @@ function ritoccoMappa(vista, {occupata, libera}) {
     strato = svg('svg', {class: `scelta ${vista.disegno.stile}`, viewBox: `0 0 ${FOGLIO.l} ${FOGLIO.a}`, 'aria-hidden': 'true'}, g);
     foglio.append(strato);
   }
+  // Mostra il nome scelto con un'altra forma, senza ridisegnare la mappa
+  function provaForma(cambi) {
+    const e = elemento(), testo = e?.forma && segni(e.chiave).find(x => x.localName === 'text');
+    if (!strato || !testo) return;
+    const copia = testo.cloneNode(false);
+    for (const k of ['data-k', 'x', 'y', 'text-anchor']) copia.removeAttribute(k);
+    copia.classList.remove('via');
+    copia.append(svg('textPath', {href: '#via-prova', startOffset: '50%', 'text-anchor': 'middle'}, [...testo.querySelectorAll('tspan')].map(x => x.textContent).join(' ') || testo.textContent));
+    strato.replaceChildren(svg('g', {}, svg('path', {id: 'via-prova', fill: 'none', d: lineaNome(e, cambi)}), copia));
+    for (const x of segni(e.chiave)) x.classList.toggle('via', x === testo);
+  }
   function muovi(dx, dy) {
     const e = elemento();
     if (!strato || !e || !(scelto.parte === 'punto' ? e.punto : e.centro)) return;
@@ -1650,6 +1661,15 @@ function ritoccoMappa(vista, {occupata, libera}) {
       esegui(conScheda(mappa(), e.chiave, v.id), R.cosa.creata(nomeDi(v)), 0, v);
     })];
   }
+  // Un cursore per `angolo` o `curva`: muovendolo si vede subito il nome, lasciandolo la modifica entra nella mappa
+  function forma(e, k, limite) {
+    const ora = Math.max(-limite, Math.min(limite, Math.round(e.forma[k]))) || 0, valore = h('span', {'aria-hidden': 'true'});
+    const mostra = v => { valore.textContent = R.misure[k](v); barra.setAttribute('aria-valuetext', valore.textContent); };
+    const barra = h('input', {type: 'range', min: -limite, max: limite, value: ora, 'data-f': k, oninput: () => { mostra(barra.value); provaForma({[k]: Number(barra.value)}); },
+      onchange: () => { fissa(); const v = Number(barra.value); modifica({[k]: v || !e.forma.dritta ? v : null}, R.cosa.forma(nomeE(e))); }});
+    mostra(ora);
+    return h('label', {}, h('span', {class: 'misura'}, R[k], valore), barra);
+  }
   function dettagli(e) {
     const sue = mappa().modifiche[e.chiave] ?? {}, azione = (testo, f) => bottone(testo, f, {'data-f': testo});
     return [
@@ -1666,10 +1686,12 @@ function ritoccoMappa(vista, {occupata, libera}) {
         fissa();
         modifica({rango: v === vista.terreno.citta.find(c => c.chiave === e.chiave)?.rango ? null : v}, R.cosa.importanza(nomeE(e)));
       }}, opzioni(R.ranghi.slice(0, vista.terreno.mondo ? 2 : 3).map((t, k) => [k, t]), e.rango))),
+      e.forma && [forma(e, 'angolo', ANGOLO_MASSIMO), forma(e, 'curva', CURVA_MASSIMA)],
       (e.punto || e.centro) && h('p', {class: 'mut'}, R.aiutoSposta),
       h('div', {class: 'row'}, azione(R.rinomina, scrivi),
         sue.nome !== undefined && !senzaOriginale(e) && azione(e.voce ? R.nomeScheda : R.nomeOriginale, () => { fissa(); modifica({nome: null}, R.cosa.nome(e.originale)); }),
         (sue.scritta || sue.punto && !e.aggiunta) && azione(e.aggiunta ? R.nomeVicino : R.postoOriginale, () => { mostraScelta(); modifica({scritta: null, ...!e.aggiunta && {punto: null}}, R.cosa.posto(nomeE(e))); }),
+        (sue.angolo !== undefined || sue.curva !== undefined) && azione(R.formaOriginale, () => { fissa(); modifica({angolo: null, curva: null}, R.cosa.forma(nomeE(e))); }),
         e.nome.trim() && azione(R.togliNome, togliNome), e.punto && azione(R.togliCitta, togliCitta)),
     ].flat().filter(Boolean);
   }

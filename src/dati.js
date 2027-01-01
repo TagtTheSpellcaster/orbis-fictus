@@ -29,7 +29,10 @@ export function leggiMondo(testo) {
 }
 
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
-const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, voce: idValido};
+// Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
+export const ANGOLO_MASSIMO = 90, CURVA_MASSIMA = 50;
+const finoA = limite => v => Number.isFinite(v) && Math.abs(v) <= limite;
+const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
 function modificheMappa(dati, scarta) {
   if (dati === undefined || dati === null) return {};

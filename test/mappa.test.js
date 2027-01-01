@@ -6,7 +6,7 @@ import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dat
 import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 import {genera} from '../src/genera.js';
 
@@ -16,13 +16,13 @@ const grezzo = (altro, voce = {}) => ({formato: 'orbis-fictus', schemaDati: 1, i
 const codici = r => r.problemi.map(p => p.campo);
 
 // Il motore si modifica solo nel repository theatrum-orbis. Se cambia la geografia serve un nuovo `generatore` (FORMATO.md);
-// altrimenti basta ricopiare i file e aggiornare le impronte. Copia attuale: Theatrum Orbis 1.0.1.
+// altrimenti basta ricopiare i file e aggiornare le impronte. Copia attuale: Theatrum Orbis 1.1.0.
 test('il motore è la copia esatta di quello di Theatrum Orbis', () => {
   const attese = {
     calcolo: 'fec67ec6e78710ab',
     terreno: 'c1ff4c29fd4407f6',
     futuro: 'f34e2b3616ecedcb',
-    disegno: 'ec993b8b302b5c72',
+    disegno: '33e3c070b39615c7',
   };
   const impronte = Object.fromEntries(Object.keys(attese).map(f => [f, createHash('sha256').update(readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 16)]));
   assert.deepEqual(impronte, attese);
@@ -341,4 +341,15 @@ test('schede: un nome lungo rientra nel foglio, se non è stato spostato a mano'
     assert.ok(centro()[0] <= FOGLIO.l - mezza && centro()[0] >= mezza, `${forma} ${centro()}`);
     assert.deepEqual(centro({scritta: [1100, 400]}), [1100, 400]);
   }
+});
+
+test('forma dei nomi: inclinati e curvi, anche con una scheda', () => {
+  const t = terreni.get('costa'), k = t.stati[0].chiave, m = {...nuovoMondo(), voci: [nuovaVoce({id: 'a', tipo: 'stato', nome: 'Repubblica di Hjiskavik'})]};
+  const p = conModifica(conScheda(nuovaMappa(), k, 'a'), k, {angolo: -30, curva: 15}), d = disegnaMappa(t, p, 'M', schedeMappa(m, p.modifiche)), e = d.elementi.find(e => e.chiave === k);
+  assert.deepEqual([Math.round(e.forma.angolo), Math.round(e.forma.curva), e.forma.dritta], [-30, 15, true]);
+  assert.ok(d.svg.includes('>REPUBBLICA DI HJISKAVIK</textPath>') && d.svg.includes(`d="${lineaNome(e, {})}"`));
+  assert.notEqual(lineaNome(e, {angolo: 10}), lineaNome(e, {}));
+  const r = normalizza(grezzo({mappa: {...nuovaMappa(), modifiche: {[k]: {angolo: 90, curva: -50}, 'mari/B': {angolo: 91, curva: '3', nome: 'B'}}}}));
+  assert.deepEqual(r.mondo.mappa.modifiche, {[k]: {angolo: 90, curva: -50}, 'mari/B': {nome: 'B'}});
+  assert.deepEqual(codici(r), ['modifiche.mari/B.angolo', 'modifiche.mari/B.curva']);
 });

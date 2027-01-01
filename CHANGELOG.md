@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.7.0 – 2027-01-01
+
+- I nomi di città, stati, mari, monti, boschi, laghi e fiumi si possono inclinare e curvare con i cursori «Inclinazione» e «Curvatura». Il risultato si vede mentre li si muove; «Forma originale» torna al disegno del programma e ogni modifica si annulla.
+- Restano dritti il titolo e i luoghi delle schede collocati a mano.
+- Il motore è quello di Theatrum Orbis 1.1.0. Le mappe esistenti non cambiano e `generatore` resta 2.
+- Nel formato, `mappa.modifiche` ha i campi facoltativi `angolo` e `curva`; lo schema resta 1. Il lettore per Arcana Narrativa non va rigenerato. L'app pesa circa 4 KB in più.
+
 ## 1.6.0 – 2027-01-01
 
 - Creando una mappa, le città e gli stati delle schede prendono il posto di quelli inventati, a partire dai più importanti. Le città vanno, finché c'è posto, nello stato che le controlla.
