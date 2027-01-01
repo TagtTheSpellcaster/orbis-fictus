@@ -63,6 +63,10 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 0.11 | Festività a data fissa o per giorno della settimana |
 | 0.12 | Da zero a tre lune, calendario lunare, festività lunari |
 | 0.13 | Secondo sole, lontano o vicino, e festività celesti |
+| 0.14 | Eventi creati dal calendario |
+| 0.15 | Nome della settimana, avviso sugli anni che cominciano sempre nello stesso giorno |
+| 0.16 | Settimana nei mondi generati |
+| 0.17 | Settimana e festività nel lettore per Arcana Narrativa |
 
 Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo delle relazioni, funzioni di IA.
 
