@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {leggiMondo} from '../src/dati.js';
-import {eliminaVoce, eliminaRelazione, annullaEliminazione, modificaVoce, aggiungiVoce, nuovaVoce} from '../src/operazioni.js';
+import {dateAnno} from '../src/calendari.js';
+import {eliminaVoce, eliminaRelazione, annullaEliminazione, modificaVoce, aggiungiVoce, nuovaVoce, nuovoEvento} from '../src/operazioni.js';
 
 const apri = () => leggiMondo(readFileSync(new URL('../esempio.orbis.json', import.meta.url), 'utf8')).mondo;
 const senzaData = ({modificato, ...m}) => m;
@@ -42,4 +43,12 @@ test('eliminare ciò che non esiste non cambia nulla', () => {
   assert.equal(eliminaVoce(m, 'zz'), null);
   assert.equal(eliminaRelazione(m, 'zz'), null);
   assert.deepEqual(m, prima);
+});
+
+test('evento di un giorno: inizio e fine uguali ma indipendenti', () => {
+  const e = nuovoEvento('Eclissi', {anno: 5, mese: 2, giorno: 9});
+  const data = {anno: 5, mese: 2, giorno: 9, circa: false};
+  assert.deepEqual([e.tipo, e.nome, e.inizio, e.fine], ['evento', 'Eclissi', data, data]);
+  assert.notEqual(e.inizio, e.fine);
+  assert.deepEqual(dateAnno([e], 5, [{nome: 'A', giorni: 10}, {nome: 'B', giorni: 10}])[2].map(x => x.quando), ['unico']);
 });

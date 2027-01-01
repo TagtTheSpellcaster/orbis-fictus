@@ -5,7 +5,7 @@
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-h2[tabindex]:focus{outline:none}
+h2[tabindex]:focus,h4[tabindex]:focus{outline:none}
 a{color:var(--acc)}
 .salta{position:absolute;left:-999px}
 .salta:focus{left:8px;top:8px;z-index:9;background:var(--pan);padding:6px 10px}
@@ -97,6 +97,15 @@ button:disabled{opacity:.4;cursor:default}
 .mese{width:100%;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
 .mese th{font-weight:400;color:var(--mut)}
 .mese th,.mese td{text-align:center;padding:3px 0;min-width:24px;border:1px solid var(--line)}
+.mese td{padding:0}
+.mese button{width:100%;padding:3px 0;border:0;border-radius:0;background:none}
+.mese button:hover{text-decoration:underline}
+.mese button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.mese button:focus-visible{outline:3px solid currentColor;outline-offset:-3px}
+.giorno{margin-bottom:0}
+.giorno h4{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.giorno .row button{padding:2px 8px}
+.giorno label{margin-top:10px}
 .mese .segnato{background:var(--acc);color:var(--on);font-weight:600}
 .mese .festa{box-shadow:inset 0 0 0 2px var(--warn);font-weight:600}
 /* la parte in luce è chiara in entrambi i temi */

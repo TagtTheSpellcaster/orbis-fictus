@@ -17,6 +17,12 @@ export function nuovaVoce(campi = {}) {
   };
 }
 
+// Un evento che comincia e finisce nello stesso giorno
+export function nuovoEvento(nome, {anno, mese, giorno}) {
+  const data = () => ({anno, mese, giorno, circa: false});
+  return nuovaVoce({tipo: 'evento', nome, inizio: data(), fine: data()});
+}
+
 export function nuovaRelazione(campi) {
   return {id: nuovoId(), a: '', rel: '', b: '', libera: false, inizio: null, fine: null, verita: 'vero', secondo: [], note: '', ...campi};
 }

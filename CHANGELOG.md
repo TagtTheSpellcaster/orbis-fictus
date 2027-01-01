@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.14.0 – 2027-01-01
+
+- Nella pagina «Calendario» ogni giorno si può scegliere, anche da tastiera: si vedono il giorno della settimana, le voci che vi cominciano o finiscono e le festività.
+- Dal giorno scelto si crea un evento scrivendone il nome: è una normale scheda, con inizio e fine in quel giorno. Un giorno può averne più d'uno.
+- Il formato dei dati non cambia.
+
 ## 0.13.0 – 2027-01-01
 
 - Secondo sole, da «Dati del mondo», per un pianeta in un sistema binario. Lontano: l'app calcola quando è accanto al sole principale, quando illumina la notte e in quali anni splende di più. Vicino: calcola le eclissi tra i due soli.

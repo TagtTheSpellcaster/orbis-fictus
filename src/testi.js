@@ -64,6 +64,15 @@ export const T = {
     senzaMese: 'Nell’anno, senza un mese previsto',
     nellAnno: n => n ? `${plurale(n, 'data', 'date')} nell’anno` : 'Nessuna data nell’anno',
     durataIgnota: 'durata non indicata',
+    vistaAiuto: 'Scegli un giorno per vedere che cosa vi accade o per segnarvi un evento. Da tastiera: Tab passa da un mese all’altro, le frecce da un giorno all’altro.',
+    // «Marte, 10 Gelo 312 d.F.»
+    giornoCompleto: (data, mondo, posto) => `${posto === null ? '' : `${mondo.settimana.giorni[posto].trim() || `giorno ${posto + 1}`}, `}${T.data({...data, circa: false}, mondo)}`,
+    casella: (data, altro) => [data, ...altro].join(' · '),
+    vociGiorno: n => plurale(n, 'data', 'date'),
+    giornoVuoto: 'Nessuna voce in questo giorno.',
+    nuovoEvento: 'Nuovo evento in questo giorno', creaEvento: 'Crea evento',
+    eventoCreato: nome => `Creato l’evento «${nome}».`,
+    chiudiGiorno: 'Chiudi il giorno',
     troppiGiorni: 'L’anno è troppo lungo per mostrare i singoli giorni.',
     durata: n => plurale(n, 'giorno', 'giorni'),
     riepilogo: (mesi, giorni) => !mesi ? 'Nessun mese definito: nelle date si usano i numeri.'
