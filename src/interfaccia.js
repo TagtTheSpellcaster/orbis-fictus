@@ -9,7 +9,7 @@ import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, REGOLE, LUNE_MASSIME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
-import {BIOMI, DIMENSIONI, GENERI, TECNOLOGIE} from './tabelle.js';
+import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
 import {leggiImportazione, confronta, componiImportazione} from './importa.js';
@@ -283,23 +283,27 @@ async function generaMondo() {
   const G = T.genera;
   let nuovo, seme = nuovoSeme();
   const aperti = new Set(['stato']); // gruppi aperti, conservati quando si rigenera
-  const casella = (tabella, testo = x => x.nome) => h('select', {onchange: aggiorna}, opzioni([['caso', G.caso], ...Object.entries(tabella).map(([k, x]) => [k, testo(x)])]));
+  const casella = (tabella, testo = x => x.nome) => h('select', {onchange: aggiorna}, opzioni([['caso', G.caso], ...Object.entries(tabella).map(([k, x]) => [k, testo(x, k)])]));
   const genere = casella(GENERI), bioma = casella(BIOMI), tecnologia = casella(TECNOLOGIE);
   const dimensione = casella(DIMENSIONI, x => G.dimensioneVoce(x.nome, x.schede));
   dimensione.value = 'medio';
+  const settimana = casella(SETTIMANE, (nome, n) => G.settimanaVoce(n, nome));
+  settimana.append(...opzioni([['nessuna', G.senzaSettimana]]));
   genere.setAttribute('autofocus', '');
   const campoSeme = h('input', {value: seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: aggiorna});
   const avviso = h('p', {class: 'avviso', role: 'status'}), riassunto = h('p', {role: 'status'}), dettagli = h('div');
 
   function aggiorna() {
     seme = campoSeme.value.trim() || seme;
-    const {mondo: m, scelte} = genera({seme, genere: genere.value, bioma: bioma.value, tecnologia: tecnologia.value, dimensione: dimensione.value, versione: VERSIONE});
+    const {mondo: m, scelte} = genera({seme, genere: genere.value, bioma: bioma.value, tecnologia: tecnologia.value, dimensione: dimensione.value, settimana: settimana.value, versione: VERSIONE});
     nuovo = m;
-    avviso.textContent = insolita(scelte.genere, scelte.tecnologia) ? G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome) : '';
+    const fermo = annoFermo(m.calendario, m.settimana);
+    avviso.textContent = [insolita(scelte.genere, scelte.tecnologia) && G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome), fermo && G.annoFermo(fermo, scelte.settimana)].filter(Boolean).join(' ');
     riassunto.replaceChildren(h('strong', {}, G.riassunto(m.titolo, m.voci.length, m.relazioni.length)));
     dettagli.replaceChildren(
       h('p', {}, m.descrizione.split('\n')[1]),
-      h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', '))),
+      h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', ')),
+        m.settimana && [h('br'), G.settimanaDi(m.settimana.nome ?? T.calendario.settimana, m.settimana.giorni)]),
       ...TIPI.map(t => [t, m.voci.filter(v => v.tipo === t)]).filter(([, voci]) => voci.length).map(([t, voci]) =>
         h('details', {open: aperti.has(t), ontoggle: e => { if (e.target.open) aperti.add(t); else aperti.delete(t); }},
           h('summary', {}, G.gruppo(T.tipi[t], voci.length)),
@@ -308,7 +312,7 @@ async function generaMondo() {
   aggiorna();
   const si = await chiedi(G.titolo, h('div', {class: 'genera'},
     h('p', {}, G.spiegazione),
-    h('div', {class: 'g2'}, campo(G.genere, genere), campo(G.bioma, bioma), campo(G.tecnologia, tecnologia), campo(G.dimensione, dimensione)),
+    h('div', {class: 'g2'}, campo(G.genere, genere), campo(G.bioma, bioma), campo(G.tecnologia, tecnologia), campo(G.dimensione, dimensione), campo(G.settimana, settimana, G.settimanaAiuto)),
     h('div', {class: 'seme'}, campo(G.seme, campoSeme, G.semeAiuto), bottone(G.rigenera, () => { campoSeme.value = nuovoSeme(); aggiorna(); })),
     avviso, h('h3', {}, G.anteprima), riassunto, dettagli), [['si', G.crea], ['', T.annulla]]);
   if (!si || mondo && !await lascia()) return;

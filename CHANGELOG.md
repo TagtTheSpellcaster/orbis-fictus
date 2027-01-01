@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.16.0 – 2027-01-01
+
+- I mondi generati hanno una settimana, da 5 a 12 giorni, con nomi adatti al tipo di mondo. Si sceglie il numero dei giorni, si lascia al caso oppure si fa a meno.
+- A caso, la settimana non è mai un divisore esatto dell'anno: ogni anno comincia in un giorno diverso. Se la scelta a mano lo è, un avviso lo dice.
+- I semi usati con la 0.15.0 danno le stesse schede e lo stesso calendario, con la settimana in più.
+- Il formato dei dati non cambia.
+
 ## 0.15.0 – 2027-01-01
 
 - La settimana può avere un nome proprio, per esempio «Decade»: compare nel titolo del riquadro e nelle festività legate a un suo giorno.

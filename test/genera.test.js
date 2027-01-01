@@ -5,9 +5,9 @@ import * as tabelle from '../src/tabelle.js';
 import {normalizza, scriviMondo, leggiMondo} from '../src/dati.js';
 import {compatibile} from '../src/relazioni.js';
 import {controlla} from '../src/controlli.js';
-import {fuoriCalendario, giorniAnno, statoConversione} from '../src/calendari.js';
+import {annoFermo, fuoriCalendario, giorniAnno, statoConversione} from '../src/calendari.js';
 
-const {ASSETTI, BIOMI, DIMENSIONI, FATTI, GENERI, STATI, SUONI, TECNOLOGIE, TEMI, VIETATE} = tabelle;
+const {ASSETTI, BIOMI, DIMENSIONI, FATTI, GENERI, GIORNI, MESI_STELLARI, SETTIMANE, STATI, SUONI, TECNOLOGIE, TEMI, VIETATE} = tabelle;
 // parole scritte nelle tabelle, da non confondere con quelle inventate
 const PAROLE = new Set(JSON.stringify(tabelle).toLowerCase().match(/\p{L}+/gu));
 
@@ -257,7 +257,40 @@ test('testi ricavati dai fatti: tutti usati, e solo dove il fatto è accaduto', 
   assert.deepEqual(modelli.filter(x => !x.n).map(x => `${x.tipo}/${x.chiave}`), []);
 });
 
+test('settimana: a caso, scelta o assente', () => {
+  const viste = new Set();
+  ognuno((m, s, dove) => {
+    const {giorni, primo, nome} = m.settimana, n = giorni.length;
+    viste.add(n);
+    assert.ok(n === s.settimana && n >= 5 && n <= 12 && primo >= 1 && primo <= n && new Set(giorni).size === n, dove);
+    assert.equal(annoFermo(m.calendario, m.settimana), null, dove);
+    assert.equal(nome, n === 7 ? undefined : SETTIMANE[n], dove);
+    assert.equal(giorni.at(-1), GIORNI[s.genere].split(' ').at(-1), dove);
+  });
+  assert.equal(viste.size, 8);
+  // cambiarla non tocca il resto del mondo
+  const senza = ({mondo: {settimana, descrizione, ...resto}}) => impronta(resto);
+  for (const x of combinazioni.filter((_, i) => i % 50 === 0)) {
+    const a = genera(x);
+    for (const settimana of ['nessuna', 5, '10', 12]) {
+      const b = genera({...x, settimana});
+      assert.equal(senza(b), senza(a));
+      assert.equal(b.mondo.settimana?.giorni.length, settimana === 'nessuna' ? undefined : Number(settimana));
+      assert.ok(b.mondo.descrizione.includes(settimana === 'nessuna' ? 'senza settimana' : `settimana di ${settimana} giorni`));
+      assert.equal(impronta(genera(b.scelte).mondo), impronta(b.mondo));
+    }
+    for (const settimana of ['caso', 99, 'constructor', null]) assert.equal(impronta(genera({...x, settimana}).mondo), impronta(a.mondo));
+  }
+});
+
 test('tabelle complete', () => {
+  const mesi = new Set([MESI_STELLARI, ...Object.values(BIOMI).map(b => b.mesi ?? '')].join(' ').split(' '));
+  assert.deepEqual(Object.keys(GIORNI), Object.keys(GENERI));
+  for (const [k, x] of Object.entries(GIORNI)) {
+    const giorni = x.split(' ');
+    assert.ok(giorni.length === 12 && new Set(giorni.map(g => g.slice(0, 3))).size === 12, k);
+    assert.deepEqual(giorni.filter(g => mesi.has(g)), [], k);
+  }
   for (const [k, g] of Object.entries(GENERI)) {
     for (const s of g.suoni) assert.ok(SUONI[s], `${k}: ${s}`);
     // servono suoni diversi per ogni famiglia di lingue

@@ -856,3 +856,19 @@ export const ETNONIMI = [['eni', 'enico'], ['ani', 'anico'], ['iti', 'itico'], [
 export const VIETATE = /hind[ui]|islam|allah|buddh|crist[oi]|gesu|caz|merd|cul[oiae]|fi[cg]a|troi|negr|nigg|put+an|stron|pene|tett|nazi|hitl|minch|coglio|sess|anal|fuck|shit|cunt|cock|rape|porn|pis[sc]|vagin|orgasm|scop[ao]|bomb/;
 
 export const MESI_STELLARI = 'Alfa Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Sigma';
+
+// Nome della suddivisione secondo il numero dei giorni
+export const SETTIMANE = {5: 'Pentade', 6: 'Esade', 7: 'Settimana', 8: 'Ottava', 9: 'Novena', 10: 'Decade', 11: 'Endecade', 12: 'Dodecade'};
+// Giorni della settimana per tipo di mondo, diversi dai mesi e tra loro nelle prime tre lettere, che fanno da intestazione.
+// L'ultimo è il giorno di festa e c'è sempre.
+export const GIORNI = {
+  high: 'Corona Drago Runa Spada Quercia Argento Torre Arpa Scudo Mago Liuto Riposo',
+  low: 'Aratro Mulino Bottega Mercato Telaio Incudine Pane Stalla Dogana Cantina Taverna Riposo',
+  dark: 'Ossa Spina Cera Sangue Ruggine Lanterna Digiuno Forca Veglia Campana Ceppo Lutto',
+  storico: 'Luna Marte Mercurio Giove Venere Saturno Foro Legge Conio Censo Armi Festa',
+  mito: 'Caos Titano Oracolo Ninfa Ariete Fato Eroe Lira Fulmine Tridente Anfora Offerta',
+  steam: 'Caldaia Pistone Valvola Carbone Ottone Bullone Ciminiera Telegrafo Binario Manometro Turno Festa',
+  fantascienza: 'Avvio Ciclo Turno Verifica Scambio Rotta Nucleo Sonda Codice Orbita Segnale Libero',
+  spaceopera: 'Trono Flotta Ammiraglio Cometa Nebulosa Pulsar Vessillo Quasar Alleanza Esilio Porta Tregua',
+  apocalisse: 'Acqua Scorie Rottame Filtro Razione Bunker Ronda Sirena Scavo Baratto Maschera Conta',
+};

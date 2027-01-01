@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1uNnipyCSxFbOEstPL22prs7GndggC+mFBEXSw5SgTs='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TDxF7IEXgiUruYe4I2BWiOVGDaB8V4N0PZYxdxd0ICU='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -689,6 +689,11 @@ const T = {
     tecnologia: 'Livello tecnologico',
     dimensione: 'Dimensione',
     caso: 'A caso',
+    settimana: 'Settimana', senzaSettimana: 'Nessuna',
+    settimanaAiuto: 'A caso, ogni anno comincia in un giorno diverso. Cambiarla non cambia le schede.',
+    settimanaVoce: (n, nome) => `${n} giorni${nome === 'Settimana' ? '' : ` (${nome})`}`,
+    settimanaDi: (nome, giorni) => `${nome}: ${giorni.join(', ')}`,
+    annoFermo: (durata, giorni) => `L’anno di questo mondo dura ${durata} giorni, un multiplo esatto di ${giorni}: ogni anno comincerà nello stesso giorno della settimana.`,
     dimensioneVoce: (nome, n) => `${nome}, circa ${n} voci`,
     seme: 'Seme',
     semeAiuto: 'Con le stesse scelte e la stessa versione dell’app, lo stesso seme dà lo stesso mondo.',
@@ -2781,6 +2786,22 @@ const VIETATE = /hind[ui]|islam|allah|buddh|crist[oi]|gesu|caz|merd|cul[oiae]|fi
 
 const MESI_STELLARI = 'Alfa Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Sigma';
 
+// Nome della suddivisione secondo il numero dei giorni
+const SETTIMANE = {5: 'Pentade', 6: 'Esade', 7: 'Settimana', 8: 'Ottava', 9: 'Novena', 10: 'Decade', 11: 'Endecade', 12: 'Dodecade'};
+// Giorni della settimana per tipo di mondo, diversi dai mesi e tra loro nelle prime tre lettere, che fanno da intestazione.
+// L'ultimo è il giorno di festa e c'è sempre.
+const GIORNI = {
+  high: 'Corona Drago Runa Spada Quercia Argento Torre Arpa Scudo Mago Liuto Riposo',
+  low: 'Aratro Mulino Bottega Mercato Telaio Incudine Pane Stalla Dogana Cantina Taverna Riposo',
+  dark: 'Ossa Spina Cera Sangue Ruggine Lanterna Digiuno Forca Veglia Campana Ceppo Lutto',
+  storico: 'Luna Marte Mercurio Giove Venere Saturno Foro Legge Conio Censo Armi Festa',
+  mito: 'Caos Titano Oracolo Ninfa Ariete Fato Eroe Lira Fulmine Tridente Anfora Offerta',
+  steam: 'Caldaia Pistone Valvola Carbone Ottone Bullone Ciminiera Telegrafo Binario Manometro Turno Festa',
+  fantascienza: 'Avvio Ciclo Turno Verifica Scambio Rotta Nucleo Sonda Codice Orbita Segnale Libero',
+  spaceopera: 'Trono Flotta Ammiraglio Cometa Nebulosa Pulsar Vessillo Quasar Alleanza Esilio Porta Tregua',
+  apocalisse: 'Acqua Scorie Rottame Filtro Razione Bunker Ronda Sirena Scavo Baratto Maschera Conta',
+};
+
 // Generatore di mondi. Lo stesso seme con le stesse scelte dà lo stesso mondo, tranne identificatori e date reali.
 // Nessun accesso al browser.
 
@@ -2898,6 +2919,18 @@ function creaNomi(c) {
 
 /* ---------- calendario ---------- */
 
+// `voluta` è un numero di giorni, 'nessuna', o altro per lasciar decidere il seme: allora si evitano le settimane
+// che dividono esattamente l'anno, così ogni anno comincia in un giorno diverso. → {quanti, settimana}
+function creaSettimana(caso, voluta, genere, durata) {
+  if (voluta === 'nessuna') return {quanti: voluta};
+  const tutte = Object.keys(SETTIMANE).map(Number);
+  // la lunghezza ha una sequenza sua: sceglierla a mano dà gli stessi nomi
+  const quanti = tutte.find(n => String(n) === String(voluta)) ?? caso('settimana').uno(tutte.filter(n => durata % n));
+  const c = caso('giorni'), nomi = GIORNI[genere].split(' '), festa = nomi.pop();
+  const settimana = {giorni: [...c.alcuni(nomi, quanti - 1), festa], primo: c.intero(1, quanti)};
+  return {quanti, settimana: quanti === 7 ? settimana : {nome: SETTIMANE[quanti], ...settimana}};
+}
+
 // Divide i giorni dell'anno: mesi uguali con il resto distribuito, oppure con un mese breve alla fine
 function componiMesi(c, nomi, giorni) {
   const n = nomi.length, breve = c.prob(.3) ? c.intero(4, 9) : 0, lunghi = breve ? n - 1 : n;
@@ -2977,6 +3010,10 @@ function genera(richieste) {
   mondo.era = era;
   mondo.annoCorrente = oggi;
   mondo.calendario = {nome: nomeCalendario, mesi: componiMesi(cc, cc.alcuni(stagioni, cc.intero(8, 12)), cc.intero(320, 400))};
+  // non fa parte della chiave: il resto del mondo non ne dipende
+  const {quanti, settimana} = creaSettimana(caso, richieste.settimana, scelte.genere, giorniAnno(mondo.calendario.mesi));
+  scelte.settimana = quanti;
+  if (settimana) mondo.settimana = settimana;
   if (N.madri) {
     // il calendario di un popolo: stesso anno, mesi con nomi nella sua lingua
     const p = popoli.at(-1), mesi = Array.from({length: cc.intero(6, 10)}, () => nomi.generico(p.l));
@@ -3056,7 +3093,7 @@ function genera(richieste) {
   // con questi dati si può generare di nuovo lo stesso mondo
   const programma = richieste.versione ? ` da Orbis Fictus ${richieste.versione}` : '';
   const quadro = [testi.riempi(TEMI[tema].testo, {r: risorse[0]}), N.stati > 1 && ASSETTI[assetto].testo].filter(Boolean).join(' ');
-  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n${quadro}\n\nMondo generato${programma} con il seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}.`;
+  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n${quadro}\n\nMondo generato${programma} con il seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}, ${settimana ? `settimana di ${quanti} giorni` : 'senza settimana'}.`;
   return {mondo, scelte, impianto: {tema, assetto, N}};
 }
 
@@ -3896,7 +3933,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.15.0';
+const VERSIONE = '0.16.0';
 
 /* ---------- elementi ---------- */
 
@@ -4163,23 +4200,27 @@ async function generaMondo() {
   const G = T.genera;
   let nuovo, seme = nuovoSeme();
   const aperti = new Set(['stato']); // gruppi aperti, conservati quando si rigenera
-  const casella = (tabella, testo = x => x.nome) => h('select', {onchange: aggiorna}, opzioni([['caso', G.caso], ...Object.entries(tabella).map(([k, x]) => [k, testo(x)])]));
+  const casella = (tabella, testo = x => x.nome) => h('select', {onchange: aggiorna}, opzioni([['caso', G.caso], ...Object.entries(tabella).map(([k, x]) => [k, testo(x, k)])]));
   const genere = casella(GENERI), bioma = casella(BIOMI), tecnologia = casella(TECNOLOGIE);
   const dimensione = casella(DIMENSIONI, x => G.dimensioneVoce(x.nome, x.schede));
   dimensione.value = 'medio';
+  const settimana = casella(SETTIMANE, (nome, n) => G.settimanaVoce(n, nome));
+  settimana.append(...opzioni([['nessuna', G.senzaSettimana]]));
   genere.setAttribute('autofocus', '');
   const campoSeme = h('input', {value: seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: aggiorna});
   const avviso = h('p', {class: 'avviso', role: 'status'}), riassunto = h('p', {role: 'status'}), dettagli = h('div');
 
   function aggiorna() {
     seme = campoSeme.value.trim() || seme;
-    const {mondo: m, scelte} = genera({seme, genere: genere.value, bioma: bioma.value, tecnologia: tecnologia.value, dimensione: dimensione.value, versione: VERSIONE});
+    const {mondo: m, scelte} = genera({seme, genere: genere.value, bioma: bioma.value, tecnologia: tecnologia.value, dimensione: dimensione.value, settimana: settimana.value, versione: VERSIONE});
     nuovo = m;
-    avviso.textContent = insolita(scelte.genere, scelte.tecnologia) ? G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome) : '';
+    const fermo = annoFermo(m.calendario, m.settimana);
+    avviso.textContent = [insolita(scelte.genere, scelte.tecnologia) && G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome), fermo && G.annoFermo(fermo, scelte.settimana)].filter(Boolean).join(' ');
     riassunto.replaceChildren(h('strong', {}, G.riassunto(m.titolo, m.voci.length, m.relazioni.length)));
     dettagli.replaceChildren(
       h('p', {}, m.descrizione.split('\n')[1]),
-      h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', '))),
+      h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', ')),
+        m.settimana && [h('br'), G.settimanaDi(m.settimana.nome ?? T.calendario.settimana, m.settimana.giorni)]),
       ...TIPI.map(t => [t, m.voci.filter(v => v.tipo === t)]).filter(([, voci]) => voci.length).map(([t, voci]) =>
         h('details', {open: aperti.has(t), ontoggle: e => { if (e.target.open) aperti.add(t); else aperti.delete(t); }},
           h('summary', {}, G.gruppo(T.tipi[t], voci.length)),
@@ -4188,7 +4229,7 @@ async function generaMondo() {
   aggiorna();
   const si = await chiedi(G.titolo, h('div', {class: 'genera'},
     h('p', {}, G.spiegazione),
-    h('div', {class: 'g2'}, campo(G.genere, genere), campo(G.bioma, bioma), campo(G.tecnologia, tecnologia), campo(G.dimensione, dimensione)),
+    h('div', {class: 'g2'}, campo(G.genere, genere), campo(G.bioma, bioma), campo(G.tecnologia, tecnologia), campo(G.dimensione, dimensione), campo(G.settimana, settimana, G.settimanaAiuto)),
     h('div', {class: 'seme'}, campo(G.seme, campoSeme, G.semeAiuto), bottone(G.rigenera, () => { campoSeme.value = nuovoSeme(); aggiorna(); })),
     avviso, h('h3', {}, G.anteprima), riassunto, dettagli), [['si', G.crea], ['', T.annulla]]);
   if (!si || mondo && !await lascia()) return;

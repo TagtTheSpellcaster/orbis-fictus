@@ -2,7 +2,7 @@
 // Nessun accesso al browser.
 import {aggiungiCalendario, aggiungiRelazione, aggiungiVoce, nuovaRelazione, nuovaVoce, nuovoCalendario, nuovoMondo} from './operazioni.js';
 import {giorniAnno} from './calendari.js';
-import {ARTICOLI, ASSETTI, BIOMI, CARATTERI, DEBOLEZZE, DIMENSIONI, ETNONIMI, EVENTI, FATTI, FIGURE, FORZE, GENERI, INSEDIAMENTI, LEGAMI, MESI_STELLARI, MUTAMENTI, PIANETI, RADICI, RESTI, RUOLI, SCRITTURE, SPAZIO, STATI, SUONI, TECNOLOGIE, TEMI, TRATTI, VIETATE, VITE_MODERNE} from './tabelle.js';
+import {ARTICOLI, ASSETTI, BIOMI, CARATTERI, DEBOLEZZE, DIMENSIONI, ETNONIMI, EVENTI, FATTI, FIGURE, FORZE, GENERI, GIORNI, INSEDIAMENTI, LEGAMI, MESI_STELLARI, MUTAMENTI, PIANETI, RADICI, RESTI, RUOLI, SCRITTURE, SETTIMANE, SPAZIO, STATI, SUONI, TECNOLOGIE, TEMI, TRATTI, VIETATE, VITE_MODERNE} from './tabelle.js';
 
 /* ---------- caso ---------- */
 
@@ -118,6 +118,18 @@ function creaNomi(c) {
 
 /* ---------- calendario ---------- */
 
+// `voluta` è un numero di giorni, 'nessuna', o altro per lasciar decidere il seme: allora si evitano le settimane
+// che dividono esattamente l'anno, così ogni anno comincia in un giorno diverso. → {quanti, settimana}
+function creaSettimana(caso, voluta, genere, durata) {
+  if (voluta === 'nessuna') return {quanti: voluta};
+  const tutte = Object.keys(SETTIMANE).map(Number);
+  // la lunghezza ha una sequenza sua: sceglierla a mano dà gli stessi nomi
+  const quanti = tutte.find(n => String(n) === String(voluta)) ?? caso('settimana').uno(tutte.filter(n => durata % n));
+  const c = caso('giorni'), nomi = GIORNI[genere].split(' '), festa = nomi.pop();
+  const settimana = {giorni: [...c.alcuni(nomi, quanti - 1), festa], primo: c.intero(1, quanti)};
+  return {quanti, settimana: quanti === 7 ? settimana : {nome: SETTIMANE[quanti], ...settimana}};
+}
+
 // Divide i giorni dell'anno: mesi uguali con il resto distribuito, oppure con un mese breve alla fine
 function componiMesi(c, nomi, giorni) {
   const n = nomi.length, breve = c.prob(.3) ? c.intero(4, 9) : 0, lunghi = breve ? n - 1 : n;
@@ -197,6 +209,10 @@ export function genera(richieste) {
   mondo.era = era;
   mondo.annoCorrente = oggi;
   mondo.calendario = {nome: nomeCalendario, mesi: componiMesi(cc, cc.alcuni(stagioni, cc.intero(8, 12)), cc.intero(320, 400))};
+  // non fa parte della chiave: il resto del mondo non ne dipende
+  const {quanti, settimana} = creaSettimana(caso, richieste.settimana, scelte.genere, giorniAnno(mondo.calendario.mesi));
+  scelte.settimana = quanti;
+  if (settimana) mondo.settimana = settimana;
   if (N.madri) {
     // il calendario di un popolo: stesso anno, mesi con nomi nella sua lingua
     const p = popoli.at(-1), mesi = Array.from({length: cc.intero(6, 10)}, () => nomi.generico(p.l));
@@ -276,7 +292,7 @@ export function genera(richieste) {
   // con questi dati si può generare di nuovo lo stesso mondo
   const programma = richieste.versione ? ` da Orbis Fictus ${richieste.versione}` : '';
   const quadro = [testi.riempi(TEMI[tema].testo, {r: risorse[0]}), N.stati > 1 && ASSETTI[assetto].testo].filter(Boolean).join(' ');
-  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n${quadro}\n\nMondo generato${programma} con il seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}.`;
+  mondo.descrizione = `${G.nome} · ${BIOMI[scelte.bioma].nome} · ${E.nome}.\n${quadro}\n\nMondo generato${programma} con il seme «${scelte.seme}», dimensione ${N.nome.toLowerCase()}, ${settimana ? `settimana di ${quanti} giorni` : 'senza settimana'}.`;
   return {mondo, scelte, impianto: {tema, assetto, N}};
 }
 
