@@ -6,7 +6,7 @@ import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dat
 import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 
 const STILI = Object.keys(Disegno.STILI);
@@ -77,6 +77,42 @@ test('le modifiche a mano valgono per una sola geografia', () => {
   const p = nuovaMappa({seme: 'a', modifiche: {x: {nome: 'y'}}});
   assert.deepEqual(conScelte(p, {stile: 'antica', seme: 'a'}).modifiche, p.modifiche);
   assert.deepEqual(conScelte(p, {acqua: 6}).modifiche, {});
+});
+
+test('modifiche: si aggiungono, si tolgono e non toccano il resto', () => {
+  const p = nuovaMappa(), a = conModifica(p, 'citta/A', {nome: 'B', rango: 0}), b = conModifica(a, 'citta/A', {nome: null});
+  assert.deepEqual([p.modifiche, a.modifiche, b.modifiche], [{}, {'citta/A': {nome: 'B', rango: 0}}, {'citta/A': {rango: 0}}]);
+  assert.deepEqual(conModifica(b, 'citta/A', {rango: null}).modifiche, {});
+  const {chiave, mappa} = conCitta(b, [5, 6], 'Nuova', 'k1');
+  assert.deepEqual([chiave, mappa.modifiche[chiave]], ['citta/#k1', {nome: 'Nuova', punto: [5, 6]}]);
+  assert.deepEqual(senzaCitta(mappa, chiave), b);
+  assert.deepEqual(senzaCitta(b, 'citta/A').modifiche, {'citta/A': {rango: 0, tolta: true}});
+  const r = normalizza(grezzo({mappa}));
+  assert.deepEqual([r.mondo.mappa, r.problemi], [mappa, []]);
+});
+
+test('spostare: dentro la cornice, il nome di una città si misura dalla città', () => {
+  assert.deepEqual(nelFoglio([-5, 9999]), [14, FOGLIO.a - 14]);
+  const citta = {punto: [100, 200], centro: [130, 205]};
+  assert.deepEqual(spostaElemento(citta, 'punto', 10.04, -5), {punto: [110, 195]});
+  assert.deepEqual(spostaElemento(citta, 'scritta', 10, 5), {scritta: [40, 10]});
+  assert.deepEqual(spostaElemento({punto: null, centro: [130, 205]}, 'scritta', 10, 5), {scritta: [140, 210]});
+});
+
+test('disegno con modifiche: città spostata, aggiunta, tolta, scritta e importanza', () => {
+  const t = terreni.get('costa'), [a, b] = t.citta, catena = t.catene[0];
+  let p = nuovaMappa({seme: 'orbis'});
+  p = conModifica(p, a.chiave, {punto: [700, 400], rango: 2});
+  p = conModifica(p, catena.chiave, {scritta: [500, 300]});
+  p = senzaCitta(p, b.chiave);
+  const nome = nomeCitta(t.citta.map(c => c.nome), 'x'), c = conCitta(p, [650, 450], nome, 'z'), d = disegnaMappa(t, c.mappa, 'M'), di = k => d.elementi.find(e => e.chiave === k);
+  assert.ok(nome && !t.citta.some(x => x.nome === nome));
+  assert.deepEqual([di(a.chiave).punto, di(a.chiave).rango, di(c.chiave).aggiunta, di(c.chiave).nome], [[700, 400], 2, true, nome]);
+  assert.ok(!di(b.chiave) && d.tolte.length === 1 && d.tolte[0].chiave === b.chiave);
+  assert.ok(Math.hypot(di(catena.chiave).centro[0] - 500, di(catena.chiave).centro[1] - 300) < 1);
+  assert.deepEqual([d.elementi[0].nome, d.elementi[0].originale], ['M', 'M']);
+  assert.doesNotMatch(d.svg, /NaN|undefined/);
+  assert.deepEqual(disegnaMappa(t, nuovaMappa({seme: 'orbis'}), 'M').tolte, []);
 });
 
 test('zoom: nei limiti, e il punto sotto il puntatore resta fermo', () => {

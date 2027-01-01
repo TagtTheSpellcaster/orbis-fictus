@@ -1,5 +1,14 @@
 # Modifiche
 
+## 1.5.0 – 2027-01-01
+
+- Città e nomi inventati si modificano sulla mappa: un clic li sceglie, il trascinamento li sposta, il doppio clic ne cambia il nome. Da tastiera: `Maiusc` e frecce, `Invio`, `Canc`. Le strade seguono le città.
+- Si possono aggiungere città, toglierle e cambiarne l'importanza. Nomi e città eliminati si rimettono dal loro elenco.
+- I nomi che non hanno trovato posto sono elencati e si mettono sulla mappa a mano.
+- Ogni modifica si annulla dal pulsante in alto, senza perdere zoom e posizione.
+- Cambiando seme, forma, monti, boschi o acqua le modifiche a mano si perdono: l'app lo dice nell'anteprima e chiede conferma.
+- Il formato dei dati non cambia e il lettore per Arcana Narrativa non va rigenerato. L'app pesa circa 22 KB in più.
+
 ## 1.4.0 – 2027-01-01
 
 - La mappa nasce con un mondo intero: stati con i confini, città, strade e nomi di mari, monti, boschi, laghi e fiumi. Usa il motore di Theatrum Orbis 1.0.1, copiato senza modifiche.

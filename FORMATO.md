@@ -259,7 +259,7 @@ Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 
 - Il mondo disegnato (coste, monti, fiumi, stati, città, strade, nomi) si calcola e non si salva. Una modifica che cambi la geografia richiede un nuovo numero di `generatore`.
 - `generatore` 2 è il motore 1 di Theatrum Orbis. L'app contiene solo questo.
-- Una mappa con `generatore` 1 (app 1.2 e 1.3) non ha `acqua`, `nomi` e `modifiche`. Si disegna con il generatore 2 e i valori predefiniti: nelle forme regionali le coste sono le stesse, nel `planisfero` no e l'app avvisa. Resta 1 finché l'autore non conferma la mappa.
+- Una mappa con `generatore` 1 (app 1.2 e 1.3) non ha `acqua`, `nomi` e `modifiche`. Si disegna con il generatore 2 e i valori predefiniti: nelle forme regionali le coste sono le stesse, nel `planisfero` no e l'app avvisa. Resta 1 finché l'autore non conferma la mappa o non la modifica a mano.
 - Una mappa con un `generatore` sconosciuto va conservata così com'è.
 - Senza `posizione` un luogo è da collocare. Se la voce cambia tipo la posizione si conserva, ma non si mostra.
 - Cambiare o togliere la mappa non modifica le posizioni. Un luogo in mare viene segnalato, non corretto.

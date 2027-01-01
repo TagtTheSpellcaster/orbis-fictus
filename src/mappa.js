@@ -19,7 +19,35 @@ export const creaTerreno = ({seme, forma, montagne, foreste, acqua}) => Terreno.
 // → {svg, stile, …}: il disegno come testo. La mappa porta il titolo del mondo, se non è stato cambiato a mano.
 export function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo) {
   const chiave = `titolo/${terreno.titolo}`, carta = Terreno.applica(terreno, titolo ? {...modifiche, [chiave]: {nome: titolo, ...modifiche[chiave]}} : modifiche);
-  return {...Disegno.disegna(carta, stileDi(stile), {nomi}), stile: stileDi(stile)};
+  const d = Disegno.disegna(carta, stileDi(stile), {nomi});
+  if (titolo) d.elementi[0].originale = titolo; // il primo elemento è il titolo
+  return {...d, stile: stileDi(stile), tolte: carta.tolte ?? []};
+}
+
+// Cambia `nome`, `punto`, `scritta`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
+export function conModifica(p, chiave, cambi) {
+  const {[chiave]: prima, ...altre} = p.modifiche, resto = Object.entries({...prima, ...cambi}).filter(([, v]) => v !== null);
+  return {...p, modifiche: resto.length ? {...altre, [chiave]: Object.fromEntries(resto)} : altre};
+}
+// Una città in più. La sua chiave è casuale: non torna mai a indicarne un'altra.
+export function conCitta(p, punto, nome, id) {
+  const chiave = Terreno.AGGIUNTA + id;
+  return {chiave, mappa: conModifica(p, chiave, {nome, punto})};
+}
+// Le città inventate lasciano un segno e si possono rimettere; quelle aggiunte spariscono.
+export function senzaCitta(p, chiave) {
+  if (!chiave.startsWith(Terreno.AGGIUNTA)) return conModifica(p, chiave, {tolta: true});
+  const {[chiave]: _, ...modifiche} = p.modifiche;
+  return {...p, modifiche};
+}
+export const nomeCitta = (presenti, seme) => Terreno.inventaNome(presenti, seme);
+const MARGINE = 14;
+// Un punto dentro la cornice, al decimo di unità
+export const nelFoglio = ([x, y]) => [Math.max(MARGINE, Math.min(FOGLIO.l - MARGINE, x)), Math.max(MARGINE, Math.min(FOGLIO.a - MARGINE, y))].map(v => Math.round(v * 10) / 10);
+// Lo spostamento di una città o di una scritta, come si salva. Il nome di una città si misura dalla città.
+export function spostaElemento({punto, centro}, parte, dx, dy) {
+  const da = parte === 'punto' ? punto : centro, a = nelFoglio([da[0] + dx, da[1] + dy]);
+  return parte === 'punto' ? {punto: a} : {scritta: punto ? a.map((v, i) => Math.round((v - punto[i]) * 10) / 10) : a};
 }
 export const suTerra = (terreno, {x, y}) => terreno.dentro(x * FOGLIO.l, y * FOGLIO.a) && Boolean(terreno.terra(terreno.cella(x * FOGLIO.l, y * FOGLIO.a)));
 

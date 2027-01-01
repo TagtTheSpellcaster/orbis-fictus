@@ -19,7 +19,7 @@ button,.bottone{cursor:pointer;text-decoration:none;display:inline-block}
 .pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input,textarea,select{width:100%}
 ::placeholder{color:var(--mut);opacity:1}
-input[type=checkbox]{width:auto;accent-color:var(--acc)}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--acc)}
 textarea{resize:vertical;min-height:64px}
 textarea.lungo{min-height:200px}
 label{display:block;font-size:13px;color:var(--mut);margin:0 0 10px}
@@ -171,6 +171,23 @@ button:disabled{opacity:.4;cursor:default}
 .foglio svg{position:absolute;inset:0;display:block;width:100%;height:100%}
 .zoom{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
 .zoom button{min-width:36px}
+/* i luoghi stanno sopra il disegno, ma il puntatore raggiunge anche le città e i nomi sotto */
+.segni{pointer-events:none}
+.segni a,.mossa .segni{pointer-events:auto}
+.mappa .foglio [data-k]{cursor:pointer}
+.foglio .via{visibility:hidden}
+.scelta{pointer-events:none;overflow:visible}
+.scelta rect{fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
+.posa,.posa .foglio [data-k]{cursor:crosshair}
+.posa .segni a{pointer-events:none;opacity:.6}
+.posare{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:6px 14px;background:var(--pan);border:1px solid var(--bordo);border-radius:6px}
+.riquadro .scrittura{position:absolute;margin:0;padding:2px 8px;text-align:center;user-select:text;cursor:text}
+.stato-mappa{min-height:24px;margin-bottom:6px}
+.stato-mappa p{margin:0}
+.ritocchi{margin-bottom:18px}
+.ritocchi .spunta{padding:3px 0}
+.ritocchi .row button{padding:4px 8px}
+.ritocchi>button,.ritocchi details{margin-top:8px}
 .segni a:hover text{text-decoration:underline}
 .segni a:focus-visible,.segni:focus-visible{outline:3px solid var(--segno);outline-offset:2px}
 .segni [data-scelto] circle{stroke:var(--segno);stroke-width:2;r:6px}
