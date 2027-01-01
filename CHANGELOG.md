@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.17.0 – 2027-01-01
+
+- Nelle schede, inizio e fine mostrano anche il giorno della settimana, se la data è completa e non «circa».
+- Il lettore per Arcana Narrativa comprende il giorno della settimana, la settimana del mondo e le festività: quelle collegate a ogni scheda e l'elenco completo, con i giorni in cui cadono nell'anno corrente. Converte in modo corretto anche i calendari lunari. Va rigenerato in quel repository.
+- Il formato dei dati non cambia.
+
 ## 0.16.0 – 2027-01-01
 
 - I mondi generati hanno una settimana, da 5 a 12 giorni, con nomi adatti al tipo di mondo. Si sceglie il numero dei giorni, si lascia al caso oppure si fa a meno.

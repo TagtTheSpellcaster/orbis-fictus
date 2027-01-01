@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TDxF7IEXgiUruYe4I2BWiOVGDaB8V4N0PZYxdxd0ICU='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-32jYotdVVR0oXMWqqh/WbfWQ4OK7HZ/at0yFSa5G55Y='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -258,7 +258,7 @@ const T = {
     durataIgnota: 'durata non indicata',
     vistaAiuto: 'Scegli un giorno per vedere che cosa vi accade o per segnarvi un evento. Da tastiera: Tab passa da un mese all’altro, le frecce da un giorno all’altro.',
     // «Marte, 10 Gelo 312 d.F.»
-    giornoCompleto: (data, mondo, posto) => `${posto === null ? '' : `${mondo.settimana.giorni[posto].trim() || `giorno ${posto + 1}`}, `}${T.data({...data, circa: false}, mondo)}`,
+    giornoCompleto: (data, mondo, posto) => `${posto === null ? '' : `${mondo.settimana.giorni[posto].trim() || `giorno ${posto + 1}`}, `}${T.data(data, mondo)}`,
     casella: (data, altro) => [data, ...altro].join(' · '),
     vociGiorno: n => plurale(n, 'data', 'date'),
     giornoVuoto: 'Nessuna voce in questo giorno.',
@@ -487,6 +487,11 @@ const T = {
       numeroFuori: 'in quel periodo non cade mai così tante volte',
       troppoLunga: 'dura più di un anno: nel calendario si ferma a un anno',
       sconosciuta: 'usa una regola non prevista da questa versione: resta nel file, ma non compare nel calendario',
+    },
+    // mesi: [{mese, tratti}] di un anno. Oltre qualche data basta il numero: la regola dice già quando
+    nellAnnoDi(anno, mesi, mondo) {
+      const volte = mesi.reduce((s, x) => s + x.tratti.length, 0), nome = n => mondo.calendario.mesi[n - 1].nome.trim() || `(mese ${n})`;
+      return `Nel ${conEra(String(anno), mondo.era)}: ${!volte ? 'non cade' : volte > 6 ? `${volte} volte` : mesi.map(x => `${T.festivita.tratti(x.tratti)} ${nome(x.mese)}`).join('; ')}`;
     },
     tratti: x => x.map(({da, a}) => da === a ? da : `${da}–${a}`).join(', '),
     nellAnno: n => plurale(n, 'festività', 'festività'),
@@ -1000,6 +1005,9 @@ function giornoSettimana(d, calendario, settimana) {
   const n = contaGiorni(d, mesi) - giorniAnno(mesi) + settimana.primo - 1;
   return Number.isSafeInteger(n) ? (n % quanti + quanti) % quanti : null;
 }
+
+// Come sopra per una data di una scheda: solo se indica un giorno preciso
+const postoInSettimana = (d, mondo) => d.circa || d.giorno === null ? null : giornoSettimana(d, mondo.calendario, mondo.settimana);
 
 // Durata dell'anno, se è un multiplo della settimana: ogni anno comincia allora nello stesso giorno. Altrimenti null
 function annoFermo(calendario, settimana) {
@@ -3933,7 +3941,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.16.0';
+const VERSIONE = '0.17.0';
 
 /* ---------- elementi ---------- */
 
@@ -5113,7 +5121,7 @@ const collegamento = id => indice.voci.has(id) ? h('a', {href: `#v/${id}`}, nome
 const elencoNomi = ids => ids.map((id, i) => [i ? ', ' : '', collegamento(id)]);
 const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o.verita]);
 
-const dataConvertita = d => [T.data(d, mondo), (mondo.calendari ?? []).map(c => {
+const dataConvertita = d => [T.calendario.giornoCompleto(d, mondo, postoInSettimana(d, mondo)), (mondo.calendari ?? []).map(c => {
   const x = converti(d, mondo.calendario, c, mondo.lune);
   return x && h('div', {class: 'mut'}, T.convertita(x, d.circa, c));
 }), fasiData(d)];

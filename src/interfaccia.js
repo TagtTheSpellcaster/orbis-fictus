@@ -1,7 +1,7 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
-import {leggiMesi, leggiDurata, leggiPeriodo, SOLI, giorniAnno, annoFermo, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate, FASI} from './calendari.js';
+import {leggiMesi, leggiDurata, leggiPeriodo, SOLI, giorniAnno, annoFermo, giornoSettimana, postoInSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate, FASI} from './calendari.js';
 import {statoLuna, faseLuna, fasiAnno} from './lune.js';
 import {statoSole, epocaSole, soleAnno, posizioneSole, splendoreSole} from './sole.js';
 import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste, prossimeVolte, celeste} from './festivita.js';
@@ -1196,7 +1196,7 @@ const collegamento = id => indice.voci.has(id) ? h('a', {href: `#v/${id}`}, nome
 const elencoNomi = ids => ids.map((id, i) => [i ? ', ' : '', collegamento(id)]);
 const segno = o => o.verita !== 'vero' && h('span', {class: 'segno'}, T.verita[o.verita]);
 
-const dataConvertita = d => [T.data(d, mondo), (mondo.calendari ?? []).map(c => {
+const dataConvertita = d => [T.calendario.giornoCompleto(d, mondo, postoInSettimana(d, mondo)), (mondo.calendari ?? []).map(c => {
   const x = converti(d, mondo.calendario, c, mondo.lune);
   return x && h('div', {class: 'mut'}, T.convertita(x, d.circa, c));
 }), fasiData(d)];

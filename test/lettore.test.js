@@ -55,6 +55,50 @@ test('inizio e fine anche negli altri calendari, i periodi delle relazioni no', 
   assert.deepEqual(m.scheda('b').dati, [['Inizio', '7/4 d.F.']]); // un mese non previsto non si converte
 });
 
+const MESI = {nome: '', mesi: [{nome: 'Gelo', giorni: 10}, {nome: '', giorni: 11}]};
+const SETTIMANA = {nome: 'Cinquina', giorni: ['Uno', '', 'Tre', 'Quattro', 'Riposo'], primo: 1};
+
+test('giorno della settimana solo per una data precisa', () => {
+  const g = (giorno, circa = false) => ({anno: 1, mese: 1, giorno, circa});
+  const m = apriMondo(mondo([{id: 'a', tipo: 'luogo', nome: 'A', inizio: g(1), fine: g(7)}, {id: 'b', tipo: 'luogo', nome: 'B', inizio: g(1, true), fine: g(null)}],
+    [{id: 'r', a: 'a', rel: 'si trova in', b: 'b', inizio: g(1)}], {calendario: MESI, settimana: SETTIMANA}));
+  assert.deepEqual(m.scheda('a').dati.map(x => x[1]), ['Uno, 1 Gelo 1 d.F.', 'giorno 2, 7 Gelo 1 d.F.']);
+  assert.deepEqual(m.scheda('b').dati.map(x => x[1]), ['circa 1 Gelo 1 d.F.', 'Gelo 1 d.F.']);
+  assert.equal(m.scheda('a').relazioni[0].periodo, '1 Gelo 1 d.F. – …');
+  assert.deepEqual(m.settimana, {nome: 'Cinquina', giorni: ['Uno', '2', 'Tre', 'Quattro', 'Riposo']});
+  assert.equal(apriMondo(mondo([])).settimana, null);
+});
+
+test('festività: del mondo e di ogni voce', () => {
+  const f = (id, regola, altro = {}) => ({id, nome: id, regola, ...altro}), giorno = (mese, n) => ({tipo: 'data', mese, giorno: n});
+  const festivita = [f('fissa', giorno(1, 9), {durata: 4, descrizione: '**Canti**', voci: ['a', 'zz']}), f('rara', giorno(1, 2), {ogni: 4, dal: 1}),
+    f('', {tipo: 'settimana', giornoSettimana: 5, numero: null, mese: 1}), f('persa', giorno(9, 1), {voci: ['a']}), f('piena', {tipo: 'luna', lune: ['l'], fase: 'piena', numero: 1}),
+    f('unita', {tipo: 'sole', evento: 'congiunzione', numero: 1}), f('futura', {tipo: 'ignota'})];
+  const campi = {annoCorrente: 2, calendario: MESI, settimana: SETTIMANA, festivita, lune: [{id: 'l', nome: 'Lia', periodo: 8, riferimento: data(1)}],
+    secondoSole: {tipo: 'lontano', orbita: 2, riferimento: data(2)}};
+  const voci = [{id: 'a', tipo: 'religione', nome: 'A'}, {id: 'b', tipo: 'luogo', nome: 'B'}], m = apriMondo(mondo(voci, [], campi));
+  assert.deepEqual(m.festivita.map(x => x.quando), ['Nel 2 d.F.: 9–10 Gelo; 1–2 (mese 2)', 'Nel 2 d.F.: non cade', 'Nel 2 d.F.: 4, 9 Gelo', '', 'Nel 2 d.F.: 8 Gelo', 'Nel 2 d.F.: 1 Gelo', '']);
+  assert.deepEqual(m.festivita.map(x => !!x.avviso), [false, false, false, true, false, false, true]);
+  assert.equal(m.festivita[2].nome, '(festività senza nome)');
+  assert.equal(m.festivita[0].regola, '9 Gelo · 4 giorni');
+  assert.deepEqual(m.festivita[0].voci.map(x => x.id), ['a', '']);
+  assert.equal(m.festivita[0].descrizione[0].c[0].t, 'b');
+  assert.deepEqual(m.scheda('a').festivita.map(x => x.nome), ['fissa', 'persa']);
+  assert.deepEqual([m.scheda('b').festivita, apriMondo(mondo([])).festivita], [[], []]);
+  // senza anno corrente, o senza mesi, resta la regola
+  assert.deepEqual(apriMondo(mondo(voci, [], {...campi, annoCorrente: null})).festivita.map(x => x.quando), Array(7).fill(''));
+  assert.ok(apriMondo(mondo(voci, [], {...campi, calendario: undefined})).festivita.every(x => !x.quando));
+  const ogni = apriMondo(mondo([], [], {...campi, calendario: {mesi: [{nome: 'Gelo', giorni: 100}]}})).festivita[2];
+  assert.equal(ogni.quando, 'Nel 2 d.F.: 20 volte');
+});
+
+test('calendario lunare: convertito con le lune, non come uno a durata fissa', () => {
+  const m = apriMondo(mondo([{id: 'a', tipo: 'luogo', nome: 'A', inizio: {anno: 3, mese: 1, giorno: 1, circa: false}}], [], {calendario: {mesi: [{nome: 'Gelo', giorni: 100}]},
+    lune: [{id: 'l', nome: 'Lia', periodo: 20, riferimento: data(1)}], calendari: [{id: 'c', nome: 'Lunare', era: 'L', luna: 'l', mesi: [{nome: 'P'}, {nome: 'S'}], origine: data(1)}]}));
+  // 200 giorni dopo: dieci mesi lunari, cinque anni da due mesi
+  assert.deepEqual(m.scheda('a').dati, [['Inizio', '1 Gelo 3 d.F. (1 P 6 L · Lunare)']]);
+});
+
 test('i file inutilizzabili danno un messaggio leggibile', () => {
   for (const t of ['', '{}', '{"formato":"arcana-narrativa"}', mondo([], [], {schemaDati: 2}), mondo([], [], {schemaDati: 0}), mondo({})]) {
     assert.throws(() => apriMondo(t), e => e.constructor === Error && e.message.length > 15);

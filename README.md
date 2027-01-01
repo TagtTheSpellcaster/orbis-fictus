@@ -23,7 +23,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Importazione:** da «Dati del mondo» si aggiungono schede da altre app, scegliendole da un'anteprima. Le voci già presenti non cambiano e l'importazione si annulla in blocco.
   - *Officina dei Nomi* («Esporta progetto Arcana», o una scheda singola) e progetti di *Arcana Narrativa*: personaggi e luoghi, senza i dati sulla storia.
   - *Tutlayin* («Save language (JSON)»): una scheda per la lingua e, a scelta, una per la lingua madre. Lessico e grammatica restano in Tutlayin.
-- **Da Arcana Narrativa:** dalla versione 1.4 la sua scheda «Mondo» può consultare un file `.orbis.json`, in sola lettura. Le note delle voci non vi compaiono.
+- **Da Arcana Narrativa:** dalla versione 1.4 la sua scheda «Mondo» può consultare un file `.orbis.json`, in sola lettura; dalla 1.6 mostra anche settimana e festività. Le note delle voci non vi compaiono.
 
 ### Tastiera
 
@@ -47,7 +47,7 @@ python build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
                        scrive il lettore usato da Arcana Narrativa
 ```
 
-Il lettore riusa lettura, calendari, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
+Il lettore riusa lettura, calendari, festività, relazioni, ricerca e Markdown di questa app: dopo averli modificati va rigenerato, insieme alla `docs/` di Arcana.
 
 I testi e i nomi usati dal generatore sono in `src/tabelle.js`, le regole in `src/genera.js`.
 

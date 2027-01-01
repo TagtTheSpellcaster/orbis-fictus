@@ -69,7 +69,7 @@ export const T = {
     durataIgnota: 'durata non indicata',
     vistaAiuto: 'Scegli un giorno per vedere che cosa vi accade o per segnarvi un evento. Da tastiera: Tab passa da un mese all’altro, le frecce da un giorno all’altro.',
     // «Marte, 10 Gelo 312 d.F.»
-    giornoCompleto: (data, mondo, posto) => `${posto === null ? '' : `${mondo.settimana.giorni[posto].trim() || `giorno ${posto + 1}`}, `}${T.data({...data, circa: false}, mondo)}`,
+    giornoCompleto: (data, mondo, posto) => `${posto === null ? '' : `${mondo.settimana.giorni[posto].trim() || `giorno ${posto + 1}`}, `}${T.data(data, mondo)}`,
     casella: (data, altro) => [data, ...altro].join(' · '),
     vociGiorno: n => plurale(n, 'data', 'date'),
     giornoVuoto: 'Nessuna voce in questo giorno.',
@@ -298,6 +298,11 @@ export const T = {
       numeroFuori: 'in quel periodo non cade mai così tante volte',
       troppoLunga: 'dura più di un anno: nel calendario si ferma a un anno',
       sconosciuta: 'usa una regola non prevista da questa versione: resta nel file, ma non compare nel calendario',
+    },
+    // mesi: [{mese, tratti}] di un anno. Oltre qualche data basta il numero: la regola dice già quando
+    nellAnnoDi(anno, mesi, mondo) {
+      const volte = mesi.reduce((s, x) => s + x.tratti.length, 0), nome = n => mondo.calendario.mesi[n - 1].nome.trim() || `(mese ${n})`;
+      return `Nel ${conEra(String(anno), mondo.era)}: ${!volte ? 'non cade' : volte > 6 ? `${volte} volte` : mesi.map(x => `${T.festivita.tratti(x.tratti)} ${nome(x.mese)}`).join('; ')}`;
     },
     tratti: x => x.map(({da, a}) => da === a ? da : `${da}–${a}`).join(', '),
     nellAnno: n => plurale(n, 'festività', 'festività'),

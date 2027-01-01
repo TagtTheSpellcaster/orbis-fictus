@@ -185,6 +185,9 @@ export function giornoSettimana(d, calendario, settimana) {
   return Number.isSafeInteger(n) ? (n % quanti + quanti) % quanti : null;
 }
 
+// Come sopra per una data di una scheda: solo se indica un giorno preciso
+export const postoInSettimana = (d, mondo) => d.circa || d.giorno === null ? null : giornoSettimana(d, mondo.calendario, mondo.settimana);
+
 // Durata dell'anno, se è un multiplo della settimana: ogni anno comincia allora nello stesso giorno. Altrimenti null
 export function annoFermo(calendario, settimana) {
   const quanti = settimana?.giorni.length, durata = giorniAnno(calendario?.mesi ?? []);
