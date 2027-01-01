@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.9.0 – 2027-01-01
+
+- Sei vicende nuove nei mondi generati: epidemia e isolamento, nozze tra dinastie e ripudio, rivolta servile e affrancamento, grande opera e crollo, spedizione e ritorno, territorio dato in pegno e perduto. Ognuna lascia traccia nelle schede coinvolte.
+- Dieci culti per ogni tipo di mondo invece di sei, ciascuno con il proprio mito.
+- I semi usati con le versioni precedenti danno mondi diversi; quelli già creati non cambiano.
+
 ## 0.8.0 – 2027-01-01
 
 - Ogni mondo generato ha un tema dominante (una risorsa che finisce, un potere in declino, una fede in ascesa…): orienta le vicende e si riflette in una parte delle schede. È scritto nella descrizione e nell'anteprima.

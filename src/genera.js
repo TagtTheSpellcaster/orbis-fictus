@@ -317,15 +317,17 @@ function creaTesti(c, frasiTema) {
 /* ---------- stati, religioni, personaggi, eventi ---------- */
 
 // Trame: catene di due eventi, scelte dal seme. Quelle in PROVOCABILI possono essere la conseguenza di un'altra.
-const TRAME = ['esodo', 'carestia', 'guerra', 'occupazione', 'secessione', 'scisma', 'colpo', 'scoperta', 'alleanza'];
-const PROVOCABILI = ['guerra', 'occupazione', 'secessione', 'colpo', 'alleanza'];
+const TRAME = ['esodo', 'carestia', 'guerra', 'occupazione', 'secessione', 'scisma', 'colpo', 'scoperta', 'alleanza', 'epidemia', 'nozze', 'servi', 'opera', 'spedizione', 'pegno'];
+const PROVOCABILI = ['guerra', 'occupazione', 'secessione', 'colpo', 'alleanza', 'epidemia', 'nozze', 'servi', 'pegno'];
+// Possibili in ogni mondo: prendono il posto delle trame che non trovano due stati liberi
+const SEMPRE = ['carestia', 'esodo', 'epidemia', 'servi', 'opera', 'spedizione'];
 
 // Trame tra due stati: ogni coppia di stati ne ammette una sola
-const TRA_STATI = ['guerra', 'occupazione', 'secessione', 'scoperta', 'alleanza'];
+const TRA_STATI = ['guerra', 'occupazione', 'secessione', 'scoperta', 'alleanza', 'nozze', 'pegno'];
 
-// Metà delle trame esprime il tema, le altre sono libere. Esodo e carestia sono sempre possibili.
+// Metà delle trame esprime il tema, le altre sono libere.
 function scegliTrame(c, tema, N, minori) {
-  const possibile = {guerra: minori, scoperta: N.siti > 0, scisma: N.religioni > 1, colpo: N.madri > 0};
+  const possibile = {guerra: minori, pegno: minori, scoperta: N.siti > 0, scisma: N.religioni > 1, colpo: N.madri > 0};
   const preferite = c.mescola(tema.trame).slice(0, Math.ceil(N.trame / 2));
   const scelte = [];
   let coppie = N.stati * (N.stati - 1) / 2;
@@ -534,6 +536,10 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
   };
   let guerra = null;
 
+  // centri minori che non hanno ancora cambiato padrone
+  const cedibili = s => s.minori.filter(x => !x.legame.fine);
+  const cede = (a, b, {c, legame}, anno) => { legame.fine = esatta(anno); lega(b.v, 'controlla', c, {inizio: esatta(anno)}); };
+
   // ogni trama restituisce i suoi due eventi e gli stati che vi hanno parte
   const racconta = {
     esodo() {
@@ -557,15 +563,14 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
     },
     // un centro minore passa da uno stato all'altro
     guerra() {
-      const due = coppia(stati.filter(s => s.minori.length));
+      const due = coppia(stati.filter(s => cedibili(s).length));
       if (!due) return null;
-      const [a, b] = due, {c, legame} = ct.uno(a.minori);
+      const [a, b] = due, centro = ct.uno(cedibili(a)), {c} = centro;
       const inizio = quando(tema.recente ? 25 : 130, tema.recente ? 10 : 20, a, b), fine = Math.min(inizio + ct.intero(2, 9), oggi - 1), date = {inizio: esatta(inizio), fine: esatta(fine)};
       const v = evento('guerra', c, date, [a.v, b.v], nomiDi(a, b));
       const pace = evento('pace', b.capitale, inAnno(esatta(fine)), [a.v, b.v, c], nomiDi(a, b));
       lega(a.v, 'è in conflitto con', b.v, date);
-      legame.fine = esatta(fine);
-      lega(b.v, 'controlla', c, {inizio: esatta(fine)});
+      cede(a, b, centro, fine);
       guerra = {v, pace, a, b, c, inizio, fine};
       const parti = {...nomiDi(a, b), c: breve(c), anno: fine};
       fatto(a.v, 'stato', 'guerraPersa', parti);
@@ -639,6 +644,60 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
       fatto(v, 'sito', 'conteso', {...nomiDi(a, b), anno});
       return [evento('scoperta', v, inAnno(conMese(anno)), []), evento('crisi', v, {inizio: esatta(inizio)}, [a.v, b.v], nomiDi(a, b)), [a, b]];
     },
+    epidemia() {
+      const s = ct.uno(stati), anno = quando(200, 12, s), fine = Math.min(anno + ct.intero(1, 3), oggi - 1), parti = {c: breve(s.capitale)};
+      fatto(s.v, 'stato', 'contagio', parti);
+      fatto(s.capitale, 'citta', 'morbo');
+      fatto(s.p.voce, 'popolo', 'contagiati', parti);
+      return [evento('epidemia', s.capitale, {inizio: esatta(anno), fine: esatta(fine)}, [s.p.voce]), evento('chiusura', s.capitale, inAnno(conMese(fine)), [s.v], {a: stato(s)}), [s]];
+    },
+    nozze() {
+      const due = coppia(stati);
+      if (!due) return null;
+      const [a, b] = due, inizio = quando(170, 30, a, b), fine = Math.min(inizio + ct.intero(3, 25), oggi - 1), c = breve(a.capitale);
+      lega(a.v, 'è alleato di', b.v, {inizio: esatta(inizio), fine: esatta(fine)});
+      for (const [s, altro] of [[a, b], [b, a]]) {
+        fatto(s.v, 'stato', 'unito', {b: stato(altro)});
+        fatto(s.capo.v, 'persona', 'nozze', {b: stato(altro), c});
+      }
+      fatto(a.capitale, 'citta', 'nozze', {b: stato(b)});
+      return [evento('nozze', a.capitale, inAnno(conMese(inizio)), [a.v, b.v], nomiDi(a, b)), evento('ripudio', b.capitale, inAnno(conMese(fine)), [a.v, b.v], nomiDi(a, b)), [a, b]];
+    },
+    servi() {
+      const s = ct.uno(stati), anno = quando(200, 15, s), fine = Math.min(anno + ct.intero(1, 8), oggi - 1);
+      fatto(s.v, 'stato', 'servile');
+      fatto(s.capitale, 'citta', 'affrancata');
+      fatto(s.p.voce, 'popolo', 'affrancati');
+      return [evento('servi', s.capitale, inAnno(conMese(anno)), [s.v, s.p.voce]), evento('affrancamento', s.capitale, inAnno(esatta(fine)), [s.v], {a: stato(s)}), [s]];
+    },
+    opera() {
+      const s = ct.uno(stati), anno = quando(180, 25, s), fine = Math.min(anno + ct.intero(4, 30), oggi - 1), parti = {c: breve(s.capitale)};
+      fatto(s.v, 'stato', 'opera', parti);
+      fatto(s.capitale, 'citta', 'cantiere');
+      fatto(s.capo.v, 'persona', 'costruttore', parti);
+      return [evento('opera', s.capitale, {inizio: esatta(anno), fine: esatta(fine)}, [s.v], {a: stato(s)}), evento('crollo', s.capitale, inAnno(conMese(fine)), [s.v]), [s]];
+    },
+    spedizione() {
+      const s = ct.uno(stati), anno = quando(150, 10, s), fine = Math.min(anno + ct.intero(1, 7), oggi - 1);
+      fatto(s.v, 'stato', 'spedizione');
+      fatto(s.capitale, 'citta', 'partenza');
+      fatto(s.capo.v, 'persona', 'spedizione');
+      return [evento('spedizione', s.capitale, inAnno(conMese(anno)), [s.v], {a: stato(s)}), evento('ritorno', s.capitale, inAnno(esatta(fine)), [s.v]), [s]];
+    },
+    // un centro minore dato in garanzia e mai riavuto
+    pegno() {
+      const due = coppia(stati.filter(s => cedibili(s).length));
+      if (!due) return null;
+      const [a, b] = due, centro = ct.uno(cedibili(a)), {c} = centro;
+      const inizio = quando(160, 25, a, b), fine = Math.min(inizio + ct.intero(4, 20), oggi - 1), parti = {...nomiDi(a, b), c: breve(c)};
+      cede(a, b, centro, fine);
+      fatto(a.v, 'stato', 'debitore', parti);
+      fatto(b.v, 'stato', 'creditore', parti);
+      fatto(c, 'citta', 'ceduta', parti);
+      fatto(a.p.voce, 'popolo', 'impegnati', parti);
+      fatto(a.capo.v, 'persona', 'debito', parti);
+      return [evento('prestito', c, inAnno(esatta(inizio)), [a.v, b.v], nomiDi(a, b)), evento('riscossione', c, inAnno(esatta(fine)), [a.v, b.v], nomiDi(a, b)), [a, b]];
+    },
     alleanza() {
       const [a, b] = coppia(stati), inizio = quando(180, 40, a, b), fine = Math.min(inizio + ct.intero(4, 40), oggi - 1);
       lega(a.v, 'è alleato di', b.v, {inizio: esatta(inizio), fine: esatta(fine)});
@@ -650,10 +709,11 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
     },
   };
   // prima quelle che possono scegliere meno coppie
-  const esiti = trame.toSorted((x, y) => ['scoperta', 'guerra'].includes(y) - ['scoperta', 'guerra'].includes(x)).map(nome => {
+  const esigente = nome => ['scoperta', 'guerra', 'pegno'].includes(nome), accadute = new Set(trame);
+  const esiti = trame.toSorted((x, y) => esigente(y) - esigente(x)).map(nome => {
     // se gli stati coinvolti hanno già tutti un rapporto tra loro, al suo posto accade altro
     const esito = racconta[nome]();
-    if (!esito) nome = ['carestia', 'esodo'].find(x => !trame.includes(x));
+    if (!esito) accadute.add(nome = SEMPRE.find(x => !accadute.has(x)));
     const [primo, ultimo, parti] = esito ?? racconta[nome]();
     lega(primo, 'ha causato', ultimo);
     return {nome, primo, ultimo, parti};

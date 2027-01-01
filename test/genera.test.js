@@ -197,7 +197,7 @@ test('varietà: trame e culti cambiano con il seme', () => {
 
 // Quota media delle frasi che due mondi con le stesse scelte hanno in comune, senza contare i nomi inventati
 test('varietà: due mondi con le stesse scelte hanno poche frasi uguali', () => {
-  for (const [dimensione, massimo] of [['medio', .22], ['grande', .32]]) {
+  for (const [dimensione, massimo] of [['medio', .2], ['grande', .28]]) {
     const frasi = Array.from({length: 25}, (_, i) => {
       const {mondo: m} = genera({seme: `f${i}`, genere: 'high', bioma: 'temperato', tecnologia: 'medioevo', dimensione});
       const nomi = new Set(m.voci.flatMap(v => v.nome.split(' ')).filter(x => /^\p{Lu}/u.test(x)));
@@ -234,7 +234,7 @@ test('tema e proporzioni: tutti possibili, e il mondo li rispetta', () => {
     assert.match(m.descrizione, new RegExp(`\\n${TEMI[tema].testo.split('{')[0]}`), dove);
     if (TEMI[tema].recente) for (const v of m.voci) if (['guerra', 'occupazione'].includes(v.sottotipo)) assert.ok(m.annoCorrente - v.fine.anno <= 25, dove);
     // almeno una trama del tema, se gli stati bastano
-    const segni = {carestia: 'carestia', guerra: 'guerra', scoperta: 'scoperta', esodo: 'migrazione', secessione: 'secessione', colpo: 'presa di potere', occupazione: 'occupazione', scisma: 'scisma', alleanza: 'alleanza'};
+    const segni = {carestia: 'carestia', guerra: 'guerra', scoperta: 'scoperta', esodo: 'migrazione', secessione: 'secessione', colpo: 'presa di potere', occupazione: 'occupazione', scisma: 'scisma', alleanza: 'alleanza', epidemia: 'isolamento', nozze: 'unione dinastica', servi: 'rivolta servile', opera: 'grande opera', spedizione: 'spedizione', pegno: 'prestito'};
     if (s.dimensione === 'grande') assert.ok(TEMI[tema].trame.some(t => eventi.has(segni[t])), `${dove}: ${tema}`);
   });
   assert.deepEqual([...temi].sort(), Object.keys(TEMI).sort());
@@ -245,7 +245,7 @@ test('testi ricavati dai fatti: tutti usati, e solo dove il fatto è accaduto', 
   const modelli = Object.entries(FATTI).flatMap(([tipo, x]) => Object.entries(x).map(([chiave, frasi]) => ({tipo, chiave, n: 0,
     // {nome} nel modello diventa «qualsiasi testo», le preposizioni possono unirsi all'articolo
     re: new RegExp(frasi.map(f => f.replace(/[.?()]/g, '\\$&').replace(/(?<!\p{L})(di|ad?|da|dal|del|nel) (?=\{)/gu, '(?:di|ad?|da|d[aei]l|nel|all|ad)?\\S* ?').replace(/\{\w+\}/g, '.+')).join('|'), 'i')})));
-  const causa = {guerraPersa: 'guerra', guerraVinta: 'guerra', passata: 'guerra', rivincita: 'guerra', occupante: 'occupazione', tradito: 'tradimento', traditore: 'tradimento', figlio: 'secessione', madre: 'secessione', persecutore: 'persecuzione', processi: 'persecuzione', usurpatore: 'presa di potere', battaglia: 'battaglia', rivolta: 'rivolta', affamati: 'carestia', partiti: 'migrazione'};
+  const causa = {contagio: 'isolamento', morbo: 'isolamento', unito: 'unione dinastica', servile: 'rivolta servile', affrancati: 'rivolta servile', cantiere: 'grande opera', costruttore: 'grande opera', partenza: 'spedizione', debitore: 'cessione', creditore: 'cessione', ceduta: 'cessione', guerraPersa: 'guerra', guerraVinta: 'guerra', passata: 'guerra', rivincita: 'guerra', occupante: 'occupazione', tradito: 'tradimento', traditore: 'tradimento', figlio: 'secessione', madre: 'secessione', persecutore: 'persecuzione', processi: 'persecuzione', usurpatore: 'presa di potere', battaglia: 'battaglia', rivolta: 'rivolta', affamati: 'carestia', partiti: 'migrazione'};
   ognuno((m, s, dove) => {
     const sottotipi = new Set(m.voci.map(v => v.sottotipo));
     for (const v of m.voci) for (const x of modelli) {
@@ -261,7 +261,7 @@ test('tabelle complete', () => {
   for (const [k, g] of Object.entries(GENERI)) {
     for (const s of g.suoni) assert.ok(SUONI[s], `${k}: ${s}`);
     // servono suoni diversi per ogni famiglia di lingue
-    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length && g.culti.length === 6 && g.culti.every(x => x.length === 5), k);
+    assert.ok(new Set(g.suoni).size >= 4 && g.siti.length >= 3 && g.genti.length && g.culti.length === 10 && g.culti.every(x => x.length === 5), k);
   }
   for (const [k, b] of Object.entries(BIOMI)) if (k !== 'misto') {
     const mesi = b.mesi.split(' ');

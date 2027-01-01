@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pmw79ytgma/x1cYHAWf0IHWLVehixhj/oCTa3SWFEPo='; style-src 'sha256-nb83Q80r9O1lrPtjd91fUS8wM/z60T/L2IpTR5rgxNg='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ttj7jy8LmT75yl7++xEvz/cqITzXiFobg+E8euioHBE='; style-src 'sha256-nb83Q80r9O1lrPtjd91fUS8wM/z60T/L2IpTR5rgxNg='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -1192,6 +1192,10 @@ const GENERI = {
       ['misteri', 'Misteri della Luna Cava', 'Custodisce incantesimi che nessuno deve più pronunciare.', 'Luna abitata', 'La luna sarebbe la prigione di una regina che ogni mese prova a fuggire.'],
       ['chiesa', 'Chiesa dei Due Troni', 'Predica l’equilibrio tra luce e ombra, ma ha sedi solo nella luce.', 'Partita dei due troni', 'Due divinità si sarebbero giocate il mondo a dadi, e la partita sarebbe ancora in corso.'],
       ['druidismo', 'Cerchio della Pioggia', 'Nessuna sua legge è scritta: chi la scrive viene espulso.', 'Prima pioggia', 'La pioggia sarebbe caduta la prima volta per spegnere una guerra tra maghi.'],
+      ['culto', 'Culto del Nome Vero', 'Insegna che ogni cosa ha un nome segreto, e vende quelli di poco conto.', 'Nome taciuto', 'Il mondo sarebbe nato da una parola, e l’ultima sillaba non sarebbe ancora stata detta.'],
+      ['ordine', 'Ordine dello Specchio', 'Copre ogni superficie riflettente e non ne discute con gli estranei.', 'Riflesso fuggito', 'Il primo riflesso si sarebbe staccato dal suo padrone per andare a vivere altrove.'],
+      ['sacerdozio', 'Tessitrici dell’Alba', 'Lavora a un arazzo che mostra il futuro, purché nessuno tiri i fili.', 'Filo spezzato', 'Un filo rotto nell’arazzo avrebbe cancellato un popolo intero, e perfino il suo ricordo.'],
+      ['eremiti', 'Silenti della Vetta', 'Vive lontano da tutti e riceve visite da chi governa.', 'Parola gelata', 'Le prime parole sarebbero gelate nell’aria, e ogni primavera qualcuna si scioglierebbe.'],
     ],
     figure: [['custode', 'Sorveglia una porta che nessuno deve aprire, e comincia a dubitarne.'], ['veggente', 'Ha previsto tutto tranne la propria sorte.']]},
   low: {nome: 'Low Fantasy', epoche: [1, 4], anni: [300, 1400],
@@ -1214,6 +1218,10 @@ const GENERI = {
       ['chiesa', 'Chiesa delle Tre Chiavi', 'Assolve ogni colpa, a patto che venga confessata per intero.', 'Chiave perduta', 'La terza chiave aprirebbe una porta che la chiesa sostiene di non aver mai avuto.'],
       ['culto', 'Culto della Vecchia Strada', 'Lascia offerte agli incroci e non spiega a chi siano destinate.', 'Viandante senza ombra', 'Un viandante avrebbe tracciato tutte le strade in una notte, per far perdere chi lo inseguiva.'],
       ['ordine', 'Ordine del Corvo', 'Raccoglie i morti sui campi di battaglia, e ciò che portano addosso.', 'Consiglio dei corvi', 'I corvi avrebbero insegnato ai vivi come si seppelliscono i morti.'],
+      ['culto', 'Culto della Candela', 'Accende una luce per ogni assente e ne paga la cera con le eredità.', 'Veglia infinita', 'Una vedova avrebbe vegliato tanto a lungo che la morte si stancò di aspettare.'],
+      ['confraternita', 'Fratelli della Corda', 'Accompagna i condannati fino alla fine e ne conserva i segreti.', 'Corda spezzata', 'Una corda si sarebbe spezzata tre volte per salvare un innocente.'],
+      ['chiesa', 'Chiesa del Santo Mendicante', 'Predica la povertà da un palazzo molto ben riscaldato.', 'Mantello diviso', 'Un mendicante avrebbe donato il mantello a un re, che morì di vergogna.'],
+      ['culto', 'Culto della Lepre Bianca', 'Festeggia la fine dell’inverno in un modo che le autorità preferiscono ignorare.', 'Corsa della lepre', 'Una lepre avrebbe portato la primavera correndo davanti alla neve.'],
     ],
     figure: [['erborista', 'Cura chiunque, anche chi ha giurato di bruciarne la casa.'], ['fuorilegge', 'Ha una taglia alta e molti amici che fingono di ignorarla.']]},
   dark: {nome: 'Dark Fantasy', epoche: [1, 5], anni: [300, 1500],
@@ -1236,6 +1244,10 @@ const GENERI = {
       ['culto', 'Culto della Madre Cieca', 'Offre conforto a chi non ne trova altrove, e non dimentica i debitori.', 'Occhi della Madre', 'La Madre si sarebbe tolta gli occhi per non vedere ciò che i suoi figli stavano diventando.'],
       ['ordine', 'Ordine del Sigillo', 'Sorveglia tombe di cui nega l’esistenza.', 'Nono sigillo', 'Otto sigilli terrebbero chiuso l’abisso; il nono sarebbe stato venduto.'],
       ['chiesa', 'Chiesa del Re Morente', 'Prega per un sovrano immortale che implora di essere lasciato morire.', 'Incoronazione eterna', 'Un re avrebbe chiesto di regnare per sempre, senza pensare alla vecchiaia.'],
+      ['ordine', 'Ordine dei Senza Volto', 'Giudica chi i tribunali hanno assolto.', 'Volto donato', 'Il primo giudice avrebbe ceduto il proprio volto per non essere mai riconosciuto.'],
+      ['culto', 'Culto del Dente', 'Conserva i denti dei morti, perché non possano più mordere.', 'Fame dei sepolti', 'I morti avrebbero divorato un villaggio, cominciando da chi li aveva dimenticati.'],
+      ['chiesa', 'Chiesa della Ferita', 'Considera la guarigione una fuga e la cicatrice una preghiera.', 'Ferita che parla', 'La ferita di una santa avrebbe predetto ogni sventura, fino alla propria chiusura.'],
+      ['culto proibito', 'Ospiti della Soglia', 'Lascia la porta aperta ogni notte, e non dice a chi.', 'Ospite atteso', 'Qualcuno avrebbe bussato a ogni casa del mondo, e una sola avrebbe aperto.'],
     ],
     figure: [['giudice', 'Ha smesso di credere, non di condannare.'], ['guardia del cimitero', 'Conta le tombe ogni sera, perché il numero non sempre torna.']]},
   storico: {nome: 'Fantastorico', epoche: [1, 6], anni: [400, 1900],
@@ -1258,6 +1270,10 @@ const GENERI = {
       ['chiesa scismatica', 'Chiesa del Vero Testo', 'Ritiene corrotta ogni traduzione, compresa la propria.', 'Libro nel pozzo', 'La versione autentica della Legge sarebbe stata gettata in un pozzo e poi murata.'],
       ['culto di stato', 'Culto dei Fondatori', 'Trasforma ogni governante in una statua, e ogni statua in un obbligo.', 'Patto dei Fondatori', 'I Fondatori si sarebbero divisi il territorio seguendo il volo di uno stormo.'],
       ['confraternita', 'Fratellanza del Mare', 'Nata tra i marinai, si riconosce da un saluto e da un debito.', 'Nave senza equipaggio', 'Una nave vuota avrebbe portato in salvo i primi fedeli.'],
+      ['ordine', 'Ordine della Bilancia', 'Presta denaro ai regni e assoluzioni ai loro tesorieri.', 'Peso dell’anima', 'Un’anima sarebbe stata pesata davanti a testimoni, e trovata uguale a una moneta.'],
+      ['culto misterico', 'Culto della Spiga', 'Accoglie chiunque, poi chiede di non parlarne mai più.', 'Spiga nera', 'Una sola spiga nera avrebbe sfamato e poi sterminato un’intera valle.'],
+      ['movimento', 'Attesa dei Giorni', 'Calcola la fine del mondo e ha già corretto la data quattro volte.', 'Giorno saltato', 'Un giorno sarebbe mancato dal calendario, e chi vi nacque non avrebbe età.'],
+      ['chiesa', 'Chiesa dei Pellegrini', 'Non possiede edifici, soltanto strade, e ne riscuote il passaggio.', 'Strada che torna', 'Una strada avrebbe riportato al punto di partenza chiunque vi camminasse senza fede.'],
     ],
     figure: [['cronista', 'Scrive una cronaca ufficiale e, di notte, quella vera.'], ['portavoce di corte', 'Tratta la pace per conto di chi prepara la guerra.']]},
   mito: {nome: 'Mitologico', epoche: [0, 2], anni: [200, 1200],
@@ -1280,6 +1296,10 @@ const GENERI = {
       ['culto', 'Culto del Gemello Nero', 'Sostiene che ogni dio abbia un fratello taciuto dai sacerdoti.', 'Gara dei gemelli', 'Due gemelli divini avrebbero corso attorno al mondo; chi perse sarebbe diventato la notte.'],
       ['culto', 'Culto del Fabbro Zoppo', 'Protegge chi costruisce e chi è stato respinto.', 'Catena del Fabbro', 'Un dio fabbro avrebbe incatenato la terra al cielo perché smettesse di tremare.'],
       ['sacerdozio', 'Custodi delle Ossa', 'Conserva i resti di un gigante e ne ricava profezie.', 'Morte del gigante', 'Le montagne sarebbero le ossa di un gigante ucciso nel sonno.'],
+      ['culto', 'Culto della Signora delle Belve', 'Vieta la caccia nei giorni che solo le sue sacerdotesse conoscono.', 'Cacciatore mutato', 'Un cacciatore sarebbe stato trasformato in cervo e inseguito dai propri cani.'],
+      ['culto', 'Culto del Vento Cieco', 'Affida ogni scelta alla direzione del vento, e sa come interpretarla.', 'Otre dei venti', 'Un viaggiatore avrebbe ricevuto tutti i venti in un otre, e li avrebbe liberati per curiosità.'],
+      ['sacerdozio', 'Figlie della Notte', 'Custodisce i sogni di chi dorme nel tempio, e qualche volta li scambia.', 'Sogno rubato', 'Un dio avrebbe rubato un sogno a un mortale, e da allora non riuscirebbe a svegliarsi.'],
+      ['culto', 'Culto dell’Ospite Divino', 'Apre la porta a ogni straniero, perché potrebbe essere un dio.', 'Cena dello straniero', 'Una coppia povera avrebbe ospitato un dio senza riconoscerlo, e ne sarebbe nata una foresta.'],
     ],
     figure: [['oracolo', 'Dice sempre il vero e per questo vive in solitudine.'], ['mezza divinità', 'Cerca un genitore divino che non risponde.']]},
   steam: {nome: 'Steampunk', epoche: [4, 5], anni: [300, 1900],
@@ -1302,6 +1322,10 @@ const GENERI = {
       ['chiesa', 'Chiesa dell’Aria Pura', 'Fa salire i fedeli il più in alto possibile, e i donatori ancora di più.', 'Prima ascensione', 'Una santa sarebbe salita in cielo in un cesto di vimini, senza alcun pallone.'],
       ['ordine laico', 'Ordine del Regolatore', 'Predica la puntualità come virtù e punisce il ritardo come colpa.', 'Ora mancante', 'Un’ora del giorno sarebbe stata tolta dagli orologi, e qualcuno saprebbe dove si trova.'],
       ['culto', 'Culto della Madre Nera', 'Prega nelle miniere, dove il carbone è considerato un corpo sacro.', 'Sonno della Madre', 'Il carbone sarebbe la Madre addormentata, e ogni miniera una ferita.'],
+      ['setta', 'Figli del Fulmine', 'Cerca l’illuminazione nelle scariche elettriche, con esiti alterni.', 'Albero acceso', 'Un albero colpito dal fulmine avrebbe brillato per un anno intero.'],
+      ['confraternita', 'Fratelli del Rame', 'Cura i corpi con parti meccaniche e poi ne chiede la manutenzione.', 'Cuore di rame', 'Una regina avrebbe regnato cent’anni con un cuore fabbricato da un suo prigioniero.'],
+      ['chiesa', 'Chiesa del Fumo Benedetto', 'Legge il futuro nelle ciminiere ed è finanziata da chi le possiede.', 'Colonna di fumo', 'Una colonna di fumo avrebbe guidato i primi operai verso la città promessa.'],
+      ['culto', 'Culto dell’Ingranaggio Perduto', 'Smonta ogni oggetto antico in cerca di un pezzo che manca al mondo.', 'Pezzo avanzato', 'Finita la costruzione del mondo, un ingranaggio sarebbe rimasto sul banco.'],
     ],
     figure: [['pilota', 'Ha attraversato la tempesta che ufficialmente nessuno ha superato.'], ['progettista', 'Vende brevetti difettosi a chi conosce il difetto.']]},
   fantascienza: {nome: 'Fantascientifico', epoche: [6, 8], anni: [80, 900],
@@ -1324,6 +1348,10 @@ const GENERI = {
       ['chiesa', 'Chiesa dell’Origine Umana', 'Ammette soltanto corpi mai modificati, e ne verifica la purezza.', 'Primo corpo', 'Il primo corpo modificato avrebbe chiesto di tornare com’era, senza che nessuno ne fosse capace.'],
       ['culto', 'Culto del Grande Calcolo', 'Affida le preghiere a una macchina che ne misura la probabilità.', 'Domanda finale', 'La macchina avrebbe già risposto alla domanda più importante, ma nessuno ricorderebbe la domanda.'],
       ['comunità', 'Giardinieri', 'Coltiva piante estinte e considera ogni città un errore di percorso.', 'Ultimo albero', 'Tutte le piante coltivate verrebbero da un albero salvato da un furto.'],
+      ['movimento', 'Culla Vuota', 'Rifiuta di avere figli finché non sarà dimostrato che il mondo è reale.', 'Primo dubbio', 'Un bambino avrebbe chiesto chi stesse guardando, e ogni schermo si sarebbe spento.'],
+      ['culto', 'Culto della Seconda Terra', 'Vende posti su una nave che nessuno ha mai visto.', 'Partenza segreta', 'I migliori sarebbero già partiti, lasciando al proprio posto delle copie.'],
+      ['ordine', 'Ordine dei Revisori', 'Corregge i registri storici perché il passato sia più giusto.', 'Riga cancellata', 'Una riga tolta da un archivio avrebbe fatto sparire una città.'],
+      ['setta', 'Figli dello Zero', 'Cerca il silenzio perfetto e spegne tutto ciò che incontra.', 'Numero nascosto', 'Tra due numeri ne esisterebbe un terzo, che le macchine fingono di non vedere.'],
     ],
     figure: [['clone', 'Ha gli stessi ricordi di una persona ancora viva.'], ['intelligenza artificiale', 'Obbedisce a un ordine che nessuno ricorda di averle dato.']]},
   spaceopera: {nome: 'Space Opera', epoche: [7, 8], anni: [400, 5000],
@@ -1346,6 +1374,10 @@ const GENERI = {
       ['culto', 'Culto del Sole Nero', 'Compie pellegrinaggi fino all’orizzonte di un buco nero.', 'Voce del sole nero', 'Chi vi è caduto continuerebbe a parlare, un istante alla volta.'],
       ['ordine', 'Sorellanza delle Rotte', 'Forma navigatrici capaci di calcolare un salto senza macchine.', 'Prima navigatrice', 'La prima navigatrice avrebbe barattato il proprio nome con una mappa.'],
       ['chiesa', 'Chiesa della Fiamma Imperiale', 'Venera la dinastia regnante, qualunque essa sia.', 'Discesa della fiamma', 'La prima dinastia sarebbe discesa da una stella appena spenta.'],
+      ['culto', 'Culto della Balena Stellare', 'Segue creature immense che nessun sensore ha mai registrato.', 'Canto della balena', 'Le stelle si sarebbero accese al passaggio di una creatura che cantava.'],
+      ['ordine', 'Ordine della Lama Silente', 'Combatte soltanto duelli già persi, e ne vince la metà.', 'Ultimo duello', 'Due maestri si fronteggerebbero ancora, immobili, su una luna senza nome.'],
+      ['chiesa', 'Chiesa dei Mille Mondi', 'Adotta gli dei di ogni pianeta e ne aggiorna l’elenco ogni anno.', 'Concilio degli dei', 'Gli dei di tutti i mondi si sarebbero riuniti una volta sola, senza trovare un accordo.'],
+      ['setta', 'Eredi del Silenzio', 'Ritiene che qualcuno ascolti, e che sia meglio tacere.', 'Mondo che gridò', 'Un pianeta avrebbe lanciato un saluto alle stelle, e il giorno dopo non c’era più.'],
     ],
     figure: [['pilota', 'Conosce ogni rotta vietata e metà di chi la sorveglia.'], ['recluta', 'Rifiuta un talento che un ordine intero cerca da anni.']]},
   apocalisse: {nome: 'Post-apocalittico', epoche: [0, 7], anni: [40, 400],
@@ -1368,6 +1400,10 @@ const GENERI = {
       ['chiesa', 'Chiesa della Macchina Buona', 'Attende il risveglio di un calcolatore che avrebbe tutte le risposte.', 'Promessa della macchina', 'Una macchina avrebbe promesso di svegliarsi quando il mondo fosse tornato pronto.'],
       ['culto', 'Culto dell’Acqua Chiara', 'Controlla le sorgenti e battezza chi può pagarle.', 'Sorgente sotto la cenere', 'La prima sorgente pulita sarebbe sgorgata dove un cane si rifiutava di spostarsi.'],
       ['fratellanza', 'Camminatori', 'Non si ferma mai due notti nello stesso luogo, per non essere trovata.', 'Primo passo', 'I primi Camminatori sarebbero partiti per cercare chi aveva spento la luce.'],
+      ['culto', 'Culto delle Torri Spente', 'Ripara antenne che non trasmettono e ne ascolta il silenzio.', 'Ultimo segnale', 'Una torre avrebbe continuato a trasmettere una risata per undici anni.'],
+      ['comunità', 'Casa dei Nomi', 'Tiene l’elenco di tutti i morti e vi aggiunge qualche vivo.', 'Nome scritto due volte', 'Una persona si sarebbe trovata nell’elenco, e avrebbe chiesto di esserne tolta.'],
+      ['setta', 'Ridenti', 'Considera la fine del mondo una liberazione e la festeggia ogni notte.', 'Prima festa', 'Mentre tutto bruciava, qualcuno avrebbe continuato a ballare senza scottarsi.'],
+      ['ordine', 'Ordine del Filtro', 'Distribuisce maschere, regole e permessi di respirare.', 'Respiro condiviso', 'Cento persone sarebbero sopravvissute passandosi una sola maschera.'],
     ],
     figure: [['guida', 'Conosce l’unica strada sicura e ne aumenta il prezzo ogni anno.'], ['superstite', 'Dice di ricordare il mondo di prima, ma i conti non tornano.']]},
 };
@@ -1660,7 +1696,7 @@ const STATI = [
 ];
 // Prima parola del nome di uno stato → articolo; per le altre è «il»
 const ARTICOLI = {'Tribù': 'la ', Alleanza: 'l’', Banda: 'la ', Lega: 'la ', Impero: 'l’', Repubblica: 'la ', Unione: 'l’', Federazione: 'la '};
-const FORZE = ['Controlla le vie più frequentate', 'Ha riserve che altri possono solo invidiare', 'Dispone dei combattenti più temuti', 'Deve la sua fortuna a un’alleanza ben scelta', 'Garantisce giustizia uguale per tutti, almeno in teoria', 'Accoglie chi altrove viene perseguitato', 'Conosce i segreti dei vicini', 'Mantiene sempre gli accordi, e lo fa pesare', 'Ha leggi semplici che tutti conoscono', 'Può chiamare alle armi chiunque in tre giorni', 'Presta a tutti e non deve nulla a nessuno', 'Sa aspettare più a lungo dei propri nemici', 'Divide gli avversari con doni e matrimoni', 'Possiede la sola strada sicura verso le terre interne', 'Premia il merito più della nascita', 'Custodisce un sapere che i vicini vorrebbero comprare', 'Ha confini facili da difendere'];
+const FORZE = ['Controlla le vie più frequentate', 'Ha riserve che altri possono solo invidiare', 'Dispone dei combattenti più temuti', 'Deve la sua fortuna a un’alleanza ben scelta', 'Garantisce giustizia uguale per tutti, almeno in teoria', 'Accoglie chi altrove viene perseguitato', 'Conosce i segreti dei vicini', 'Mantiene sempre gli accordi, e lo fa pesare', 'Ha leggi semplici che tutti conoscono', 'Può chiamare alle armi chiunque in tre giorni', 'Tiene il conto di ogni favore, fatto e ricevuto', 'Sa aspettare più a lungo dei propri nemici', 'Divide gli avversari con doni e matrimoni', 'Possiede la sola strada sicura verso le terre interne', 'Premia il merito più della nascita', 'Custodisce un sapere che i vicini vorrebbero comprare', 'Ha confini facili da difendere'];
 const DEBOLEZZE = ['chi vive lontano dal centro obbedisce solo a parole', 'promette più di quanto possa mantenere', 'chi consiglia il potere lavora anche per altri', 'non ha più amici, solo clienti', 'vive nel ricordo di una grandezza passata', 'una minoranza chiede da tempo l’indipendenza', 'ha più debiti che entrate', 'le famiglie più potenti obbediscono solo quando conviene', 'i giovani partono e non tornano', 'ogni decisione richiede troppe voci', 'i combattenti vengono pagati in ritardo da due anni', 'nessuno osa portare cattive notizie a chi governa', 'dipende da un solo fornitore per ciò che mangia', 'le leggi cambiano secondo chi le chiede', 'le terre di confine sono quasi disabitate', 'chi sorveglia i confini si arricchisce con il contrabbando'];
 
 // Prima metà della sintesi dei personaggi, secondo il ruolo
@@ -1740,6 +1776,13 @@ const FATTI = {
     accoglienza: ['deve a chi fuggì da {c} metà dei propri mestieri', 'non ha ancora deciso se chi arrivò da {c} sia ospite o suddito'],
     spopolamento: ['le terre intorno a {c} non sono mai state ripopolate', 'chiede da anni il ritorno di chi partì da {c}'],
     congiura: ['la congiura di {c} ha reso tutti sospetti', 'dopo la congiura le porte di {c} hanno guardie nuove'],
+    contagio: ['nega di aver lasciato {c} senza cibo durante il morbo', 'dal tempo del morbo di {c} chiude i confini al primo colpo di tosse', 'deve ancora scusarsi con chi sopravvisse a {c}'],
+    unito: ['con quelle nozze sperava di assorbire {b}, e non lo ammette', 'non combina più matrimoni con i vicini, {b} per primo', 'reclama la parte mancante della dote promessa da {b}', 'parla di {b} come si parla di una parentela sgradita'],
+    servile: ['ha abolito la servitù e non trova più chi lavori', 'guarda chi un tempo serviva come si guarda un esercito', 'chiama liberi quelli che non possono andarsene'],
+    opera: ['paga ancora i debiti del cantiere di {c}', 'non costruisce più nulla di alto, dopo il crollo di {c}', 'ha cancellato dai racconti chi ordinò l’opera di {c}', 'parla di riprendere i lavori a {c}, e tutti si ammalano'],
+    spedizione: ['nasconde ciò che la spedizione portò indietro', 'prepara una seconda spedizione e non trova volontari', 'vieta di raccontare che cosa accadde alla spedizione'],
+    debitore: ['ha perso {c} per un debito e lo chiama furto', 'non accetta più prestiti da nessuno, tanto meno da {b}', 'teme ogni scadenza, da quando perse {c}'],
+    creditore: ['ha ottenuto {c} senza combattere, e se ne vanta', 'presta volentieri a chi non potrà restituire, come fece con {a}', 'tratta {a} come un cliente in ritardo'],
     vasto: ['governa più popoli di quanti sappia nominarne', 'ha province che non hanno mai visto un suo inviato', 'impiega una stagione per far arrivare un ordine ai confini'],
     minuscolo: ['si attraversa a piedi in un giorno', 'esiste perché i vicini non si accordano su chi debba prenderlo', 'ha più ambasciatori che combattenti'],
     successione: ['la successione è incerta', 'non c’è accordo su chi verrà dopo {x}'],
@@ -1760,6 +1803,12 @@ const FATTI = {
     calamita: ['la disgrazia del {anno} divide ancora ogni racconto in un prima e un dopo', 'fu ricostruita in parte dopo il {anno}, e si vede dove finirono i mezzi'],
     congiura: ['vi si arresta ancora chi è sospettato della congiura', 'dopo la congiura nessuno vi cena più con estranei'],
     capitale: ['chi vuole qualcosa da {a} deve passare di qui', 'vi risiede {x}, e ogni cosa ne risente', 'resta all’ombra di {a} e ne paga i difetti', '{x} vi è più temuto che amato, o forse il contrario'],
+    morbo: ['alcune porte sono murate dal tempo del morbo, e nessuno le apre', 'chi tossisce in pubblico viene allontanato', 'le fosse del morbo sono oggi il pascolo migliore'],
+    nozze: ['vi si mostra la sala delle nozze, e si tace sul seguito', 'le famiglie nate dalle nozze con {b} non sono più invitate da nessuno'],
+    affrancata: ['metà delle famiglie portava catene, l’altra metà ne teneva le chiavi', 'le catene spezzate sono appese all’ingresso', 'chi fu padrone e chi fu servo usano ancora porte diverse'],
+    cantiere: ['un’opera mai finita getta ombra su metà delle case', 'le pietre del crollo sono finite nei muri di tutti', 'nell’anniversario del crollo nessuno lavora'],
+    partenza: ['vi si aspetta ancora il ritorno di chi partì con la spedizione', 'le famiglie di chi partì con la spedizione ricevono visite di notte', 'una stanza contiene ciò che la spedizione portò indietro'],
+    ceduta: ['appartiene a {b} per un debito che nessuno qui ha contratto', 'cambiò padrone per un debito, e da allora tutto vi ha un prezzo', 'gli abitanti raccolgono di nascosto la somma per tornare sotto {a}'],
     libera: ['nessuno è mai riuscito a imporvi un tributo', 'non riconosce alcun padrone e ne paga il prezzo', 'vi trova riparo chi altrove sarebbe in catene'],
     minore: ['paga i tributi a {a} e per il resto si governa da sé', '{x} vi ha messo piede una volta sola', 'fornisce ad {a} più combattenti di quanti ne veda tornare'],
   },
@@ -1771,6 +1820,9 @@ const FATTI = {
     convertiti: ['hanno abbandonato la vecchia fede e non ne parlano volentieri', 'nascondono agli stranieri i riti della nuova fede'],
     affamati: ['contano gli anni a partire dalla carestia di {c}', 'non lasciano mai un piatto a metà, dal tempo della carestia'],
     occupati: ['hanno un proverbio per ogni offesa subita da {b}', 'non comprano nulla che arrivi da {b}'],
+    contagiati: ['non si stringono più la mano, dal tempo del morbo', 'attribuiscono il morbo di {c} agli stranieri', 'bruciano gli abiti dei malati, anche per un raffreddore'],
+    affrancati: ['si dividono ancora tra chi serviva e chi era servito', 'celebrano ogni anno la fine delle catene', 'considerano un insulto ricevere ordini'],
+    impegnati: ['hanno parenti ceduti insieme a {c}', 'non contraggono debiti, a costo di avere fame'],
     sudditi: ['obbediscono a {a} senza sentirsene parte', 'chiamano stranieri quelli che {a} manda a governarli'],
     indipendenti: ['non hanno mai avuto un governo e non ne sentono la mancanza', 'decidono tutto in assemblea, compreso chi deve tacere'],
     sorelle: ['parlano una lingua simile a quella di {p}, e la cosa non piace a nessuno', 'litigano con {p} su chi parli la lingua più antica', 'capiscono ogni parola di {p} e fingono il contrario'],
@@ -1781,6 +1833,10 @@ const FATTI = {
     conquista: ['non ha mai visitato {c}, per paura di chi vi abita', 'vorrebbe restituire {c} e non può dirlo'],
     contesa: ['vuole {c} a ogni costo, anche contro {b}', 'cerca un accordo su {c} prima che lo cerchino le armi', 'ha mentito su ciò che è stato trovato a {c}'],
     usurpatore: ['sa di poter fare la stessa fine di {y}', 'tiene {y} lontano e chi lo rimpiange vicino', 'ha conservato ogni messaggio ricevuto da {y}'],
+    costruttore: ['vuole finire ciò che crollò a {c}', 'sa chi ignorò le crepe a {c}, e ne protegge il nome'],
+    nozze: ['conosce la verità sulle nozze di {c}, e preferisce tacere', 'ha ricevuto da {b} una nuova proposta di matrimonio'],
+    debito: ['ha giurato di ricomprare {c}', 'sa che il debito per {c} era già stato pagato'],
+    spedizione: ['conosce il vero motivo della spedizione', 'ha parlato con l’ultima persona tornata dalla spedizione'],
     vassallo: ['deve l’incarico a {x} e non lo dimentica mai', 'sogna di presentarsi davanti a {x} senza inchinarsi'],
     signore: ['considera {x} poco più di un servo, e sbaglia', 'riceve da {x} tributi e adulazioni in parti uguali'],
     sospetto: ['è certo che {x} abbia tramato contro il suo governo', 'non sa se {x} sia una minaccia o un capro espiatorio'],
@@ -1802,8 +1858,8 @@ const FATTI = {
   religione: {
     divisa: ['dallo scisma di {c} discute più della nuova fede che del divino', 'dopo lo scisma ha vietato ogni domanda su {c}'],
     nata: ['ogni anno ricorda a bassa voce i processi di {c}', 'i fedeli si riconoscono ancora con un gesto nato al tempo dei processi'],
-    potente: ['la professa {x}, e chi vuole salire la segue', 'riceve doni da {a} e in cambio tace', 'a {c} ha più ricchezze di chi governa', 'nomina {x} nelle preghiere, non sempre con affetto'],
-    senzaPotere: ['nessuno che governi la professa, e i fedeli ne vanno fieri', 'cresce tra chi non ha nulla da perdere'],
+    potente: ['la professa {x}, e chi vuole salire la segue', 'riceve doni da {a} e in cambio tace', 'a {c} ha più ricchezze di chi governa', 'nomina {x} nelle preghiere, non sempre con affetto', 'ha rifiutato a {x} una cerimonia, e da allora si parla a bassa voce', 'apre i propri depositi a {a} negli anni difficili, e tiene il conto', 'forma chi consiglia {x}', 'chiede a {a} leggi sempre più severe'],
+    senzaPotere: ['nessuno che governi la professa, e i fedeli ne vanno fieri', 'cresce tra chi non ha nulla da perdere', 'si riunisce dove nessuna autorità guarda', 'viene tollerata, purché non cresca'],
   },
   sito: {
     conteso: ['dal {anno} ne discutono {a} e {b}', 'vi si trovano guardie di {a} e spie di {b}', 'ciò che vi fu trovato nel {anno} non è mai stato mostrato'],
@@ -1831,6 +1887,18 @@ const EVENTI = {
   presa: ['presa di potere', 'Presa di {c}', ['Il comando di {a} cambiò mano prima dell’alba.', 'Non fu versato sangue, dice chi vinse. {a} obbedì il giorno dopo.']],
   scoperta: ['scoperta', 'Scoperta di {c}', ['Vi si trovò qualcosa che non doveva esistere, e la notizia si sparse in pochi giorni.', 'Un ritrovamento casuale ne cambiò il valore da un giorno all’altro.']],
   crisi: ['contesa', 'Contesa di {c}', ['{a} e {b} ne rivendicano il possesso, e nessuno dei due intende cedere.', '{a} vi ha messo guardie; {b} le considera un’invasione.']],
+  epidemia: ['epidemia', 'Morbo di {c}', ['Cominciò con una tosse e finì con le porte murate.', 'Colpì prima chi curava, poi tutti gli altri.', 'Ne morì uno su quattro; gli altri impararono a non toccarsi.']],
+  chiusura: ['isolamento', 'Chiusura di {c}', ['{a} vietò di entrare e di uscire, e dimenticò di mandare cibo.', 'Nessuno poté lasciare il luogo per mesi. {a} parla ancora di prudenza.', 'Per ordine di {a} chi tentava di uscire veniva respinto con le armi.']],
+  nozze: ['unione dinastica', 'Nozze di {c}', ['Due famiglie potenti unirono {a} e {b} in un solo banchetto.', 'Un matrimonio deciso in fretta legò {a} a {b}.', 'La festa durò nove giorni, e in quei giorni {a} e {b} si spartirono il futuro.']],
+  ripudio: ['rottura diplomatica', 'Ripudio di {c}', ['Il matrimonio fu sciolto, e con esso ogni accordo tra {a} e {b}.', 'Una fuga notturna mise fine all’unione tra {a} e {b}.', '{b} rimandò indietro la dote, ma non tutta. {a} non lo ha dimenticato.']],
+  servi: ['rivolta servile', 'Catene di {c}', ['Chi serviva smise di obbedire, tutti nello stesso istante.', 'Cominciò in una cucina e in tre giorni raggiunse ogni casa.', 'Chi non aveva un nome se ne scelse uno, e prese le armi.']],
+  affrancamento: ['affrancamento', 'Affrancamento di {c}', ['{a} concesse la libertà a chi se l’era già presa.', 'La servitù fu abolita, e sostituita da un debito. {a} lo chiama progresso.', 'Liberi per legge: {a} non spiegò mai liberi di fare che cosa.']],
+  opera: ['grande opera', 'Cantiere di {c}', ['Doveva essere la costruzione più grande mai vista, e {a} ne fece una promessa.', '{a} vi impiegò metà dei lavoratori e quasi tutte le riserve.', 'Nessuno osò dire a chi guidava {a} che il terreno non avrebbe retto.']],
+  crollo: ['disastro', 'Crollo di {c}', ['Cedette in un pomeriggio; i nomi dei morti occupano ancora un muro intero.', 'I lavori si fermarono quando cadde la parte più alta, e non ripresero mai.', 'Chi aveva segnalato le crepe fu il primo a essere accusato.']],
+  spedizione: ['spedizione', 'Partenza da {c}', ['Partirono in trecento, con provviste per un anno, verso una terra lontana.', '{a} mandò i migliori a cercare ciò che le leggende promettevano.', 'Nessuno chiese volontari: {a} scelse chi poteva fare a meno di tornare.']],
+  ritorno: ['ritorno', 'Ritorno a {c}', ['Tornarono in undici, e raccontarono undici storie diverse.', 'Rientrò una persona sola, e non volle parlare.', 'Portarono indietro qualcosa che fu subito nascosto.']],
+  prestito: ['prestito', 'Pegno di {c}', ['{a} ottenne aiuto da {b} e diede in garanzia {c}.', 'Per superare un anno difficile {a} impegnò {c} senza chiedere il parere degli abitanti.', '{b} offrì più del necessario, e {a} non si chiese il perché.']],
+  riscossione: ['cessione', 'Cessione di {c}', ['Il debito non fu pagato, e {b} si presentò il giorno stesso della scadenza.', '{a} consegnò {c} a {b} senza combattere e senza avvertire gli abitanti.', 'Secondo {a} il debito era stato saldato; secondo {b} mancava l’ultima parte.']],
   patto: ['alleanza', 'Patto di {c}', ['{a} e {b} si promisero aiuto reciproco, davanti a testimoni.', 'Nato dalla paura di un nemico comune, legò {a} e {b} più del previsto.']],
   rottura: ['tradimento', 'Tradimento di {c}', ['Quando {a} chiese aiuto, {b} non rispose.', '{b} trattava in segreto con altri; {a} lo seppe da un prigioniero.']],
 };
@@ -1840,28 +1908,28 @@ const EVENTI = {
 // La tensione dominante di un mondo: trame ed episodio che la esprimono, e frasi che la fanno sentire in alcune schede.
 // `recente`: guerre e occupazioni sono finite da poco. {r} è la risorsa da cui dipende la capitale principale.
 const TEMI = {
-  risorsa: {testo: 'Da generazioni si vive di {r}, e tra poco non si potrà più.', trame: ['carestia', 'guerra', 'scoperta', 'esodo'], episodio: 'calamita', frasi: {
+  risorsa: {testo: 'Da generazioni si vive di {r}, e tra poco non si potrà più.', trame: ['carestia', 'guerra', 'scoperta', 'esodo', 'spedizione', 'pegno'], episodio: 'calamita', frasi: {
     stato: ['raziona ciò che un tempo sprecava', 'nasconde ai vicini quanto poco resti nei depositi', 'ha vietato di parlare di scarsità, e tutti ne parlano', 'prepara una guerra per ciò che altri hanno ancora', 'cerca altrove ciò che in patria sta finendo', 'promette abbondanza a chi smette di contare'],
     citta: ['metà di chi viveva di {r} ha già cambiato mestiere', 'le riserve vengono contate ogni sera, e ogni sera mancano', 'è nata per via di {r}, e non saprebbe che altro fare', 'qualcuno compra a poco prezzo le case di chi parte', 'si litiga per ciò che l’anno scorso veniva buttato'],
     popolo: ['hanno smesso di insegnare ai figli il vecchio mestiere', 'dicono che la terra si vendichi di chi le ha chiesto troppo', 'conservano di nascosto ciò che dovrebbero dividere', 'si preparano a partire senza dirlo a nessuno'],
     persona: ['sa quanto resta nei depositi, e non lo dice', 'si arricchisce su ciò che manca agli altri', 'cerca un’alternativa a cui nessuno vuole credere', 'ha visto i conti veri una volta sola, e basta', 'sostiene che la scarsità sia una menzogna'],
     religione: ['vede nella scarsità una punizione, e indica i colpevoli', 'predica la rinuncia, e per la prima volta viene ascoltata', 'divide il proprio cibo tra chi non ne ha, e cresce ogni giorno'],
   }},
-  declino: {testo: 'Il potere più grande si sta sgretolando, e tutti fingono di non vederlo.', trame: ['secessione', 'colpo', 'occupazione', 'guerra'], episodio: 'giuramento', frasi: {
+  declino: {testo: 'Il potere più grande si sta sgretolando, e tutti fingono di non vederlo.', trame: ['secessione', 'colpo', 'occupazione', 'opera', 'epidemia'], episodio: 'giuramento', frasi: {
     stato: ['celebra vittorie sempre più lontane nel tempo', 'ha rinunciato in silenzio a metà dei propri impegni', 'si prepara a raccogliere i pezzi di chi cadrà per primo', 'ripara le facciate e lascia crollare il resto', 'manda ordini a luoghi che non rispondono più', 'pretende onori pari a quelli di un tempo'],
     citta: ['i monumenti sono più grandi di ciò che celebrano', 'interi quartieri sono stati lasciati al vento', 'gli ordini arrivano ancora, ma nessuno li esegue', 'si usano le pietre degli antichi edifici per riparare le case', 'chi può permetterselo ha già messo al sicuro la famiglia altrove'],
     popolo: ['rimpiangono un’età dell’oro che non hanno vissuto', 'aspettano soltanto un pretesto per andarsene', 'ridono delle cerimonie a cui devono assistere', 'raccontano la storia recente come se fosse già finita'],
     persona: ['sa che tutto sta per crollare e sceglie con cura dove stare', 'crede di poter salvare ciò che nessuno difende più', 'stringe accordi che non vedrà mai rispettati', 'porta un titolo che non significa più niente', 'ha già pronto un nome falso'],
     religione: ['annuncia la fine di un’epoca, con una certa impazienza', 'prende il posto di chi dovrebbe governare, senza dirlo', 'benedice ogni nuovo inizio, perché ne vede molti vicini'],
   }},
-  fede: {testo: 'Una fede sta crescendo più in fretta di chi vorrebbe fermarla.', trame: ['scisma', 'secessione', 'esodo'], episodio: 'rivolta', frasi: {
+  fede: {testo: 'Una fede sta crescendo più in fretta di chi vorrebbe fermarla.', trame: ['scisma', 'secessione', 'esodo', 'epidemia'], episodio: 'rivolta', frasi: {
     stato: ['teme i predicatori più dei generali', 'ha scoperto che metà delle guardie prega di nascosto', 'cerca una reliquia per legittimare il proprio potere', 'chiede a ogni suddito in che cosa creda', 'cambia posizione sulla fede a ogni stagione'],
     citta: ['i luoghi di preghiera sono pieni e i mercati vuoti', 'ogni muro porta il segno di una fede o dell’altra', 'una guarigione inspiegabile ne ha cambiato la sorte', 'chi non prega viene notato', 'i pellegrini sono ormai più degli abitanti'],
     popolo: ['si dividono perfino a tavola su come pregare', 'hanno visto un segno nel cielo e non concordano sul significato', 'attribuiscono alla fede ciò che prima chiamavano fortuna', 'mandano almeno una persona per famiglia in pellegrinaggio'],
     persona: ['finge una devozione che comincia a diventare vera', 'ha perso la fede nel momento meno opportuno', 'dice di aver ricevuto una visione, e cita sempre parole diverse', 'usa la fede altrui con grande abilità', 'raccoglie prove contro un miracolo'],
     religione: ['i nuovi fedeli sono più severi dei vecchi', 'ogni persecuzione ne raddoppia il seguito', 'aspetta la comparsa di una guida annunciata da tempo'],
   }},
-  frontiera: {testo: 'Oltre i confini noti si è aperta una terra nuova, e tutti vogliono arrivare per primi.', trame: ['scoperta', 'esodo', 'alleanza'], episodio: 'giuramento', frasi: {
+  frontiera: {testo: 'Oltre i confini noti si è aperta una terra nuova, e tutti vogliono arrivare per primi.', trame: ['scoperta', 'esodo', 'spedizione'], episodio: 'giuramento', frasi: {
     stato: ['promette terre che non ha ancora visto', 'manda lontano chi crea problemi in patria', 'rivendica territori che nessuno ha mai misurato', 'spende nelle spedizioni ciò che manca nelle strade', 'premia chi torna, e non chiede degli altri'],
     citta: ['da qui partono spedizioni ogni settimana, e ne torna una su tre', 'si vendono indicazioni false per raggiungere le terre nuove', 'è piena di gente che aspetta di partire', 'i racconti di chi torna valgono più delle merci', 'in pochi anni gli abitanti sono raddoppiati'],
     popolo: ['sognano tutti la stessa terra, descritta in modi diversi', 'hanno già dato un nome a luoghi che non hanno raggiunto', 'giurano che le terre nuove fossero un tempo loro', 'salutano chi parte come si salutano i morti'],
@@ -1875,28 +1943,28 @@ const TEMI = {
     persona: ['ha obbedito a un ordine di cui si vergogna', 'non riesce a dormire quando c’è silenzio', 'cerca qualcuno che tutti danno per morto', 'ha costruito la propria fama su una battaglia mai avvenuta', 'rimpiange la guerra e non osa dirlo'],
     religione: ['offre perdono a chiunque, e molti non lo sopportano', 'seppellisce i morti di entrambe le parti', 'benedisse le armi, e oggi benedice la pace'],
   }},
-  vuoto: {testo: 'Chi teneva insieme ogni cosa non c’è più, e nessuno è d’accordo su chi debba venire dopo.', trame: ['colpo', 'secessione', 'guerra'], episodio: 'congiura', frasi: {
+  vuoto: {testo: 'Chi teneva insieme ogni cosa non c’è più, e nessuno è d’accordo su chi debba venire dopo.', trame: ['colpo', 'secessione', 'nozze', 'servi'], episodio: 'congiura', frasi: {
     stato: ['ha due consigli che si dichiarano entrambi legittimi', 'rimanda ogni decisione a dopo la successione', 'offre appoggio a tre pretendenti diversi', 'riceve ordini contrari nello stesso giorno', 'aspetta di sapere chi vincerà prima di esprimersi'],
     citta: ['ogni quartiere riconosce un’autorità diversa', 'gli emblemi del potere vengono cambiati di continuo', 'i tributi vengono chiesti due volte, da due parti diverse', 'la sede del potere è chiusa, e fuori si fa la fila', 'vi si scommette su chi comanderà tra un anno'],
     popolo: ['hanno già scelto da che parte stare, e non lo dicono', 'obbediscono a chi arriva per primo', 'ricordano che si stava meglio senza nessuno al comando', 'chiedono una guida e ne rifiutano una dopo l’altra'],
     persona: ['ha giurato fedeltà a più persone di quante ne possa servire', 'conosce le ultime volontà di chi non c’è più', 'aspetta di essere indispensabile', 'potrebbe decidere tutto con una parola, e tace', 'conserva un oggetto che darebbe diritto a comandare'],
     religione: ['pretende di scegliere chi governerà', 'ha rifiutato di riconoscere chiunque, finora', 'custodisce un giuramento che molti vorrebbero dimenticato'],
   }},
-  sospetto: {testo: 'Nessuno combatte apertamente, ma tutti si spiano.', trame: ['alleanza', 'colpo', 'scoperta'], episodio: 'congiura', frasi: {
+  sospetto: {testo: 'Nessuno combatte apertamente, ma tutti si spiano.', trame: ['alleanza', 'colpo', 'scoperta', 'nozze'], episodio: 'congiura', frasi: {
     stato: ['paga più informatori che combattenti', 'ha scoperto una spia e finge di non saperlo', 'diffonde notizie false e ormai ci crede', 'intercetta ogni messaggio che attraversa i confini', 'cambia alleati prima che gli alleati cambino idea'],
     citta: ['chi fa domande riceve subito un’offerta di lavoro', 'le pareti sono sottili, e qualcuno è pagato per questo', 'vi si incontrano in segreto persone che in pubblico si odiano', 'due stranieri su tre usano un nome falso', 'le voci vi arrivano prima dei fatti'],
     popolo: ['usano un modo di dire diverso per ogni grado di bugia', 'non parlano mai davanti ai bambini degli altri', 'salutano gli sconosciuti con una domanda a cui esiste una sola risposta', 'denunciano i vicini e poi li aiutano'],
     persona: ['lavora per qualcuno che non ha mai visto', 'ha inventato una congiura e ne ha trovata una vera', 'sa che qualcuno di vicino mente, e non sa chi', 'scambia segreti piccoli con segreti grandi', 'brucia ogni messaggio, tranne uno'],
     religione: ['le confessioni dei fedeli arrivano a orecchie sbagliate', 'ha più informatori di qualunque stato', 'giura di non occuparsi di politica, e nessuno ci crede'],
   }},
-  risveglio: {testo: 'Qualcosa di molto antico si sta risvegliando, e pochi hanno il coraggio di ammetterlo.', trame: ['scoperta', 'scisma', 'esodo'], episodio: 'calamita', frasi: {
+  risveglio: {testo: 'Qualcosa di molto antico si sta risvegliando, e pochi hanno il coraggio di ammetterlo.', trame: ['scoperta', 'scisma', 'opera', 'spedizione'], episodio: 'calamita', frasi: {
     stato: ['ha chiuso un’intera zona senza dare spiegazioni', 'raccoglie in segreto ogni testimonianza sui fatti recenti', 'nega ciò che metà dei sudditi ha visto', 'cerca di usare come arma ciò che non capisce', 'ha ritrovato un antico patto, e una delle parti non era umana'],
     citta: ['da mesi gli animali evitano una certa strada', 'chi vi dorme fa lo stesso sogno', 'sotto le fondamenta si sente un battito regolare', 'i vecchi segni di protezione sono ricomparsi sulle porte', 'qualcuno è tornato dopo anni senza essere invecchiato'],
     popolo: ['hanno ripreso un rito che nessuno ricordava più', 'riconoscono i segni da storie che credevano inventate', 'non scavano più, in nessun luogo', 'insegnano di nuovo ai figli le parole da non dire'],
     persona: ['ha sentito chiamare il proprio nome in una lingua estinta', 'sa che cosa si sta svegliando, e nessuno vuole ascoltare', 'porta un segno che prima non c’era', 'crede di poter controllare ciò che ha trovato', 'ha smesso di dormire da quando è cominciato'],
     religione: ['aveva previsto ogni cosa, e ora ne ha paura', 'ha aperto un testo o un luogo che doveva restare chiuso', 'non sa più se ciò che venera sia ciò che si sta svegliando'],
   }},
-  commercio: {testo: 'Tutto si compra e si vende, comprese le alleanze.', trame: ['alleanza', 'carestia', 'scoperta'], episodio: 'rivolta', frasi: {
+  commercio: {testo: 'Tutto si compra e si vende, comprese le alleanze.', trame: ['alleanza', 'pegno', 'servi', 'opera'], episodio: 'rivolta', frasi: {
     stato: ['ha venduto a privati ciò che un tempo difendeva', 'decide le guerre secondo i prezzi', 'è in debito con chi dovrebbe obbedire', 'chiude un occhio su ogni merce, purché paghi', 'compra la pace ogni anno, a un prezzo più alto'],
     citta: ['un pugno di mercanti conta più di ogni legge', 'i magazzini sono più sorvegliati delle case', 'vi si trova qualsiasi cosa, tranne ciò che costa poco', 'il prezzo del cibo viene deciso altrove', 'chi non può pagare lavora per chi ha pagato'],
     popolo: ['misurano l’amicizia in favori resi', 'contrattano anche ai funerali', 'non accettano doni, perché hanno sempre un prezzo', 'hanno venduto la terra dei padri e ne pagano l’uso'],
@@ -2270,15 +2338,17 @@ function creaTesti(c, frasiTema) {
 /* ---------- stati, religioni, personaggi, eventi ---------- */
 
 // Trame: catene di due eventi, scelte dal seme. Quelle in PROVOCABILI possono essere la conseguenza di un'altra.
-const TRAME = ['esodo', 'carestia', 'guerra', 'occupazione', 'secessione', 'scisma', 'colpo', 'scoperta', 'alleanza'];
-const PROVOCABILI = ['guerra', 'occupazione', 'secessione', 'colpo', 'alleanza'];
+const TRAME = ['esodo', 'carestia', 'guerra', 'occupazione', 'secessione', 'scisma', 'colpo', 'scoperta', 'alleanza', 'epidemia', 'nozze', 'servi', 'opera', 'spedizione', 'pegno'];
+const PROVOCABILI = ['guerra', 'occupazione', 'secessione', 'colpo', 'alleanza', 'epidemia', 'nozze', 'servi', 'pegno'];
+// Possibili in ogni mondo: prendono il posto delle trame che non trovano due stati liberi
+const SEMPRE = ['carestia', 'esodo', 'epidemia', 'servi', 'opera', 'spedizione'];
 
 // Trame tra due stati: ogni coppia di stati ne ammette una sola
-const TRA_STATI = ['guerra', 'occupazione', 'secessione', 'scoperta', 'alleanza'];
+const TRA_STATI = ['guerra', 'occupazione', 'secessione', 'scoperta', 'alleanza', 'nozze', 'pegno'];
 
-// Metà delle trame esprime il tema, le altre sono libere. Esodo e carestia sono sempre possibili.
+// Metà delle trame esprime il tema, le altre sono libere.
 function scegliTrame(c, tema, N, minori) {
-  const possibile = {guerra: minori, scoperta: N.siti > 0, scisma: N.religioni > 1, colpo: N.madri > 0};
+  const possibile = {guerra: minori, pegno: minori, scoperta: N.siti > 0, scisma: N.religioni > 1, colpo: N.madri > 0};
   const preferite = c.mescola(tema.trame).slice(0, Math.ceil(N.trame / 2));
   const scelte = [];
   let coppie = N.stati * (N.stati - 1) / 2;
@@ -2487,6 +2557,10 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
   };
   let guerra = null;
 
+  // centri minori che non hanno ancora cambiato padrone
+  const cedibili = s => s.minori.filter(x => !x.legame.fine);
+  const cede = (a, b, {c, legame}, anno) => { legame.fine = esatta(anno); lega(b.v, 'controlla', c, {inizio: esatta(anno)}); };
+
   // ogni trama restituisce i suoi due eventi e gli stati che vi hanno parte
   const racconta = {
     esodo() {
@@ -2510,15 +2584,14 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
     },
     // un centro minore passa da uno stato all'altro
     guerra() {
-      const due = coppia(stati.filter(s => s.minori.length));
+      const due = coppia(stati.filter(s => cedibili(s).length));
       if (!due) return null;
-      const [a, b] = due, {c, legame} = ct.uno(a.minori);
+      const [a, b] = due, centro = ct.uno(cedibili(a)), {c} = centro;
       const inizio = quando(tema.recente ? 25 : 130, tema.recente ? 10 : 20, a, b), fine = Math.min(inizio + ct.intero(2, 9), oggi - 1), date = {inizio: esatta(inizio), fine: esatta(fine)};
       const v = evento('guerra', c, date, [a.v, b.v], nomiDi(a, b));
       const pace = evento('pace', b.capitale, inAnno(esatta(fine)), [a.v, b.v, c], nomiDi(a, b));
       lega(a.v, 'è in conflitto con', b.v, date);
-      legame.fine = esatta(fine);
-      lega(b.v, 'controlla', c, {inizio: esatta(fine)});
+      cede(a, b, centro, fine);
       guerra = {v, pace, a, b, c, inizio, fine};
       const parti = {...nomiDi(a, b), c: breve(c), anno: fine};
       fatto(a.v, 'stato', 'guerraPersa', parti);
@@ -2592,6 +2665,60 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
       fatto(v, 'sito', 'conteso', {...nomiDi(a, b), anno});
       return [evento('scoperta', v, inAnno(conMese(anno)), []), evento('crisi', v, {inizio: esatta(inizio)}, [a.v, b.v], nomiDi(a, b)), [a, b]];
     },
+    epidemia() {
+      const s = ct.uno(stati), anno = quando(200, 12, s), fine = Math.min(anno + ct.intero(1, 3), oggi - 1), parti = {c: breve(s.capitale)};
+      fatto(s.v, 'stato', 'contagio', parti);
+      fatto(s.capitale, 'citta', 'morbo');
+      fatto(s.p.voce, 'popolo', 'contagiati', parti);
+      return [evento('epidemia', s.capitale, {inizio: esatta(anno), fine: esatta(fine)}, [s.p.voce]), evento('chiusura', s.capitale, inAnno(conMese(fine)), [s.v], {a: stato(s)}), [s]];
+    },
+    nozze() {
+      const due = coppia(stati);
+      if (!due) return null;
+      const [a, b] = due, inizio = quando(170, 30, a, b), fine = Math.min(inizio + ct.intero(3, 25), oggi - 1), c = breve(a.capitale);
+      lega(a.v, 'è alleato di', b.v, {inizio: esatta(inizio), fine: esatta(fine)});
+      for (const [s, altro] of [[a, b], [b, a]]) {
+        fatto(s.v, 'stato', 'unito', {b: stato(altro)});
+        fatto(s.capo.v, 'persona', 'nozze', {b: stato(altro), c});
+      }
+      fatto(a.capitale, 'citta', 'nozze', {b: stato(b)});
+      return [evento('nozze', a.capitale, inAnno(conMese(inizio)), [a.v, b.v], nomiDi(a, b)), evento('ripudio', b.capitale, inAnno(conMese(fine)), [a.v, b.v], nomiDi(a, b)), [a, b]];
+    },
+    servi() {
+      const s = ct.uno(stati), anno = quando(200, 15, s), fine = Math.min(anno + ct.intero(1, 8), oggi - 1);
+      fatto(s.v, 'stato', 'servile');
+      fatto(s.capitale, 'citta', 'affrancata');
+      fatto(s.p.voce, 'popolo', 'affrancati');
+      return [evento('servi', s.capitale, inAnno(conMese(anno)), [s.v, s.p.voce]), evento('affrancamento', s.capitale, inAnno(esatta(fine)), [s.v], {a: stato(s)}), [s]];
+    },
+    opera() {
+      const s = ct.uno(stati), anno = quando(180, 25, s), fine = Math.min(anno + ct.intero(4, 30), oggi - 1), parti = {c: breve(s.capitale)};
+      fatto(s.v, 'stato', 'opera', parti);
+      fatto(s.capitale, 'citta', 'cantiere');
+      fatto(s.capo.v, 'persona', 'costruttore', parti);
+      return [evento('opera', s.capitale, {inizio: esatta(anno), fine: esatta(fine)}, [s.v], {a: stato(s)}), evento('crollo', s.capitale, inAnno(conMese(fine)), [s.v]), [s]];
+    },
+    spedizione() {
+      const s = ct.uno(stati), anno = quando(150, 10, s), fine = Math.min(anno + ct.intero(1, 7), oggi - 1);
+      fatto(s.v, 'stato', 'spedizione');
+      fatto(s.capitale, 'citta', 'partenza');
+      fatto(s.capo.v, 'persona', 'spedizione');
+      return [evento('spedizione', s.capitale, inAnno(conMese(anno)), [s.v], {a: stato(s)}), evento('ritorno', s.capitale, inAnno(esatta(fine)), [s.v]), [s]];
+    },
+    // un centro minore dato in garanzia e mai riavuto
+    pegno() {
+      const due = coppia(stati.filter(s => cedibili(s).length));
+      if (!due) return null;
+      const [a, b] = due, centro = ct.uno(cedibili(a)), {c} = centro;
+      const inizio = quando(160, 25, a, b), fine = Math.min(inizio + ct.intero(4, 20), oggi - 1), parti = {...nomiDi(a, b), c: breve(c)};
+      cede(a, b, centro, fine);
+      fatto(a.v, 'stato', 'debitore', parti);
+      fatto(b.v, 'stato', 'creditore', parti);
+      fatto(c, 'citta', 'ceduta', parti);
+      fatto(a.p.voce, 'popolo', 'impegnati', parti);
+      fatto(a.capo.v, 'persona', 'debito', parti);
+      return [evento('prestito', c, inAnno(esatta(inizio)), [a.v, b.v], nomiDi(a, b)), evento('riscossione', c, inAnno(esatta(fine)), [a.v, b.v], nomiDi(a, b)), [a, b]];
+    },
     alleanza() {
       const [a, b] = coppia(stati), inizio = quando(180, 40, a, b), fine = Math.min(inizio + ct.intero(4, 40), oggi - 1);
       lega(a.v, 'è alleato di', b.v, {inizio: esatta(inizio), fine: esatta(fine)});
@@ -2603,10 +2730,11 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, pr
     },
   };
   // prima quelle che possono scegliere meno coppie
-  const esiti = trame.toSorted((x, y) => ['scoperta', 'guerra'].includes(y) - ['scoperta', 'guerra'].includes(x)).map(nome => {
+  const esigente = nome => ['scoperta', 'guerra', 'pegno'].includes(nome), accadute = new Set(trame);
+  const esiti = trame.toSorted((x, y) => esigente(y) - esigente(x)).map(nome => {
     // se gli stati coinvolti hanno già tutti un rapporto tra loro, al suo posto accade altro
     const esito = racconta[nome]();
-    if (!esito) nome = ['carestia', 'esodo'].find(x => !trame.includes(x));
+    if (!esito) accadute.add(nome = SEMPRE.find(x => !accadute.has(x)));
     const [primo, ultimo, parti] = esito ?? racconta[nome]();
     lega(primo, 'ha causato', ultimo);
     return {nome, primo, ultimo, parti};
@@ -3009,7 +3137,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.8.0';
+const VERSIONE = '0.9.0';
 
 /* ---------- elementi ---------- */
 
