@@ -9,10 +9,10 @@ import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {VICINE_MASSIME, NODO, CENTRO, vicinato, anello, ingombro, raggio, corda, angolo, accorcia} from './grafo.js';
 import {TIPI, VERITA, REGOLE, LUNE_MASSIME, GENERATORE, FORME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
-import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, collocaVoce, cambiaMappa, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
+import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, collocaVoce, cambiaMappa, creaDaMappa, daMappaIntatta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {Disegno} from './disegno.js';
 import {adatta, limita, ingrandisci, spostaVista} from './vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, tipoScheda, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
 import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
@@ -355,7 +355,7 @@ async function eliminaMondoAperto() {
 function mostraPila() {
   const ultima = pila.at(-1);
   bottoneAnnulla.hidden = !ultima;
-  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T.importa.annulla(ultima.cosa) : ['mappa', 'posizione'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
+  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T.importa.annulla(ultima.cosa) : ['mappa', 'posizione', 'daMappa'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
 }
 
 async function annullaUltima() {
@@ -377,14 +377,17 @@ async function annullaUltima() {
     if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
     if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
     if (x.genere === 'importazione') return annullaUltimaImportazione(x);
+    const resta = x.genere === 'daMappa' && !daMappaIntatta(mondo, x) && indice.voci.has(x.idVoce);
     pila.pop();
     annullaEliminazione(mondo, x);
+    if (x.genere === 'daMappa' && !resta) indice.rimuovi(x.idVoce);
     if (x.voce) indice.aggiorna(x.voce);
     cambiato();
     if (x.voce) naviga(`v/${x.voce.id}`);
     if (['calendario', 'riga', 'festa', 'luna', 'sole'].includes(x.genere)) naviga('mondo');
-    if (['mappa', 'posizione'].includes(x.genere)) naviga('mappa');
+    if (['mappa', 'posizione', 'daMappa'].includes(x.genere)) naviga('mappa');
     mostraElenco(); mostraScheda(true);
+    if (resta) { mostraPila(); return annuncia(T.mappa.ritocchi.schedaResta(nomeId(x.idVoce))); }
   }
   mostraPila();
   annuncia(T.ripristinata(x.cosa));
@@ -1268,10 +1271,16 @@ function elementoSvg({svg: testo, stile}) {
   }
   return document.importNode(e, true);
 }
+let ultimoTerreno = null; // {geografia, terreno}
+function terrenoDi(p) {
+  const geografia = chiaveGeografia(p), noto = [ultimoTerreno, ...disegni].find(d => d?.geografia === geografia);
+  return (ultimoTerreno = {geografia, terreno: noto?.terreno ?? creaTerreno(p)}).terreno;
+}
 function disegnoDi(p) {
-  const geografia = chiaveGeografia(p), titolo = mondo.titolo.trim(), chiave = JSON.stringify([geografia, p.stile, p.nomi, p.modifiche, titolo]), fatto = disegni.find(d => d.chiave === chiave);
+  const geografia = chiaveGeografia(p), titolo = mondo.titolo.trim(), schede = schedeMappa(mondo, p.modifiche);
+  const chiave = JSON.stringify([mondo.id, geografia, p.stile, p.nomi, p.modifiche, titolo, [...schede].map(([k, v]) => [k, v.nome])]), fatto = disegni.find(d => d.chiave === chiave);
   if (fatto) return fatto;
-  const terreno = disegni.find(d => d.geografia === geografia)?.terreno ?? creaTerreno(p), disegno = disegnaMappa(terreno, p, titolo);
+  const terreno = terrenoDi(p), disegno = disegnaMappa(terreno, p, titolo, schede);
   disegni.unshift({chiave, geografia, terreno, disegno, elemento: elementoSvg(disegno)});
   disegni.length = Math.min(2, disegni.length);
   return disegni[0];
@@ -1373,15 +1382,15 @@ function foglioMappa(pronto, ricorda = false) {
   }).observe(riquadro);
 
   const api = {elemento, riquadro, foglio, fondo, stato, centra, punto,
-    // `quieto`: una modifica a mano, che si vede quasi subito
-    mostraTerreno(mappa, ritardo = 30, quieto = false) {
+    // `quieto`: una modifica a mano, che si vede quasi subito; `completa` cambia la mappa appena prima di disegnarla
+    mostraTerreno(mappa, ritardo = 30, quieto = false, completa = p => p) {
       clearTimeout(attesa);
       if (mappa.generatore > GENERATORE) { stato.textContent = M.generatoreSconosciuto; return pronto(); }
       const p = mappaAttuale(mappa);
       if (!quieto) stato.textContent = M.attesa;
       attesa = setTimeout(() => {
         if (!elemento.isConnected) return;
-        fatto = disegnoDi(p);
+        fatto = disegnoDi(completa(p));
         for (const e of fatto.elemento.querySelectorAll('.via')) e.classList.remove('via');
         fondo.replaceChildren(fatto.elemento);
         riquadro.dataset.stile = fatto.disegno.stile;
@@ -1437,12 +1446,14 @@ function ritoccoMappa(vista, {occupata, libera}) {
   const elementi = () => vista.disegno?.elementi ?? [], mappa = () => mappaAttuale(m.mappa);
   const elemento = () => elementi().find(e => e.chiave === scelto?.chiave) ?? null;
   const nomeE = e => e.nome.trim() || T.senzaNome;
+  const senzaOriginale = e => e.aggiunta && !e.voce; // una città aggiunta e senza scheda non ha un nome originale
   const segni = chiave => [...fondo.querySelectorAll('[data-k]')].filter(x => x.dataset.k === chiave);
   const siMuove = x => scelto.parte === 'punto' || !('punto' in x.dataset);
 
-  function esegui(nuova, cosa, ritardo = 0) {
+  function esegui(nuova, cosa, ritardo = 0, voce = null) {
     if (mondo !== m || !m.mappa || JSON.stringify(nuova.modifiche) === JSON.stringify(mappa().modifiche)) return;
-    const x = cambiaMappa(m, nuova);
+    const x = voce ? creaDaMappa(m, voce, nuova) : cambiaMappa(m, nuova);
+    if (voce) { indice.aggiorna(voce); mostraElenco(); }
     x.cosa = cosa;
     pila.push(x);
     cambiato(); mostraPila();
@@ -1586,7 +1597,7 @@ function ritoccoMappa(vista, {occupata, libera}) {
       mostraScelta();
       if (torna) riquadro.focus({preventScroll: true});
       // dopo un clic altrove si aspetta un momento: ridisegnando subito, il pulsante premuto sparirebbe prima di agire
-      if (conferma && nome !== e.nome.trim()) esegui(conModifica(mappa(), e.chiave, {nome: !e.aggiunta && nome === e.originale ? null : nome}), R.cosa.nome(nome || nomeE(e)), torna ? 0 : 300);
+      if (conferma && nome !== e.nome.trim()) esegui(conModifica(mappa(), e.chiave, {nome: !senzaOriginale(e) && nome === e.originale ? null : nome}), R.cosa.nome(nome || nomeE(e)), torna ? 0 : 300);
     };
     const input = h('input', {class: 'scrittura', value: e.nome, maxlength: 60, autocomplete: 'off', spellcheck: 'false', 'aria-label': R.nomeDi(nomeE(e)), placeholder: e.originale,
       onblur: () => chiudi(true, false), onpointerdown: x => x.stopPropagation(),
@@ -1622,11 +1633,29 @@ function ritoccoMappa(vista, {occupata, libera}) {
     if (p) vista.centra({x: p[0] / FOGLIO.l, y: p[1] / FOGLIO.a});
   }
   const ordine = new Intl.Collator('it');
+  function schedaDi(e, azione) {
+    const tipo = tipoScheda(e.chiave);
+    if (!tipo) return [];
+    if (e.voce) return [h('p', {}, `${R.scheda}: `, h('a', {href: `#v/${e.voce.id}`, 'data-f': R.creaScheda}, nomeDi(e.voce))),
+      azione(R.stacca, () => { fissa(); esegui(conScheda(mappa(), e.chiave, null, nomeE(e)), R.cosa.staccata(nomeE(e))); })];
+    const prese = new Set([...schedeMappa(m, mappa().modifiche).values()]), voci = m.voci.filter(v => v.tipo === tipo && !prese.has(v)).sort((a, b) => ordine.compare(nomeDi(a), nomeDi(b)));
+    return [voci.length > 0 && campo(R.scheda, h('select', {'data-f': R.stacca, onchange: x => {
+      const v = m.voci.find(v => v.id === x.target.value);
+      fissa();
+      if (v) esegui(conScheda(mappa(), e.chiave, v.id), R.cosa.collegata(nomeDi(v)));
+    }}, h('option', {value: ''}, R.nessunaScheda), opzioni(voci.map(v => [v.id, v.sottotipo ? `${nomeDi(v)} (${v.sottotipo})` : nomeDi(v)])))),
+    azione(R.creaScheda, () => {
+      fissa();
+      const v = nuovaVoce({tipo, nome: e.nome.trim() || e.originale, sottotipo: tipo === 'luogo' ? R.sottotipoCitta : ''});
+      esegui(conScheda(mappa(), e.chiave, v.id), R.cosa.creata(nomeDi(v)), 0, v);
+    })];
+  }
   function dettagli(e) {
     const sue = mappa().modifiche[e.chiave] ?? {}, azione = (testo, f) => bottone(testo, f, {'data-f': testo});
     return [
+      ...schedaDi(e, azione),
       e.avviso && h('p', {class: 'avviso'}, R.avvisi[e.avviso]),
-      e.vicino && !e.centro && e.nome.trim() && mappa().nomi && [h('p', {class: 'avviso'}, R.senzaPosto), azione(R.metti, () => {
+      e.vicino && !e.centro && e.nome.trim() && (mappa().nomi || e.voce) && [h('p', {class: 'avviso'}, R.senzaPosto), azione(R.metti, () => {
         scelto.parte = 'scritta';
         modifica({scritta: e.punto ? nelFoglio(e.vicino).map((v, i) => Math.round((v - e.punto[i]) * 10) / 10) : nelFoglio(e.vicino)}, R.cosa.scritta(nomeE(e)));
       })],
@@ -1639,7 +1668,7 @@ function ritoccoMappa(vista, {occupata, libera}) {
       }}, opzioni(R.ranghi.slice(0, vista.terreno.mondo ? 2 : 3).map((t, k) => [k, t]), e.rango))),
       (e.punto || e.centro) && h('p', {class: 'mut'}, R.aiutoSposta),
       h('div', {class: 'row'}, azione(R.rinomina, scrivi),
-        sue.nome !== undefined && !e.aggiunta && azione(R.nomeOriginale, () => { fissa(); modifica({nome: null}, R.cosa.nome(e.originale)); }),
+        sue.nome !== undefined && !senzaOriginale(e) && azione(e.voce ? R.nomeScheda : R.nomeOriginale, () => { fissa(); modifica({nome: null}, R.cosa.nome(e.originale)); }),
         (sue.scritta || sue.punto && !e.aggiunta) && azione(e.aggiunta ? R.nomeVicino : R.postoOriginale, () => { mostraScelta(); modifica({scritta: null, ...!e.aggiunta && {punto: null}}, R.cosa.posto(nomeE(e))); }),
         e.nome.trim() && azione(R.togliNome, togliNome), e.punto && azione(R.togliCitta, togliCitta)),
     ].flat().filter(Boolean);
@@ -1647,9 +1676,10 @@ function ritoccoMappa(vista, {occupata, libera}) {
   function mostraPannello() {
     const aFuoco = pannello.contains(document.activeElement) ? document.activeElement.dataset.f ?? '' : null;
     if (!vista.disegno) return pannello.replaceChildren();
-    const e = elemento(), tutti = elementi(), {tolte} = vista.disegno, {modifiche, nomi} = mappa(), quante = Object.keys(modifiche).length;
+    const e = elemento(), tutti = elementi(), {tolte} = vista.disegno, {modifiche, nomi} = mappa(), quante = ritocchiDi(modifiche);
+    const schede = schedeMappa(m, modifiche), proposte = daAssegnare(m, schede).length ? assegnaSchede(vista.terreno, m, modifiche) : modifiche, nuove = schedeMappa(m, proposte).size - schede.size;
     const noti = new Set([...tutti, ...tolte].map(x => x.chiave)), perse = Object.keys(modifiche).filter(k => !noti.has(k));
-    const etichetta = x => x.nome.trim() === x.originale || x.aggiunta ? nomeE(x) : R.era(nomeE(x), x.originale);
+    const etichetta = x => x.nome.trim() === x.originale || senzaOriginale(x) ? nomeE(x) : R.era(nomeE(x), x.originale);
     const aperti = new Set([...pannello.querySelectorAll('details[open]')].map(d => d.dataset.f));
     const elenco = (chiave, voci, clic) => voci.length > 0 && h('details', {'data-f': chiave, open: aperti.has(chiave)}, h('summary', {}, R[chiave](voci.length)), h('ul', {}, voci.map(x => h('li', {}, bottone(x.nome.trim() || x.originale || T.senzaNome, () => clic(x))))));
     pannello.replaceChildren(...[
@@ -1660,16 +1690,22 @@ function ritoccoMappa(vista, {occupata, libera}) {
       }))),
       ...e ? dettagli(e) : [h('p', {class: 'mut'}, R.aiuto)],
       bottone(posa ? T.annulla : R.aggiungi, () => iniziaPosa(!posa), {'data-f': 'aggiungi'}),
-      elenco('senzaPostoElenco', nomi ? tutti.filter(x => x.vicino && x.nome.trim() && !x.centro) : [], x => daElenco(x.chiave, 'scritta')),
+      nuove > 0 && bottone(R.usaSchede(nuove), () => { mostraScelta(); scelto = null; esegui({...mappa(), modifiche: proposte}, R.cosa.usate(nuove)); }, {'data-f': 'usa', title: R.usaSchedeAiuto}),
+      elenco('conScheda', tutti.filter(x => x.voce).sort((a, b) => ordine.compare(a.nome, b.nome)), x => daElenco(x.chiave, 'punto')),
+      elenco('senzaPostoElenco', tutti.filter(x => x.vicino && x.nome.trim() && !x.centro && (nomi || x.voce)), x => daElenco(x.chiave, 'scritta')),
       elenco('tolte', tolte, x => { fissa(); scelto = {chiave: x.chiave, parte: 'punto'}; modifica({tolta: null}, R.cosa.rimessa(nomeE(x))); }),
-      elenco('nomiTolti', tutti.filter(x => !x.nome.trim() && x.originale.trim() && !x.aggiunta), x => { fissa(); scelto = {chiave: x.chiave, parte: 'scritta'}; modifica({nome: null}, R.cosa.nome(x.originale)); }),
-      perse.length > 0 && h('p', {class: 'mut'}, R.orfane(perse.map(k => modifiche[k].nome || k.slice(k.indexOf('/') + 1)))),
-      quante > 0 && bottone(R.togliTutte(quante), () => { mostraScelta(); scelto = null; esegui({...mappa(), modifiche: {}}, R.cosa.tutte); }, {'data-f': 'tutte'}),
+      elenco('nomiTolti', tutti.filter(x => !x.nome.trim() && x.originale.trim() && !senzaOriginale(x)), x => { fissa(); scelto = {chiave: x.chiave, parte: 'scritta'}; modifica({nome: null}, R.cosa.nome(x.originale)); }),
+      perse.length > 0 && h('p', {class: 'mut'}, R.orfane(perse.map(k => modifiche[k].nome || schede.get(k)?.nome || k.slice(k.indexOf('/') + 1)))),
+      quante > 0 && bottone(R.togliTutte(quante), () => { mostraScelta(); scelto = null; esegui({...mappa(), modifiche: senzaRitocchi(mappa().modifiche)}, R.cosa.tutte); }, {'data-f': 'tutte'}),
+      schede.size > 1 && bottone(R.staccaTutte(schede.size), () => {
+        mostraScelta(); scelto = null;
+        esegui([...schede].reduce((p, [k, v]) => conScheda(p, k, null, modifiche[k].nome ?? v.nome), mappa()), R.cosa.staccate);
+      }, {'data-f': 'stacca'}),
     ].filter(Boolean));
     if (aFuoco !== null) (pannello.querySelector(`[data-f="${aFuoco}"]`) ?? pannello.querySelector('select')).focus({preventScroll: true});
   }
 
-  return {pannello,
+  return {pannello, mostra: chiave => daElenco(chiave, 'punto'),
     smetti() { if (posa) iniziaPosa(false); if (scelto) scegli(null); },
     // dopo ogni disegno
     aggiorna() {
@@ -1678,9 +1714,12 @@ function ritoccoMappa(vista, {occupata, libera}) {
     }};
 }
 
+// La città o lo stato della mappa collegato alla voce
+const chiaveScheda = v => [...schedeMappa(mondo)].find(([, x]) => x === v)?.[0] ?? null;
+
 function schedaMappa(v) {
   const M = T.mappa, lato = h('div', {class: 'lato'}), guida = h('div', {class: 'guida', hidden: true}), dove = h('p', {class: 'mut', role: 'status'});
-  const vista = foglioMappa(() => { mostra(); ritocchi.aggiorna(); for (const b of scarichi) b.disabled = !vista.disegno; }, true);
+  const vista = foglioMappa(() => { mostra(); ritocchi.aggiorna(); if (daMostrare && vista.disegno) { ritocchi.mostra(daMostrare); daMostrare = null; } for (const b of scarichi) b.disabled = !vista.disegno; }, true);
   const scarichi = ['SVG', 'PNG'].map(tipo => bottone(M.scarica(tipo), async () => {
     vista.stato.textContent = M.preparo;
     await new Promise(ok => setTimeout(ok, 30)); // il tempo di mostrare il messaggio
@@ -1688,7 +1727,8 @@ function schedaMappa(v) {
   }, {disabled: true}));
   const luoghi = h('div'), ritocchi = ritoccoMappa(vista, {occupata: () => !!mossa, libera: () => { if (mossa) { finisci(); mostra(); } }});
   lato.append(ritocchi.pannello, luoghi);
-  let mossa = null, scelto = v?.posizione && v.tipo === 'luogo' ? v.id : null; // mossa: {voce, posizione} mentre si colloca
+  let daMostrare = v ? chiaveScheda(v) : null;
+  let mossa = null, scelto = v?.posizione && v.tipo === 'luogo' && !daMostrare ? v.id : null; // mossa: {voce, posizione} mentre si colloca
 
   const mostra = () => {
     const {posti, liberi} = luoghiMappa(mondo);
@@ -1710,7 +1750,7 @@ function schedaMappa(v) {
     }
     luoghi.replaceChildren(
       h('h3', {}, M.liberi(liberi.length)),
-      liberi.length ? h('ul', {}, liberi.map(x => h('li', {}, bottone(nomeDi(x), () => comincia(x), {'aria-label': M.colloca(nomeDi(x)), 'data-libero': true})))) : h('p', {class: 'mut'}, posti.length ? M.tutti : M.nessuno),
+      liberi.length ? h('ul', {}, liberi.map(x => h('li', {}, bottone(nomeDi(x), () => comincia(x), {'aria-label': M.colloca(nomeDi(x)), 'data-libero': true})))) : h('p', {class: 'mut'}, posti.length || schedeMappa(mondo).size ? M.tutti : M.nessuno),
       ...!posti.length ? [] : [h('h3', {}, M.collocati(posti.length)), h('ul', {}, posti.map(({voce: x}) => h('li', {}, h('a', {href: `#v/${x.id}`}, nomeDi(x)), vista.inMare(x.posizione) && h('span', {class: 'segno'}, M.inMare),
         h('span', {class: 'azioni'}, bottone(M.spostaBreve, () => comincia(x), {'aria-label': M.sposta(nomeDi(x))}), bottone('×', () => cambia(x, null), {'aria-label': M.togli(nomeDi(x))})))))]);
     return disegno;
@@ -1756,7 +1796,7 @@ function schedaMappa(v) {
   vista.mostraTerreno(mondo.mappa);
   // quando la vista è nella pagina
   setTimeout(() => {
-    if (!vista.elemento.isConnected || v?.tipo !== 'luogo') return;
+    if (!vista.elemento.isConnected || v?.tipo !== 'luogo' || chiaveScheda(v)) return;
     if (v.posizione) vista.centra(v.posizione); else if (!mossa) comincia(v);
   });
   return h('div', {class: 'card'},
@@ -1766,19 +1806,23 @@ function schedaMappa(v) {
 
 // Scelta del terreno, con l'anteprima. Nulla cambia prima della conferma.
 function schedaTerreno() {
-  const M = T.mappa, attuale = mondo.mappa, esito = h('p', {class: 'avviso', role: 'status'}), {posti} = luoghiMappa(mondo);
-  const base = attuale && attuale.generatore <= GENERATORE ? mappaAttuale(attuale) : nuovaMappa({seme: nuovoSeme()}), ritocchi = Object.keys(base.modifiche).length;
-  const perse = () => ritocchi > 0 && chiaveGeografia(p) !== chiaveGeografia(base);
+  const M = T.mappa, attuale = mondo.mappa, esito = h('p', {class: 'avviso', role: 'status'}), conSchede = h('p', {class: 'mut', role: 'status'});
+  const base = attuale && attuale.generatore <= GENERATORE ? mappaAttuale(attuale) : nuovaMappa({seme: nuovoSeme()}), ritocchi = ritocchiDi(base.modifiche);
+  const nuovaGeografia = () => !attuale || attuale.generatore > GENERATORE || chiaveGeografia(p) !== chiaveGeografia(base), perse = () => ritocchi > 0 && nuovaGeografia();
+  // in un mondo nuovo le schede di città e stati prendono il posto dei nomi inventati
+  const completa = () => p = nuovaGeografia() ? {...p, modifiche: assegnaSchede(terrenoDi(p), mondo)} : p;
   let p = base;
   const vista = foglioMappa(() => {
+    const schede = schedeMappa(mondo, p.modifiche), {posti} = luoghiMappa(mondo, schede);
+    conSchede.textContent = schede.size ? M.conSchede(schede.size) : '';
     vista.mostraSegni(segniLuoghi(posti, p.stile, vista.scritte));
     const mare = posti.filter(({voce}) => vista.inMare(voce.posizione)).map(({voce}) => nomeDi(voce));
     esito.textContent = [perse() && M.ritocchiPersi(ritocchi), mare.length && M.finisconoInMare(mare)].filter(Boolean).join(' ');
   });
   const prova = (campi, ritardo) => {
     p = conScelte(p, campi);
-    if (!perse()) p = {...p, modifiche: base.modifiche}; // tornando alla geografia di prima si ritrovano
-    vista.mostraTerreno(p, ritardo);
+    if (!nuovaGeografia()) p = {...p, modifiche: base.modifiche}; // tornando alla geografia di prima si ritrovano
+    vista.mostraTerreno(p, ritardo, false, completa);
   };
   const seme = h('input', {value: p.seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: () => seme.value.trim() && prova({seme: seme.value.trim()}, 500)});
   const quanto = k => h('input', {type: 'range', min: 0, max: 10, value: p[k], oninput: e => prova({[k]: Number(e.target.value)}, 400)});
@@ -1794,7 +1838,7 @@ function schedaTerreno() {
     mostraScheda(true);
     annuncia(nuova ? M.usato : M.eliminata);
   };
-  vista.mostraTerreno(p);
+  vista.mostraTerreno(p, 30, false, completa);
   return h('div', {class: 'card'},
     h('div', {class: 'row testata'}, indietro(), h('h2', {tabindex: '-1'}, attuale ? M.cambiaTerreno : M.nuova)),
     h('p', {}, M.spiegazione),
@@ -1802,18 +1846,18 @@ function schedaTerreno() {
       campo(M.stile, h('select', {onchange: e => prova({stile: e.target.value})}, opzioni(Object.keys(Disegno.STILI).map(s => [s, M.stili[s]]), p.stile))),
       campo(M.seme, seme), bottone(M.aCaso, () => { seme.value = nuovoSeme(); prova({seme: seme.value}); }), campo(M.montagne, quanto('montagne')), campo(M.foreste, quanto('foreste')), campo(M.acqua, quanto('acqua')),
       h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: p.nomi, onchange: e => prova({nomi: e.target.checked})}), M.nomi)),
-    h('div', {class: 'row'}, bottone(M.usa, () => usa(p), {class: 'pri'}), attuale && h('a', {class: 'bottone', href: '#mappa'}, T.annulla), attuale && bottone(M.elimina, () => usa(null))),
-    esito, vista.stato, vista.elemento);
+    h('div', {class: 'row'}, bottone(M.usa, () => usa(completa()), {class: 'pri'}), attuale && h('a', {class: 'bottone', href: '#mappa'}, T.annulla), attuale && bottone(M.elimina, () => usa(null))),
+    esito, conSchede, vista.stato, vista.elemento);
 }
 
 /* ---------- lettura ---------- */
 
 function collegamentiViste(v) {
-  const relazioni = relazioniDi(mondo, v.id);
+  const relazioni = relazioniDi(mondo, v.id), sullaMappa = chiaveScheda(v);
   const viste = [
     (v.inizio || v.fine || relazioni.some(r => r.inizio || r.fine)) && h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce),
     relazioni.some(r => r.a !== r.b) && h('a', {href: `#grafo/${v.id}`}, T.grafo.linkVoce),
-    v.tipo === 'luogo' && mondo.mappa && h('a', {href: `#mappa/${v.id}`}, v.posizione ? T.mappa.mostra : T.mappa.collocaVoce),
+    mondo.mappa && (v.tipo === 'luogo' || sullaMappa) && h('a', {href: `#mappa/${v.id}`}, v.posizione || sullaMappa ? T.mappa.mostra : T.mappa.collocaVoce),
   ].filter(Boolean);
   return viste.length > 0 && h('p', {}, viste.map((x, i) => [i > 0 && ' · ', x]));
 }

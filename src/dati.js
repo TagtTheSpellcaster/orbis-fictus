@@ -29,7 +29,7 @@ export function leggiMondo(testo) {
 }
 
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
-const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true};
+const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
 function modificheMappa(dati, scarta) {
   if (dati === undefined || dati === null) return {};

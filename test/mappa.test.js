@@ -6,8 +6,9 @@ import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dat
 import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
+import {genera} from '../src/genera.js';
 
 const STILI = Object.keys(Disegno.STILI);
 const terreni = new Map(FORME.map(forma => [forma, creaTerreno(nuovaMappa({seme: 'orbis', forma}))]));
@@ -231,5 +232,113 @@ test('esportazione: SVG ben formato, autonomo, con i nomi trattati come testo', 
       if (chiude) assert.equal(aperti.pop(), nome); else if (!solo) aperti.push(nome);
     }
     assert.deepEqual(aperti, []);
+  }
+});
+
+/* ---------- schede collegate ---------- */
+
+const mondoSchede = () => {
+  const v = (id, tipo, sottotipo, altro) => nuovaVoce({id, tipo, sottotipo, nome: id.toUpperCase(), ...altro}), c = (a, b) => nuovaRelazione({a, rel: 'controlla', b});
+  return {...nuovoMondo(), mappa: nuovaMappa({seme: 'orbis'}), voci: [
+    v('ducato', 'stato', 'ducato'), v('regno', 'stato', 'regno'), v('caduto', 'stato', 'impero', {fine: {anno: 3, mese: null, giorno: null, circa: false}}),
+    v('reggia', 'luogo', 'Capitale'), v('borgo', 'luogo', 'borgo'), v('sola', 'luogo', 'città di mercato'), v('lago', 'luogo', 'lago'), v('paesaggio', 'luogo', 'paesaggio'), v('posta', 'luogo', 'città', {posizione: {x: .5, y: .5}})],
+  relazioni: [c('regno', 'borgo'), c('regno', 'reggia')]};
+};
+
+test('schede: città e stati prendono il posto di quelli inventati, ciascuna nel suo stato', () => {
+  const m = mondoSchede(), t = terreni.get('costa'), modifiche = assegnaSchede(t, m), di = new Map([...schedeMappa(m, modifiche)].map(([k, v]) => [v.id, k]));
+  assert.deepEqual([...di.keys()].sort(), ['borgo', 'ducato', 'reggia', 'regno', 'sola']);
+  const indice = t.stati.findIndex(s => s.chiave === di.get('regno')), citta = id => t.citta.find(c => c.chiave === di.get(id));
+  assert.equal(t.stati[indice].capitale, citta('reggia'));
+  assert.equal(t.stato[citta('borgo').i], indice);
+  assert.notEqual(t.stato[citta('sola').i], indice);
+  assert.deepEqual(daAssegnare(m, schedeMappa(m, modifiche)), []);
+  assert.deepEqual(assegnaSchede(t, m, modifiche), modifiche);
+  assert.deepEqual(assegnaSchede(t, {...nuovoMondo()}), {});
+});
+
+test('schede: ciò che è cambiato a mano non viene preso', () => {
+  const m = mondoSchede(), t = terreni.get('costa'), capitali = t.citta.filter(c => !c.rango);
+  const mano = Object.fromEntries([...t.stati.map(s => [s.chiave, {nome: 'Mio'}]), ...capitali.map((c, i) => [c.chiave, i ? {nome: 'Mia'} : {tolta: true}])]), esito = assegnaSchede(t, m, mano);
+  for (const [k, v] of Object.entries(mano)) assert.deepEqual(esito[k], v);
+  assert.equal(schedeMappa(m, esito).size, 3);
+});
+
+test('schede: con più schede che posti le altre restano da collocare', () => {
+  const t = terreni.get('planisfero'), voci = Array.from({length: 60}, (_, i) => nuovaVoce({nome: `C${i}`, sottotipo: 'città'})), m = {...nuovoMondo(), voci}, modifiche = assegnaSchede(t, m);
+  assert.equal(schedeMappa(m, modifiche).size, t.citta.length);
+  assert.equal(luoghiMappa(m, schedeMappa(m, modifiche)).liberi.length, 60 - t.citta.length);
+});
+
+test('schede: nei mondi generati tutte trovano posto', () => {
+  for (const seme of ['a', 'b', 'c']) {
+    const r = genera({seme, dimensione: 'grande'}), m = r.mondo ?? r, schede = schedeMappa(m, assegnaSchede(terreni.get('continente'), m));
+    assert.ok(schede.size >= 8);
+    assert.deepEqual(daAssegnare(m, schede), []);
+  }
+});
+
+test('schede: il nome sulla mappa segue la voce, salvo un nome scritto a mano', () => {
+  const m = mondoSchede(), t = terreni.get('costa'), k = t.citta[0].chiave, p = conScheda(conModifica(m.mappa, k, {nome: 'Mia', punto: [500, 400]}), k, 'borgo');
+  const el = (p, v = m) => disegnaMappa(t, p, 'M', schedeMappa(v, p.modifiche)).elementi.find(e => e.chiave === k);
+  assert.deepEqual(p.modifiche[k], {punto: [500, 400], voce: 'borgo'});
+  assert.deepEqual([el(p).nome, el(p).originale, el(p).voce.id], ['BORGO', 'BORGO', 'borgo']);
+  m.voci[4].nome = ' <Nuovo> ';
+  const d = disegnaMappa(t, p, 'M', schedeMappa(m, p.modifiche));
+  assert.ok(el(p).nome === '<Nuovo>' && !d.svg.includes('<Nuovo>'));
+  assert.equal(el(conModifica(p, k, {nome: 'Breve'})).nome, 'Breve');
+  assert.equal(el(conScheda(p, k, null)).nome, t.citta[0].nome);
+  // senza nomi inventati restano quelli delle schede
+  const nudo = disegnaMappa(t, {...p, nomi: false}, 'M', schedeMappa(m, p.modifiche)), stato = nudo.elementi.find(e => e.tipo === 'stati');
+  assert.deepEqual(nudo.elementi.filter(e => e.centro && e.tipo !== 'titolo').map(e => e.chiave), [k]);
+  assert.equal(stato.nome, t.stati[0].nome);
+});
+
+test('schede: valgono solo quelle esistenti, del tipo giusto, una volta sola', () => {
+  const m = mondoSchede(), [a, b, c, d] = terreni.get('costa').citta.map(x => x.chiave), s = terreni.get('costa').stati[0].chiave;
+  const chi = modifiche => [...schedeMappa(m, modifiche)].map(([k, v]) => [k, v.id]);
+  assert.deepEqual(chi({[a]: {voce: 'borgo'}, [b]: {voce: 'borgo'}, [c]: {voce: 'regno'}, [d]: {voce: 'nessuna'}, [s]: {voce: 'regno'}, 'mari/X': {voce: 'lago'}}), [[a, 'borgo'], [s, 'regno']]);
+  assert.deepEqual(chi({[a]: {voce: 'borgo', tolta: true}}), []);
+  m.mappa = conScheda(conScheda(m.mappa, a, 'posta'), b, 'borgo');
+  assert.deepEqual(luoghiMappa(m).posti, []);
+  assert.ok(!luoghiMappa(m).liberi.some(v => v.id === 'borgo'));
+  // una voce sta in un posto solo
+  assert.deepEqual(conScheda(m.mappa, c, 'borgo').modifiche, {[a]: {voce: 'posta'}, [c]: {voce: 'borgo'}});
+  assert.equal(ritocchiDi({...m.mappa.modifiche, [c]: {nome: 'X', voce: 'lago'}}), 1);
+  assert.deepEqual(senzaRitocchi({[a]: {voce: 'posta', punto: [1, 2]}, [c]: {nome: 'X'}, 'citta/#1': {punto: [1, 2], voce: 'borgo'}}), {[a]: {voce: 'posta'}});
+});
+
+test('schede: una città aggiunta prende il nome della voce e staccandola lo conserva', () => {
+  const m = mondoSchede(), t = terreni.get('costa'), {mappa, chiave} = conCitta(m.mappa, [500, 400], 'Mia', 'x'), p = conScheda(mappa, chiave, 'sola');
+  assert.equal(disegnaMappa(t, p, 'M', schedeMappa(m, p.modifiche)).elementi.find(e => e.chiave === chiave).nome, 'SOLA');
+  assert.deepEqual(conScheda(p, chiave, null, 'SOLA').modifiche[chiave], {punto: [500, 400], nome: 'SOLA'});
+});
+
+test('«Crea la scheda» si annulla; una scheda già scritta o collegata resta', () => {
+  const prova = cambia => {
+    const m = mondoSchede(), v = nuovaVoce({nome: 'Nuova', creato: '2000-01-01T00:00:00.000Z', modificato: '2000-01-01T00:00:00.000Z'}), k = terreni.get('costa').citta[0].chiave, x = creaDaMappa(m, v, conScheda(m.mappa, k, v.id));
+    assert.equal(schedeMappa(m).get(k), v);
+    cambia?.(m, v);
+    annullaEliminazione(m, x);
+    assert.deepEqual(m.mappa.modifiche, {});
+    return m.voci.includes(v);
+  };
+  assert.deepEqual([prova(), prova((m, v) => modificaVoce(m, v, {sintesi: 'x'})), prova((m, v) => m.relazioni.push(nuovaRelazione({a: 'regno', rel: 'controlla', b: v.id})))], [false, true, true]);
+});
+
+test('formato: `voce` si conserva; se non è un identificatore si scarta', () => {
+  const r = normalizza(grezzo({mappa: {...nuovaMappa({seme: 'a'}), modifiche: {'citta/A': {voce: 'a'}, 'citta/B': {voce: 3, nome: 'B'}}}}));
+  assert.deepEqual(r.mondo.mappa.modifiche, {'citta/A': {voce: 'a'}, 'citta/B': {nome: 'B'}});
+  assert.deepEqual(codici(r), ['modifiche.citta/B.voce']);
+  assert.deepEqual(leggiMondo(scriviMondo(r.mondo)).mondo.mappa, r.mondo.mappa);
+});
+
+test('schede: un nome lungo rientra nel foglio, se non è stato spostato a mano', () => {
+  for (const [forma, stile] of [['costa', 'tolkien'], ['arcipelago', 'futura'], ['planisfero', 'antica']]) {
+    const t = terreni.get(forma), s = t.stati.toSorted((a, b) => b.capitale.x - a.capitale.x)[0].chiave, m = {...nuovoMondo(), voci: [nuovaVoce({id: 'a', tipo: 'stato', nome: 'Serenissima Repubblica di Hjiskavik'})]};
+    const centro = modifica => { const p = {...nuovaMappa(), stile, modifiche: {[s]: {voce: 'a', ...modifica}}}; return disegnaMappa(t, p, 'M', schedeMappa(m, p.modifiche)).elementi.find(e => e.chiave === s).centro; };
+    const mezza = forma === 'planisfero' ? 150 : 270;
+    assert.ok(centro()[0] <= FOGLIO.l - mezza && centro()[0] >= mezza, `${forma} ${centro()}`);
+    assert.deepEqual(centro({scritta: [1100, 400]}), [1100, 400]);
   }
 });

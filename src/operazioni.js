@@ -136,6 +136,14 @@ export function cambiaMappa(mondo, mappa) {
   tocca(mondo);
   return fatta;
 }
+// Una voce nuova, già collegata alla mappa
+export function creaDaMappa(mondo, voce, mappa) {
+  aggiungiVoce(mondo, voce);
+  return {...cambiaMappa(mondo, mappa), genere: 'daMappa', idVoce: voce.id, creata: voce.modificato};
+}
+// Se intanto l'autore l'ha scritta o collegata ad altro, annullando la voce resta
+export const daMappaIntatta = (mondo, {idVoce, creata}) => mondo.voci.find(v => v.id === idVoce)?.modificato === creata
+  && !mondo.relazioni.some(r => r.a === idVoce || r.b === idVoce || r.secondo.includes(idVoce)) && !mondo.voci.some(v => v.secondo.includes(idVoce)) && !(mondo.festivita ?? []).some(f => f.voci.includes(idVoce));
 const imponi = (o, k, v) => { if (v === null) delete o[k]; else o[k] = v; };
 
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
@@ -158,7 +166,8 @@ export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
   if (tolta.genere === 'luna') (mondo.lune ??= []).splice(tolta.indice, 0, tolta.luna);
   if (tolta.genere === 'sole') mondo.secondoSole = tolta.sole;
-  if (tolta.genere === 'mappa') imponi(mondo, 'mappa', tolta.prima);
+  if (tolta.genere === 'daMappa' && daMappaIntatta(mondo, tolta)) mondo.voci = mondo.voci.filter(v => v.id !== tolta.idVoce);
+  if (['mappa', 'daMappa'].includes(tolta.genere)) imponi(mondo, 'mappa', tolta.prima);
   if (tolta.genere === 'posizione') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce) { imponi(voce, 'posizione', tolta.prima); modificaVoce(mondo, voce, {}); }

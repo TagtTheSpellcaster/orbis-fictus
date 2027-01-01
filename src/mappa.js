@@ -17,9 +17,28 @@ export const conScelte = (p, scelte) => ({...p, ...scelte, ...GEOGRAFIA.some(k =
 const stileDi = stile => Object.hasOwn(Disegno.STILI, stile) ? stile : 'tolkien'; // uno stile sconosciuto si disegna come il primo
 export const creaTerreno = ({seme, forma, montagne, foreste, acqua}) => Terreno.crea({seme, forma, montagne, foreste, acqua});
 // → {svg, stile, …}: il disegno come testo. La mappa porta il titolo del mondo, se non è stato cambiato a mano.
-export function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo) {
-  const chiave = `titolo/${terreno.titolo}`, carta = Terreno.applica(terreno, titolo ? {...modifiche, [chiave]: {nome: titolo, ...modifiche[chiave]}} : modifiche);
-  const d = Disegno.disegna(carta, stileDi(stile), {nomi});
+// `schede` (vedi schedeMappa): città e stati che hanno il nome della loro scheda. Negli `elementi` la scheda è in `voce`.
+export function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo, schede = new Map()) {
+  const chiave = `titolo/${terreno.titolo}`, sue = {...modifiche}, nascosti = new Map();
+  if (titolo) sue[chiave] = {nome: titolo, ...modifiche[chiave]};
+  for (const [k, v] of schede) if (v.nome.trim()) sue[k] = {nome: v.nome.trim(), ...modifiche[k]};
+  // nascondere i nomi inventati non nasconde quelli delle schede
+  if (!nomi && schede.size) for (const e of Terreno.TIPI.flatMap(t => Terreno.applica(terreno, sue)[t])) if (e.chiave && !schede.has(e.chiave)) {
+    nascosti.set(e.chiave, e.nome);
+    sue[e.chiave] = {...sue[e.chiave], nome: ''};
+  }
+  const disegna = () => { const carta = Terreno.applica(terreno, sue); return {carta, d: Disegno.disegna(carta, stileDi(stile), {nomi: nomi || schede.size > 0})}; };
+  let {carta, d} = disegna();
+  const rientri = sporgenti(d, schede).filter(([k]) => !sue[k]?.scritta);
+  if (rientri.length) {
+    for (const [k, scritta] of rientri) sue[k] = {...sue[k], scritta};
+    ({carta, d} = disegna());
+  }
+  for (const e of d.elementi) {
+    const v = schede.get(e.chiave);
+    if (v) { e.voce = v; e.originale = v.nome.trim() || e.originale; }
+    if (nascosti.has(e.chiave)) e.nome = nascosti.get(e.chiave);
+  }
   if (titolo) d.elementi[0].originale = titolo; // il primo elemento è il titolo
   return {...d, stile: stileDi(stile), tolte: carta.tolte ?? []};
 }
@@ -51,11 +70,95 @@ export function spostaElemento({punto, centro}, parte, dx, dy) {
 }
 export const suTerra = (terreno, {x, y}) => terreno.dentro(x * FOGLIO.l, y * FOGLIO.a) && Boolean(terreno.terra(terreno.cella(x * FOGLIO.l, y * FOGLIO.a)));
 
+/* schede collegate a città e stati */
+// Il motore tiene fermo il centro di una scritta: il nome di una scheda, spesso più lungo, può uscire dal foglio. → [[chiave, scritta]]
+function sporgenti({svg, elementi}, schede) {
+  if (!schede.size) return [];
+  const di = new Map(elementi.map(e => [e.chiave, e])), esito = [];
+  for (const [tag, chiave] of svg.matchAll(/<text[^>]* data-k="([^"]*)"[^>]*>/g)) {
+    const e = di.get(chiave), misura = k => Number(new RegExp(` ${k}="([\\d.]+)"`).exec(tag)?.[1] ?? 0);
+    if (!schede.has(chiave) || !e?.centro) continue;
+    const testo = e.tipo === 'stati' ? e.nome.toUpperCase() : e.nome, mezza = (ampiezza(testo) * misura('font-size') + testo.length * misura('letter-spacing')) / 2;
+    const x = Math.max(16 + mezza, Math.min(FOGLIO.l - 16 - mezza, e.centro[0]));
+    if (Math.abs(x - e.centro[0]) > .1) esito.push([chiave, [x - (e.punto?.[0] ?? 0), e.centro[1] - (e.punto?.[1] ?? 0)].map(v => Math.round(v * 10) / 10)]);
+  }
+  return esito;
+}
+const TIPI_SCHEDA = {citta: 'luogo', stati: 'stato'};
+export const tipoScheda = chiave => TIPI_SCHEDA[/^(citta|stati)\//.exec(chiave)?.[1]] ?? null;
+// → Map: chiave dell'elemento → voce. Non valgono una voce che non c'è più, di un altro tipo o già collegata, né una città eliminata.
+export function schedeMappa(mondo, modifiche = mondo.mappa?.generatore === GENERATORE ? mondo.mappa.modifiche : {}) {
+  const collegate = Object.entries(modifiche).filter(([, m]) => m.voce !== undefined && !m.tolta), esito = new Map(), usate = new Set();
+  if (!collegate.length) return esito;
+  const voci = new Map(mondo.voci.map(v => [v.id, v]));
+  for (const [chiave, m] of collegate) {
+    const v = voci.get(m.voce);
+    if (v?.tipo !== tipoScheda(chiave) || usate.has(v.id)) continue;
+    usate.add(v.id);
+    esito.set(chiave, v);
+  }
+  return esito;
+}
+// Collega una voce a un elemento, che ne prende il nome; con `id` null la stacca. `nome` è quello che resta a una città aggiunta.
+export function conScheda(p, chiave, id, nome) {
+  if (id === null) return conModifica(p, chiave, {voce: null, ...chiave.startsWith(Terreno.AGGIUNTA) && {nome}});
+  for (const k of Object.keys(p.modifiche)) if (k !== chiave && p.modifiche[k].voce === id) p = conModifica(p, k, {voce: null});
+  return conModifica(p, chiave, {voce: id, nome: null});
+}
+// Le modifiche fatte a mano, senza i collegamenti alle schede
+export const ritocchiDi = modifiche => Object.values(modifiche).filter(m => Object.keys(m).some(k => k !== 'voce')).length;
+export const senzaRitocchi = modifiche => Object.fromEntries(Object.entries(modifiche).filter(([k, m]) => m.voce !== undefined && !k.startsWith(Terreno.AGGIUNTA)).map(([k, {voce}]) => [k, {voce}]));
+
+// Il sottotipo è testo libero: si riconosce dalla prima parola
+const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;
+const attuale = v => !v.fine && v.verita !== 'falso' && v.nome.trim() !== '';
+// Le voci che possono prendere da sole il posto di una città o di uno stato: non quelle finite, false o già collocate a mano
+export const daAssegnare = (mondo, schede) => {
+  const prese = new Set([...schede.values()].map(v => v.id));
+  return mondo.voci.filter(v => !prese.has(v.id) && attuale(v) && (v.tipo === 'stato' || v.tipo === 'luogo' && !v.posizione && ABITATO.test(v.sottotipo.trim())));
+};
+// Mette le schede al posto degli elementi inventati, dai più importanti: gli stati più collegati sui territori più grandi,
+// le città dentro lo stato che le controlla. Non tocca ciò che è già collegato, rinominato, aggiunto o eliminato. → modifiche
+export function assegnaSchede(terreno, mondo, modifiche = {}) {
+  const schede = schedeMappa(mondo, modifiche), esito = {...modifiche}, presi = new Set(schede.keys()), legami = new Map(), padroni = new Map();
+  for (const r of mondo.relazioni) {
+    for (const id of new Set([r.a, r.b])) legami.set(id, (legami.get(id) ?? 0) + 1);
+    if (!r.libera && r.rel === 'controlla' && r.verita !== 'falso' && !r.fine && !padroni.has(r.b)) padroni.set(r.b, r.a);
+  }
+  const peso = v => (legami.get(v.id) ?? 0) + (/^capitale/i.test(v.sottotipo.trim()) ? 1000 : 0);
+  const voci = daAssegnare(mondo, schede).sort((a, b) => peso(b) - peso(a));
+  const libero = e => e.chiave && !presi.has(e.chiave) && !modifiche[e.chiave]?.tolta && modifiche[e.chiave]?.nome === undefined;
+  const metti = (e, v) => { esito[e.chiave] = {...esito[e.chiave], voce: v.id}; presi.add(e.chiave); };
+
+  const estensione = terreno.stati.map(() => 0);
+  terreno.stato.forEach((s, i) => { if (s >= 0 && terreno.terra(i)) estensione[s]++; });
+  const territorio = new Map(terreno.stati.flatMap((e, i) => schede.has(e.chiave) ? [[schede.get(e.chiave).id, i]] : [])); // voce → indice dello stato
+  const stati = voci.filter(v => v.tipo === 'stato');
+  for (const i of [...estensione.keys()].filter(i => libero(terreno.stati[i])).sort((a, b) => estensione[b] - estensione[a]).slice(0, stati.length)) {
+    const v = stati.shift();
+    metti(terreno.stati[i], v);
+    territorio.set(v.id, i);
+  }
+
+  const centri = terreno.citta.filter(libero).sort((a, b) => a.rango - b.rango), conStato = new Set(territorio.values()), dove = c => terreno.stato[c.i];
+  let citta = voci.filter(v => v.tipo === 'luogo');
+  // prima dentro il proprio stato, poi dove non si contraddice nessuna scheda, infine dove resta posto
+  for (const va of [(c, s) => s !== undefined && dove(c) === s, c => !conStato.has(dove(c)), () => true]) {
+    citta = citta.filter(v => {
+      const s = territorio.get(padroni.get(v.id)), c = centri.find(c => !presi.has(c.chiave) && va(c, s));
+      if (c) metti(c, v);
+      return !c;
+    });
+  }
+  return esito;
+}
+
 // → {posti: [{voce, area}], liberi: [voce]}, in ordine alfabetico. È un'area chi contiene altri luoghi.
-export function luoghiMappa(mondo) {
-  const luoghi = new Map(mondo.voci.filter(v => v.tipo === 'luogo').map(v => [v.id, v])), aree = new Set();
+// Chi è collegato a una città si vede come città: la sua posizione si conserva, ma non si mostra.
+export function luoghiMappa(mondo, schede = schedeMappa(mondo)) {
+  const collegate = new Set([...schede.values()].map(v => v.id)), luoghi = new Map(mondo.voci.filter(v => v.tipo === 'luogo').map(v => [v.id, v])), aree = new Set();
   for (const r of mondo.relazioni) if (!r.libera && r.rel === 'si trova in' && r.verita !== 'falso' && r.a !== r.b && luoghi.has(r.a)) aree.add(r.b);
-  const ordinati = [...luoghi.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'it'));
+  const ordinati = [...luoghi.values()].filter(v => !collegate.has(v.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'it'));
   return {posti: ordinati.filter(v => v.posizione).map(voce => ({voce, area: aree.has(voce.id)})), liberi: ordinati.filter(v => !v.posizione)};
 }
 
@@ -65,7 +168,8 @@ export const posizioneDa = (x, y) => ({x: frazione(x, FOGLIO.l), y: frazione(y, 
 export const spostata = (p, dx, dy) => posizioneDa(p.x * FOGLIO.l + dx, p.y * FOGLIO.a + dy);
 
 export const CORPO = {area: 23, punto: 18, lettere: 3}; // misure dei nomi; `lettere` è lo spazio tra quelle delle aree
-const larghezzaNome = (testo, area) => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0) * (area ? CORPO.area : CORPO.punto) + (area ? CORPO.lettere * testo.length : 0);
+const ampiezza = testo => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0);
+const larghezzaNome = (testo, area) => ampiezza(testo) * (area ? CORPO.area : CORPO.punto) + (area ? CORPO.lettere * testo.length : 0);
 
 // Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y}] in frazioni del foglio.
 // `scritte`: i riquadri {x, y, l, a} già occupati dal disegno.

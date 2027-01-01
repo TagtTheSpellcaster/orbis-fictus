@@ -186,6 +186,7 @@ button:disabled{opacity:.4;cursor:default}
 .stato-mappa p{margin:0}
 .ritocchi{margin-bottom:18px}
 .ritocchi .spunta{padding:3px 0}
+.ritocchi fieldset{margin-top:10px}
 .ritocchi .row button{padding:4px 8px}
 .ritocchi>button,.ritocchi details{margin-top:8px}
 .segni a:hover text{text-decoration:underline}

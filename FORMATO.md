@@ -233,7 +233,7 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 ```json
 "mappa": {
   "generatore": 2, "seme": "orbis", "forma": "costa", "montagne": 5, "foreste": 5, "acqua": 5, "stile": "tolkien", "nomi": true,
-  "modifiche": {"citta/Toredria": {"nome": "Minas Alta", "punto": [704.5, 597.6]}}
+  "modifiche": {"citta/Toredria": {"nome": "Minas Alta", "punto": [704.5, 597.6]}, "stati/Coravmond": {"voce": "id della voce"}}
 }
 ```
 
@@ -245,9 +245,17 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 | `montagne`, `foreste`, `acqua` | intero da 0 a 10 | Predefinito: 5. Con `acqua` a 5 la parte di mare la decide il seme |
 | `stile` | `"tolkien"`, `"antica"`, `"futura"` | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
 | `nomi` | booleano | Mostra i nomi inventati. Predefinito: `true` |
-| `modifiche` | oggetto | Nomi e posti cambiati a mano. Predefinito: vuoto |
+| `modifiche` | oggetto | Nomi e posti cambiati a mano, e schede collegate. Predefinito: vuoto |
 
 `modifiche` segue il contratto di Theatrum Orbis (`FORMATO.md` di quel repository, «Modifiche a mano»): la chiave è `tipo/nome originale`, il valore può avere `nome`, `punto`, `scritta`, `rango` e `tolta`. I punti sono in unità del foglio, 1200 × 840. Si scartano, con una segnalazione, solo le parti non valide; i campi sconosciuti si conservano. Le modifiche valgono per una sola geografia: cambiando seme, forma, monti, boschi o acqua si perdono, e si riottengono con l'annullamento.
+
+A questo contratto Orbis Fictus aggiunge `voce`, facoltativo: l'id della voce a cui corrisponde l'elemento. Theatrum Orbis non lo usa.
+
+- Vale per le chiavi `citta/…`, con una voce di tipo `luogo`, e `stati/…`, con una voce di tipo `stato`.
+- L'elemento prende il nome della voce, anche quando cambia. Se c'è anche `nome`, sulla mappa si legge quello.
+- Un collegamento a una voce che non esiste, di un altro tipo o già collegata a un elemento precedente si conserva, ma non ha effetto. Lo stesso vale se la città è `tolta`.
+- Un luogo collegato si vede come città: la sua `posizione`, se c'è, si conserva ma non si mostra.
+- Chi non conosce il campo (app 1.4 e 1.5) lo conserva e mostra il nome originale.
 
 Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 

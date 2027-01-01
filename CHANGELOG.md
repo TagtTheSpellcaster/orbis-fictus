@@ -1,5 +1,16 @@
 # Modifiche
 
+## 1.6.0 – 2027-01-01
+
+- Creando una mappa, le città e gli stati delle schede prendono il posto di quelli inventati, a partire dai più importanti. Le città vanno, finché c'è posto, nello stato che le controlla.
+- Sulle mappe già create lo stesso si fa con «Metti sulla mappa le schede libere»: ciò che è stato cambiato a mano non viene toccato.
+- «Crea la scheda» su ogni altra città o stato; in alternativa si collega una scheda esistente. Il nome sulla mappa segue quello della scheda, e i collegamenti si staccano uno per uno o tutti insieme.
+- Dalla scheda di una città o di uno stato collegati, «Mostra sulla mappa» lo sceglie e lo porta in vista.
+- Nascondendo i nomi inventati restano visibili quelli delle schede.
+- Un nome lungo che uscirebbe dal foglio viene rientrato. Se ne copre un altro si sposta, o si accorcia sulla mappa senza cambiare la scheda.
+- Annullando «Crea la scheda», una scheda già scritta o collegata ad altre non si perde: viene solo staccata.
+- Nel formato, `mappa.modifiche` ha il campo facoltativo `voce`; lo schema resta 1. La 1.4 e la 1.5 lo conservano. Il lettore per Arcana Narrativa non va rigenerato. L'app pesa circa 13 KB in più.
+
 ## 1.5.0 – 2027-01-01
 
 - Città e nomi inventati si modificano sulla mappa: un clic li sceglie, il trascinamento li sposta, il doppio clic ne cambia il nome. Da tastiera: `Maiusc` e frecce, `Invio`, `Canc`. Le strade seguono le città.
@@ -28,7 +39,7 @@
 - La mappa ha un secondo stile, «Mappa antica», da scegliere in «Terreno e stile». Cambiarlo non sposta coste né luoghi.
 - La mappa si scarica in SVG e in PNG (2400 × 1680), con i luoghi collocati.
 - Nel formato, `mappa.stile` può valere `"antica"`. La 1.2 lo conserva e disegna la mappa nello stile Tolkien; lo schema resta 1.
-- L'app pesa circa 12 KB in più.
+- L'app pesa circa 13 KB in più.
 
 ## 1.2.0 – 2027-01-01
 
