@@ -166,6 +166,7 @@ export function normalizza(grezzo, ora = adesso()) {
   else if (mondo.settimana !== undefined && !oggetto(mondo.settimana)) { segnala('valore', '', 'settimana', mondo.settimana); delete mondo.settimana; }
   if (mondo.settimana) {
     const s = mondo.settimana = {...mondo.settimana};
+    if (s.nome === null) delete s.nome; else if (s.nome !== undefined) testo(s, 'nome', 'settimana');
     if (!Array.isArray(s.giorni)) { if (s.giorni !== undefined && s.giorni !== null) segnala('valore', 'settimana', 'giorni', s.giorni); s.giorni = []; }
     // come per i mesi, un giorno non valido resta al suo posto
     s.giorni = s.giorni.map((g, i) => { const o = {nome: g}; testo(o, 'nome', `settimana.giorni[${i}]`); return o.nome; });

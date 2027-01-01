@@ -98,6 +98,7 @@ Solo nei calendari aggiuntivi:
 
 | Campo | Tipo | Note |
 |---|---|---|
+| `nome` | stringa | Facoltativo. Come si chiama questa suddivisione, per esempio «Decade». Se manca o è vuoto si usa «Settimana» |
 | `giorni` | elenco di stringhe | In ordine: il primo è il giorno 1 della settimana. Se un nome è vuoto si usa il numero |
 | `primo` | intero da 1 in su | Il giorno della settimana in cui cade il primo giorno dell'anno 1. Predefinito: 1. Se supera il numero dei giorni, il conteggio ricomincia dal primo |
 

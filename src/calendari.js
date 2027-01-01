@@ -185,6 +185,12 @@ export function giornoSettimana(d, calendario, settimana) {
   return Number.isSafeInteger(n) ? (n % quanti + quanti) % quanti : null;
 }
 
+// Durata dell'anno, se è un multiplo della settimana: ogni anno comincia allora nello stesso giorno. Altrimenti null
+export function annoFermo(calendario, settimana) {
+  const quanti = settimana?.giorni.length, durata = giorniAnno(calendario?.mesi ?? []);
+  return quanti > 1 && durata && durata % quanti === 0 ? durata : null;
+}
+
 // Righe di un mese con `colonne` giorni ciascuna; le caselle prima del primo giorno e dopo l'ultimo sono null
 export function grigliaMese(giorni, colonne, primo = 0) {
   const righe = [];

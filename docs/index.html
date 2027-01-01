@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sUdR0IZvZ57d0NhivkkP4lNrm/diabVAD0J7G4B1VGQ='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1uNnipyCSxFbOEstPL22prs7GndggC+mFBEXSw5SgTs='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -242,7 +242,10 @@ const T = {
     incollaAggiungi: 'Aggiungi questi mesi',
     aggiunti: n => n === 1 ? 'Aggiunto 1 mese.' : `Aggiunti ${n} mesi.`,
     settimana: 'Settimana',
-    settimanaSpiegazione: 'Facoltativa. Scorre senza interruzioni sul calendario del mondo: non ricomincia con il mese né con l’anno.',
+    settimanaNomeAiuto: 'Facoltativo, se non è una settimana: «Decade», «Dodecade»…',
+    // non è un errore: lo decide l'autore
+    annoFermo: (durata, giorni) => `L’anno dura ${plurale(durata, 'giorno', 'giorni')}, un multiplo esatto di ${giorni}: ogni anno comincia nello stesso giorno e i calendari sono tutti uguali. Perché cambino da un anno all’altro, modifica la durata di un mese o il numero dei giorni qui sopra.`,
+    settimanaSpiegazione: 'Facoltativa. Il numero dei giorni è libero. Scorre senza interruzioni sul calendario del mondo: non ricomincia con il mese né con l’anno.',
     primo: 'Il primo giorno dell’anno 1 è',
     nomeGiorno: 'Nome',
     settimanaSenzaDurate: 'Per sapere in che giorno cade una data servono le durate di tutti i mesi.',
@@ -430,8 +433,9 @@ const T = {
     nome: 'Nome', descrizione: 'Descrizione',
     tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana', luna: 'In una fase lunare', sole: 'In un evento del secondo sole'},
     evento: 'Evento', soloSplendore: 'Solo negli anni di massimo splendore',
+    tipoSettimana: nome => `In un giorno (${nome})`,
     tipoIgnoto: t => `Regola non prevista da questa versione (${t})`,
-    giornoSettimana: 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
+    giornoSettimana: nome => nome ? `Giorno (${nome})` : 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
     numero: 'Quale volta', volta: n => n === null ? 'tutte le volte' : n === -1 ? 'l’ultima volta' : `la ${n}ª volta`,
     periodo: 'Nel periodo', tuttoAnno: 'tutto l’anno',
     lune: 'Lune', luneAiuto: 'Con più lune, la festività cade quando raggiungono insieme la stessa fase.',
@@ -462,7 +466,7 @@ const T = {
           return r.numero === null ? `ogni ${cosa}${r.mese === null || r.giorno !== null ? '' : ` ${dove}`}` : `${cosa}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
         }
         if (r.tipo !== 'settimana' || r.giornoSettimana === null) return '';
-        const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || `giorno ${r.giornoSettimana} della settimana`;
+        const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || (mondo.settimana?.nome?.trim() ? `giorno ${r.giornoSettimana} (${mondo.settimana.nome.trim()})` : `giorno ${r.giornoSettimana} della settimana`);
         const dove = r.mese === null ? 'nell’anno' : nomeMese(r.mese) ? `in ${nomeMese(r.mese)}` : `nel mese ${r.mese}`;
         return r.numero === null ? `ogni ${giorno}${r.mese === null ? '' : ` ${dove}`}` : `${giorno}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
       };
@@ -990,6 +994,12 @@ function giornoSettimana(d, calendario, settimana) {
   if (!quanti || !giorniAnno(mesi) || fuoriCalendario(d, calendario)) return null;
   const n = contaGiorni(d, mesi) - giorniAnno(mesi) + settimana.primo - 1;
   return Number.isSafeInteger(n) ? (n % quanti + quanti) % quanti : null;
+}
+
+// Durata dell'anno, se è un multiplo della settimana: ogni anno comincia allora nello stesso giorno. Altrimenti null
+function annoFermo(calendario, settimana) {
+  const quanti = settimana?.giorni.length, durata = giorniAnno(calendario?.mesi ?? []);
+  return quanti > 1 && durata && durata % quanti === 0 ? durata : null;
 }
 
 // Righe di un mese con `colonne` giorni ciascuna; le caselle prima del primo giorno e dopo l'ultimo sono null
@@ -1558,6 +1568,7 @@ function normalizza(grezzo, ora = adesso()) {
   else if (mondo.settimana !== undefined && !oggetto(mondo.settimana)) { segnala('valore', '', 'settimana', mondo.settimana); delete mondo.settimana; }
   if (mondo.settimana) {
     const s = mondo.settimana = {...mondo.settimana};
+    if (s.nome === null) delete s.nome; else if (s.nome !== undefined) testo(s, 'nome', 'settimana');
     if (!Array.isArray(s.giorni)) { if (s.giorni !== undefined && s.giorni !== null) segnala('valore', 'settimana', 'giorni', s.giorni); s.giorni = []; }
     // come per i mesi, un giorno non valido resta al suo posto
     s.giorni = s.giorni.map((g, i) => { const o = {nome: g}; testo(o, 'nome', `settimana.giorni[${i}]`); return o.nome; });
@@ -3885,7 +3896,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.14.0';
+const VERSIONE = '0.15.0';
 
 /* ---------- elementi ---------- */
 
@@ -4548,22 +4559,29 @@ function riquadroCalendario(m, cambia, alCambioMesi) {
 
 function riquadroSettimana(m, cambia, alCambio) {
   const C = T.calendario, giorni = () => m.settimana?.giorni ?? [];
-  const primo = h('select', {onchange: () => cambia('settimana', {...m.settimana, primo: Number(primo.value)})});
+  const primo = h('select', {onchange: () => cambia('settimana', {...m.settimana, primo: Number(primo.value)})}), titolo = h('h3');
   const scelta = campo(C.primo, primo), avviso = h('p', {class: 'mut', role: 'status'});
   const mostra = () => {
+    titolo.textContent = m.settimana?.nome?.trim() || C.settimana;
     const nomi = giorni(), n = m.settimana?.primo ?? 1;
     scelta.hidden = !nomi.length;
     primo.replaceChildren(...opzioni(nomi.map((g, i) => [i + 1, C.voceMese(i + 1, g.trim())])));
     if (nomi.length) primo.value = (n - 1) % nomi.length + 1;
-    avviso.textContent = nomi.length && !giorniAnno(m.calendario?.mesi ?? []) ? C.settimanaSenzaDurate : '';
+    avviso.textContent = nomi.length && !giorniAnno(m.calendario?.mesi ?? []) ? C.settimanaSenzaDurate
+      : annoFermo(m.calendario, m.settimana) ? C.annoFermo(annoFermo(m.calendario, m.settimana), nomi.length) : '';
   };
+  const nome = h('input', {value: m.settimana?.nome ?? '', autocomplete: 'off', oninput: () => {
+    const {nome: _, ...resto} = {giorni: [], primo: 1, ...m.settimana};
+    cambia('settimana', nome.value.trim() ? {nome: nome.value, ...resto} : resto);
+    mostra(); alCambio();
+  }});
   const t = tabellaRighe({
     colonne: [{chiave: 'nome', testo: C.nomeGiorno}], righe: () => giorni().map(nome => ({nome})), nuova: () => ({nome: ''}), aggiungi: C.aggiungiGiorno, nomeRiga: C.giornoDi,
     cambia: righe => { cambia('settimana', {primo: 1, ...m.settimana, giorni: righe.map(r => r.nome)}); mostra(); alCambio(); },
     togli: i => { togliRiga('settimana', null, i, giorni()[i]); mostra(); alCambio(); },
   });
   mostra();
-  return {riquadro: h('div', {class: 'card'}, h('h3', {}, C.settimana), h('p', {class: 'mut'}, C.settimanaSpiegazione), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
+  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.nome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
 const ANNI_CERCATI = 200; // per le prossime volte di una festività celeste
@@ -4686,7 +4704,7 @@ function campiRegola(m, r, cambia) {
   const numero = sceltaVolte(tante);
   const mese = campoMese(mesi, r.mese, () => cambia({mese: intero(mese)}, '[data-periodo]'), F.tuttoAnno);
   mese.dataset.periodo = '';
-  return h('div', {class: 'g3'}, campo(F.giornoSettimana, giorno), campo(F.numero, numero), campo(F.periodo, mese));
+  return h('div', {class: 'g3'}, campo(F.giornoSettimana(m.settimana?.nome?.trim()), giorno), campo(F.numero, numero), campo(F.periodo, mese));
 }
 
 function riquadroFestivita(m) {
@@ -4715,7 +4733,7 @@ function riquadroFestivita(m) {
         : tipo.value === 'sole' ? {tipo: 'sole', evento: SOLI[m.secondoSole?.tipo ?? 'lontano'].at(m.secondoSole?.tipo === 'vicino' ? 0 : 1), soloSplendore: false, numero: 1, mese, giorno: null}
         : {tipo: 'settimana', giornoSettimana: null, numero: 1, mese}});
       mostraRegola();
-    }}, opzioni([...REGOLE.filter(t => t === f.regola.tipo || (t !== 'luna' || m.lune?.length) && (t !== 'sole' || m.secondoSole)).map(t => [t, F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
+    }}, opzioni([...REGOLE.filter(t => t === f.regola.tipo || (t !== 'luna' || m.lune?.length) && (t !== 'sole' || m.secondoSole)).map(t => [t, t === 'settimana' && m.settimana?.nome?.trim() ? F.tipoSettimana(m.settimana.nome.trim()) : F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
     // un valore non valido non viene salvato: resta quello di prima, e l'avviso lo dice
     const numero = (k, leggiValore) => h('input', {value: f[k] ?? '', inputmode: k === 'dal' ? null : 'numeric', autocomplete: 'off', oninput: e => {
       const v = leggiValore(e.target.value);

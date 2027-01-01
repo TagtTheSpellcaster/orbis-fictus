@@ -53,7 +53,10 @@ export const T = {
     incollaAggiungi: 'Aggiungi questi mesi',
     aggiunti: n => n === 1 ? 'Aggiunto 1 mese.' : `Aggiunti ${n} mesi.`,
     settimana: 'Settimana',
-    settimanaSpiegazione: 'Facoltativa. Scorre senza interruzioni sul calendario del mondo: non ricomincia con il mese né con l’anno.',
+    settimanaNomeAiuto: 'Facoltativo, se non è una settimana: «Decade», «Dodecade»…',
+    // non è un errore: lo decide l'autore
+    annoFermo: (durata, giorni) => `L’anno dura ${plurale(durata, 'giorno', 'giorni')}, un multiplo esatto di ${giorni}: ogni anno comincia nello stesso giorno e i calendari sono tutti uguali. Perché cambino da un anno all’altro, modifica la durata di un mese o il numero dei giorni qui sopra.`,
+    settimanaSpiegazione: 'Facoltativa. Il numero dei giorni è libero. Scorre senza interruzioni sul calendario del mondo: non ricomincia con il mese né con l’anno.',
     primo: 'Il primo giorno dell’anno 1 è',
     nomeGiorno: 'Nome',
     settimanaSenzaDurate: 'Per sapere in che giorno cade una data servono le durate di tutti i mesi.',
@@ -241,8 +244,9 @@ export const T = {
     nome: 'Nome', descrizione: 'Descrizione',
     tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana', luna: 'In una fase lunare', sole: 'In un evento del secondo sole'},
     evento: 'Evento', soloSplendore: 'Solo negli anni di massimo splendore',
+    tipoSettimana: nome => `In un giorno (${nome})`,
     tipoIgnoto: t => `Regola non prevista da questa versione (${t})`,
-    giornoSettimana: 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
+    giornoSettimana: nome => nome ? `Giorno (${nome})` : 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
     numero: 'Quale volta', volta: n => n === null ? 'tutte le volte' : n === -1 ? 'l’ultima volta' : `la ${n}ª volta`,
     periodo: 'Nel periodo', tuttoAnno: 'tutto l’anno',
     lune: 'Lune', luneAiuto: 'Con più lune, la festività cade quando raggiungono insieme la stessa fase.',
@@ -273,7 +277,7 @@ export const T = {
           return r.numero === null ? `ogni ${cosa}${r.mese === null || r.giorno !== null ? '' : ` ${dove}`}` : `${cosa}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
         }
         if (r.tipo !== 'settimana' || r.giornoSettimana === null) return '';
-        const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || `giorno ${r.giornoSettimana} della settimana`;
+        const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || (mondo.settimana?.nome?.trim() ? `giorno ${r.giornoSettimana} (${mondo.settimana.nome.trim()})` : `giorno ${r.giornoSettimana} della settimana`);
         const dove = r.mese === null ? 'nell’anno' : nomeMese(r.mese) ? `in ${nomeMese(r.mese)}` : `nel mese ${r.mese}`;
         return r.numero === null ? `ogni ${giorno}${r.mese === null ? '' : ` ${dove}`}` : `${giorno}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
       };

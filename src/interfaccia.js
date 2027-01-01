@@ -1,7 +1,7 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
-import {leggiMesi, leggiDurata, leggiPeriodo, SOLI, giorniAnno, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate, FASI} from './calendari.js';
+import {leggiMesi, leggiDurata, leggiPeriodo, SOLI, giorniAnno, annoFermo, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate, FASI} from './calendari.js';
 import {statoLuna, faseLuna, fasiAnno} from './lune.js';
 import {statoSole, epocaSole, soleAnno, posizioneSole, splendoreSole} from './sole.js';
 import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste, prossimeVolte, celeste} from './festivita.js';
@@ -679,22 +679,29 @@ function riquadroCalendario(m, cambia, alCambioMesi) {
 
 function riquadroSettimana(m, cambia, alCambio) {
   const C = T.calendario, giorni = () => m.settimana?.giorni ?? [];
-  const primo = h('select', {onchange: () => cambia('settimana', {...m.settimana, primo: Number(primo.value)})});
+  const primo = h('select', {onchange: () => cambia('settimana', {...m.settimana, primo: Number(primo.value)})}), titolo = h('h3');
   const scelta = campo(C.primo, primo), avviso = h('p', {class: 'mut', role: 'status'});
   const mostra = () => {
+    titolo.textContent = m.settimana?.nome?.trim() || C.settimana;
     const nomi = giorni(), n = m.settimana?.primo ?? 1;
     scelta.hidden = !nomi.length;
     primo.replaceChildren(...opzioni(nomi.map((g, i) => [i + 1, C.voceMese(i + 1, g.trim())])));
     if (nomi.length) primo.value = (n - 1) % nomi.length + 1;
-    avviso.textContent = nomi.length && !giorniAnno(m.calendario?.mesi ?? []) ? C.settimanaSenzaDurate : '';
+    avviso.textContent = nomi.length && !giorniAnno(m.calendario?.mesi ?? []) ? C.settimanaSenzaDurate
+      : annoFermo(m.calendario, m.settimana) ? C.annoFermo(annoFermo(m.calendario, m.settimana), nomi.length) : '';
   };
+  const nome = h('input', {value: m.settimana?.nome ?? '', autocomplete: 'off', oninput: () => {
+    const {nome: _, ...resto} = {giorni: [], primo: 1, ...m.settimana};
+    cambia('settimana', nome.value.trim() ? {nome: nome.value, ...resto} : resto);
+    mostra(); alCambio();
+  }});
   const t = tabellaRighe({
     colonne: [{chiave: 'nome', testo: C.nomeGiorno}], righe: () => giorni().map(nome => ({nome})), nuova: () => ({nome: ''}), aggiungi: C.aggiungiGiorno, nomeRiga: C.giornoDi,
     cambia: righe => { cambia('settimana', {primo: 1, ...m.settimana, giorni: righe.map(r => r.nome)}); mostra(); alCambio(); },
     togli: i => { togliRiga('settimana', null, i, giorni()[i]); mostra(); alCambio(); },
   });
   mostra();
-  return {riquadro: h('div', {class: 'card'}, h('h3', {}, C.settimana), h('p', {class: 'mut'}, C.settimanaSpiegazione), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
+  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.nome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
 const ANNI_CERCATI = 200; // per le prossime volte di una festività celeste
@@ -817,7 +824,7 @@ function campiRegola(m, r, cambia) {
   const numero = sceltaVolte(tante);
   const mese = campoMese(mesi, r.mese, () => cambia({mese: intero(mese)}, '[data-periodo]'), F.tuttoAnno);
   mese.dataset.periodo = '';
-  return h('div', {class: 'g3'}, campo(F.giornoSettimana, giorno), campo(F.numero, numero), campo(F.periodo, mese));
+  return h('div', {class: 'g3'}, campo(F.giornoSettimana(m.settimana?.nome?.trim()), giorno), campo(F.numero, numero), campo(F.periodo, mese));
 }
 
 function riquadroFestivita(m) {
@@ -846,7 +853,7 @@ function riquadroFestivita(m) {
         : tipo.value === 'sole' ? {tipo: 'sole', evento: SOLI[m.secondoSole?.tipo ?? 'lontano'].at(m.secondoSole?.tipo === 'vicino' ? 0 : 1), soloSplendore: false, numero: 1, mese, giorno: null}
         : {tipo: 'settimana', giornoSettimana: null, numero: 1, mese}});
       mostraRegola();
-    }}, opzioni([...REGOLE.filter(t => t === f.regola.tipo || (t !== 'luna' || m.lune?.length) && (t !== 'sole' || m.secondoSole)).map(t => [t, F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
+    }}, opzioni([...REGOLE.filter(t => t === f.regola.tipo || (t !== 'luna' || m.lune?.length) && (t !== 'sole' || m.secondoSole)).map(t => [t, t === 'settimana' && m.settimana?.nome?.trim() ? F.tipoSettimana(m.settimana.nome.trim()) : F.tipi[t]]), ...REGOLE.includes(f.regola.tipo) ? [] : [[f.regola.tipo, F.tipoIgnoto(f.regola.tipo)]]]));
     // un valore non valido non viene salvato: resta quello di prima, e l'avviso lo dice
     const numero = (k, leggiValore) => h('input', {value: f[k] ?? '', inputmode: k === 'dal' ? null : 'numeric', autocomplete: 'off', oninput: e => {
       const v = leggiValore(e.target.value);

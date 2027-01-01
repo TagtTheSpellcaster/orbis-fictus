@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.15.0 – 2027-01-01
+
+- La settimana può avere un nome proprio, per esempio «Decade»: compare nel titolo del riquadro e nelle festività legate a un suo giorno.
+- Un avviso segnala quando l'anno è un multiplo della settimana, e quindi comincia sempre nello stesso giorno.
+- Il formato ha il nuovo campo facoltativo `settimana.nome`; lo schema resta 1.
+
 ## 0.14.0 – 2027-01-01
 
 - Nella pagina «Calendario» ogni giorno si può scegliere, anche da tastiera: si vedono il giorno della settimana, le voci che vi cominciano o finiscono e le festività.

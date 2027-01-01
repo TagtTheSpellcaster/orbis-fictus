@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {leggiMesi, leggiDurata, giornoSettimana, grigliaMese, dateAnno, giorniAnno, fuoriCalendario, statoConversione, converti, riconverti, candidate} from '../src/calendari.js';
+import {leggiMesi, leggiDurata, annoFermo, giornoSettimana, grigliaMese, dateAnno, giorniAnno, fuoriCalendario, statoConversione, converti, riconverti, candidate} from '../src/calendari.js';
 import {leggiMondo, normalizza, scriviMondo} from '../src/dati.js';
 import {controlla} from '../src/controlli.js';
 import {nuovoCalendario, aggiungiCalendario, eliminaCalendario, eliminaRiga, annullaEliminazione} from '../src/operazioni.js';
@@ -234,6 +234,21 @@ test('settimana: scorre senza interruzioni, anche prima dell’anno 1', () => {
   assert.equal(giornoSettimana(d(1, 1, 1), c, {...s, primo: 8}), 2);
   for (const [x, cal, sett] of [[d(1, 3, 1), c, s], [d(1, 1, 11), c, s], [d(1, 1, 1), {mesi: mesi(['A'])}, s], [d(1, 1, 1), undefined, s], [d(1, 1, 1), c, undefined],
     [d(1, 1, 1), c, {giorni: [], primo: 1}], [d(Number.MAX_SAFE_INTEGER, 1, 1), c, s]]) assert.equal(giornoSettimana(x, cal, sett), null);
+});
+
+test('anno multiplo della settimana', () => {
+  const c = (...g) => ({mesi: g.map(giorni => ({nome: '', giorni}))}), s = n => ({giorni: Array(n).fill(''), primo: 1});
+  assert.deepEqual([annoFermo(c(180, 180), s(10)), annoFermo(c(365), s(7)), annoFermo(c(30, null), s(10)), annoFermo(c(30), s(1)), annoFermo(c(30), s(0)), annoFermo(c(30), undefined), annoFermo(undefined, s(7)), annoFermo(c(5), s(10))],
+    [360, null, null, null, null, null, null, null]);
+});
+
+test('nome della settimana: facoltativo, conservato', () => {
+  const leggi = nome => normalizza(mondo({settimana: {nome, giorni: ['a'], primo: 1}}));
+  assert.equal(leggi('Decade').mondo.settimana.nome, 'Decade');
+  assert.equal('nome' in leggi(null).mondo.settimana, false);
+  assert.deepEqual([leggi({}).mondo.settimana.nome, leggi({}).problemi.length], ['', 1]);
+  const m = leggi('Decade').mondo;
+  assert.deepEqual(leggiMondo(scriviMondo(m)).mondo, m);
 });
 
 test('griglia di un mese', () => {

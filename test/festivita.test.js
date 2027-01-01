@@ -96,6 +96,7 @@ test('regole a parole', () => {
   assert.equal(t(sett(5, -1)), 'Riposo, ultima volta nell’anno');
   assert.equal(t(sett(5, null)), 'ogni Riposo');
   assert.equal(t(sett(9, null, 7)), 'ogni giorno 9 della settimana nel mese 7');
+  assert.equal(T.festivita.regola(sett(9, null), {...M, settimana: {...M.settimana, nome: 'Decade'}}), 'ogni giorno 9 (Decade)');
 });
 
 test('lettura del file: facoltative, completate e segnalate', () => {
