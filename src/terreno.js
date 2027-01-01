@@ -26,13 +26,15 @@ export const Terreno = (() => {
   function creaRumore(caso) {
     const p = Array.from({length: 256}, (_, i) => i);
     for (let i = 255; i > 0; i--) { const j = Math.floor(caso() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-    const g = Array.from({length: 256}, () => { const a = caso() * 2 * Math.PI; return [Math.cos(a), Math.sin(a)]; });
+    const gx = new Float64Array(256), gy = new Float64Array(256);
+    for (let i = 0; i < 256; i++) { const a = caso() * 2 * Math.PI; gx[i] = Math.cos(a); gy[i] = Math.sin(a); }
     const s = t => t * t * t * (t * (t * 6 - 15) + 10);
     const base = (x, y) => {
       const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y;
-      const d = (i, j) => { const q = g[p[(p[X + i & 255] + Y + j) & 255]]; return q[0] * (u - i) + q[1] * (v - j); };
-      const a = s(u), b = s(v);
-      return ((d(0, 0) * (1 - a) + d(1, 0) * a) * (1 - b) + (d(0, 1) * (1 - a) + d(1, 1) * a) * b) * 1.5;
+      const a = s(u), b = s(v), m = p[X & 255] + Y, n = p[X + 1 & 255] + Y;
+      const A = p[m & 255], B = p[n & 255], C = p[m + 1 & 255], D = p[n + 1 & 255]; // i quattro angoli della maglia
+      return (((gx[A] * u + gy[A] * v) * (1 - a) + (gx[B] * (u - 1) + gy[B] * v) * a) * (1 - b)
+        + ((gx[C] * u + gy[C] * (v - 1)) * (1 - a) + (gx[D] * (u - 1) + gy[D] * (v - 1)) * a) * b) * 1.5;
     };
     return (x, y, ottave = 1) => {
       let t = 0, k = 1, somma = 0;
@@ -45,13 +47,16 @@ export const Terreno = (() => {
   function creaRumoreSfera(caso) {
     const p = Array.from({length: 256}, (_, i) => i);
     for (let i = 255; i > 0; i--) { const j = Math.floor(caso() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-    const g = Array.from({length: 256}, () => { const z = caso.tra(-1, 1), a = caso() * 2 * Math.PI, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z]; });
+    const gx = new Float64Array(256), gy = new Float64Array(256), gz = new Float64Array(256);
+    for (let i = 0; i < 256; i++) { const z = caso.tra(-1, 1), a = caso() * 2 * Math.PI, q = Math.sqrt(1 - z * z); gx[i] = q * Math.cos(a); gy[i] = q * Math.sin(a); gz[i] = z; }
     const s = t => t * t * t * (t * (t * 6 - 15) + 10), tra = (a, b, t) => a + (b - a) * t;
     const base = (x, y, z) => {
       const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = x - X, v = y - Y, w = z - Z, a = s(u), b = s(v);
-      const d = (i, j, k) => { const q = g[p[(p[(p[X + i & 255] + Y + j) & 255] + Z + k) & 255]]; return q[0] * (u - i) + q[1] * (v - j) + q[2] * (w - k); };
-      const piano = k => tra(tra(d(0, 0, k), d(1, 0, k), a), tra(d(0, 1, k), d(1, 1, k), a), b);
-      return tra(piano(0), piano(1), s(w)) * 1.5;
+      const m = p[X & 255] + Y, n = p[X + 1 & 255] + Y, mZ = p[m & 255] + Z, nZ = p[n & 255] + Z, m1 = p[m + 1 & 255] + Z, n1 = p[n + 1 & 255] + Z;
+      const d = (c, u, v, w) => { const q = p[c & 255]; return gx[q] * u + gy[q] * v + gz[q] * w; };
+      const sotto = tra(tra(d(mZ, u, v, w), d(nZ, u - 1, v, w), a), tra(d(m1, u, v - 1, w), d(n1, u - 1, v - 1, w), a), b);
+      const sopra = tra(tra(d(mZ + 1, u, v, w - 1), d(nZ + 1, u - 1, v, w - 1), a), tra(d(m1 + 1, u, v - 1, w - 1), d(n1 + 1, u - 1, v - 1, w - 1), a), b);
+      return tra(sotto, sopra, s(w)) * 1.5;
     };
     return ([x, y, z], f, ottave) => {
       let t = 0, k = 1, somma = 0;
@@ -143,8 +148,8 @@ export const Terreno = (() => {
 
   function perVicini(i, fn) {
     const x = i % NX, y = (i - x) / NX;
-    for (const [a, b] of VICINI) {
-      const X = x + a, Y = y + b;
+    for (let k = 0; k < 8; k++) {
+      const a = VICINI[k][0], b = VICINI[k][1], X = x + a, Y = y + b;
       if (X >= 0 && Y >= 0 && X < NX && Y < NY) fn(Y * NX + X, a && b ? 1.4142 : 1);
     }
   }
@@ -168,7 +173,9 @@ export const Terreno = (() => {
     };
     for (let x = 0; x < NX; x++) riga(x, NX, NY);
     for (let y = 0; y < NY; y++) riga(y * NX, 1, NX);
-    return Float32Array.from(d, q => Math.min(5000, Math.sqrt(q) * P));
+    const esito = new Float32Array(N);
+    for (let i = 0; i < N; i++) esito[i] = Math.min(5000, Math.sqrt(d[i]) * P);
+    return esito;
   }
 
   function componenti(vale) {
@@ -196,6 +203,8 @@ export const Terreno = (() => {
       return k;
     };
     for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+      const dentro = v(x, y) > 0;
+      if (v(x + 1, y) > 0 === dentro && v(x + 1, y + 1) > 0 === dentro && v(x, y + 1) > 0 === dentro) continue; // il contorno non passa di qui
       const q = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], s = q.map(c => v(...c) > 0);
       // ogni segmento va da un'uscita a un'entrata, girando in senso orario attorno alla parte positiva
       const esce = [], entra = [];
@@ -259,7 +268,7 @@ export const Terreno = (() => {
 
     // catene montuose: linee di cresta, non macchie
     const cm = caso('monti'), catene = [], creste = [], rilievo = new Float32Array(N);
-    const lontano = (x, y, senza) => Math.min(999, ...creste.filter(p => p.catena !== senza).map(p => Math.hypot(p.x - x, p.y - y)));
+    const lontano = (x, y, senza) => { let d = 999; for (const p of creste) if (p.catena !== senza) d = Math.min(d, Math.hypot(p.x - x, p.y - y)); return d; };
     const prevale = cm.tra(-.5, .5) + (costiera ? Math.PI / 2 : 0);
     for (let n = 0; n < (mondo ? montagne * 2 : montagne); n++) {
       let meglio = null;
@@ -370,11 +379,11 @@ export const Terreno = (() => {
     const adatto = i => terra(i) && !gelo(i) && daMare[i] > 9 && rilievo[i] < .2 && !lago[i] && !palude[i];
     const verde = i => rumore(px(i) / 190 + 30, py(i) / 190 + 30, 3) + .12 * dettaglio(px(i) / 22, py(i) / 22)
       - (mondo ? .45 * Math.exp(-(((Math.abs(latitudine(i)) - 24) / 9) ** 2)) + (Math.abs(latitudine(i)) > 66 ? .4 : 0) : 0); // rado presso i tropici e i poli
-    const valori = [];
-    for (let i = 0; i < N; i++) if (adatto(i)) valori.push(verde(i));
-    valori.sort((a, b) => b - a);
-    const limite = foreste ? valori[Math.floor(valori.length * foreste * .034)] : Infinity;
-    const selve = componenti(i => adatto(i) && verde(i) > limite).gruppi.filter(g => g.length > 45).sort((a, b) => b.length - a.length);
+    const valori = [], verdi = new Float64Array(N).fill(-Infinity);
+    for (let i = 0; i < N; i++) if (adatto(i)) valori.push(verdi[i] = verde(i));
+    const crescenti = Float64Array.from(valori).sort();
+    const limite = foreste ? crescenti[crescenti.length - 1 - Math.floor(crescenti.length * foreste * .034)] : Infinity;
+    const selve = componenti(i => verdi[i] > limite).gruppi.filter(g => g.length > 45).sort((a, b) => b.length - a.length);
     const bosco = new Uint8Array(N);
     for (const g of selve) for (const i of g) bosco[i] = 1;
     const colle = i => !mondo && terra(i) && !bosco[i] && !lago[i] && !palude[i] && !fiume[i] && daMare[i] > 12 && (rilievo[i] > .07 && rilievo[i] < .3 || rumore(px(i) / 110 + 80, py(i) / 110, 2) > .42);

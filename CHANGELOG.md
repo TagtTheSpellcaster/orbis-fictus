@@ -1,5 +1,9 @@
 # Modifiche
 
+## 1.3.1 – 2027-01-01
+
+- Il terreno della mappa si calcola più in fretta, soprattutto il planisfero. Coste, fiumi e boschi sono identici a prima.
+
 ## 1.3.0 – 2027-01-01
 
 - La mappa ha un secondo stile, «Mappa antica», da scegliere in «Terreno e stile». Cambiarlo non sposta coste né luoghi.
