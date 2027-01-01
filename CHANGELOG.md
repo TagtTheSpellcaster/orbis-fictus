@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.7.1 – 2027-01-01
+
+- I luoghi collocati a mano si comportano come le città inventate: un clic li sceglie invece di aprirne la scheda, poi si trascinano o si spostano con `Maiusc` e frecce. `Canc` li toglie dalla mappa; la scheda resta.
+- Il doppio clic su un luogo collocato a mano cambia il nome della sua scheda, e si annulla.
+- Accanto alla mappa, per ogni elemento con una scheda compaiono il collegamento alla scheda, l'elenco delle relazioni e il grafo. Se non ci sono relazioni, l'app lo dice e porta alla scheda per aggiungerle.
+
 ## 1.7.0 – 2027-01-01
 
 - I nomi di città, stati, mari, monti, boschi, laghi e fiumi si possono inclinare e curvare con i cursori «Inclinazione» e «Curvatura». Il risultato si vede mentre li si muove; «Forma originale» torna al disegno del programma e ogni modifica si annulla.

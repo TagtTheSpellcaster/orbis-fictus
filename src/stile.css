@@ -173,13 +173,13 @@ button:disabled{opacity:.4;cursor:default}
 .zoom button{min-width:36px}
 /* i luoghi stanno sopra il disegno, ma il puntatore raggiunge anche le città e i nomi sotto */
 .segni{pointer-events:none}
-.segni a,.mossa .segni{pointer-events:auto}
+.segni a,.segni [data-k],.mossa .segni{pointer-events:auto}
 .mappa .foglio [data-k]{cursor:pointer}
 .foglio .via{visibility:hidden}
 .scelta{pointer-events:none;overflow:visible}
 .scelta rect{fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
 .posa,.posa .foglio [data-k]{cursor:crosshair}
-.posa .segni a{pointer-events:none;opacity:.6}
+.posa .segni [data-k]{pointer-events:none;opacity:.6}
 .posare{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:6px 14px;background:var(--pan);border:1px solid var(--bordo);border-radius:6px}
 .riquadro .scrittura{position:absolute;margin:0;padding:2px 8px;text-align:center;user-select:text;cursor:text}
 .stato-mappa{min-height:24px;margin-bottom:6px}
@@ -193,16 +193,15 @@ button:disabled{opacity:.4;cursor:default}
 .ritocchi>button,.ritocchi details{margin-top:8px}
 .segni a:hover text{text-decoration:underline}
 .segni a:focus-visible,.segni:focus-visible{outline:3px solid var(--segno);outline-offset:2px}
-.segni [data-scelto] circle{stroke:var(--segno);stroke-width:2;r:6px}
-.segni [data-scelto] text{font-weight:700}
 .mirino{fill:none;stroke:var(--segno);stroke-width:2.5}
 .mossa .segni{cursor:crosshair}
-.mossa .segni a{pointer-events:none;opacity:.6}
+.mossa .segni [data-k]{pointer-events:none;opacity:.6}
 .guida{border:1px solid var(--bordo);border-radius:8px;padding:10px 12px;margin-bottom:12px}
 .guida p{margin:0 0 6px}
 .lato ul{list-style:none;margin:0 0 16px;padding:2px;max-height:42vh;overflow:auto}
 .lato li{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;padding:3px 0;overflow-wrap:anywhere}
 .lato li>button{width:100%;text-align:left;padding:4px 8px;overflow-wrap:anywhere}
+.lato li>button.nudo{width:auto;padding:2px 0;border:0;background:none;color:var(--acc);text-decoration:underline}
 .lato .azioni{margin-left:auto;white-space:nowrap}
 .lato .azioni button{padding:2px 8px;font-size:13px;margin-left:4px}
 .filtri.terra{grid-template-columns:1.4fr 1.2fr 1.2fr auto}

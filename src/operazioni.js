@@ -136,6 +136,11 @@ export function cambiaMappa(mondo, mappa) {
   tocca(mondo);
   return fatta;
 }
+export function rinominaVoce(mondo, voce, nome) {
+  const fatta = {genere: 'nomeVoce', mondo: mondo.id, idVoce: voce.id, prima: voce.nome, dopo: nome, relazioni: []};
+  modificaVoce(mondo, voce, {nome});
+  return fatta;
+}
 // Una voce nuova, già collegata alla mappa
 export function creaDaMappa(mondo, voce, mappa) {
   aggiungiVoce(mondo, voce);
@@ -168,6 +173,10 @@ export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'sole') mondo.secondoSole = tolta.sole;
   if (tolta.genere === 'daMappa' && daMappaIntatta(mondo, tolta)) mondo.voci = mondo.voci.filter(v => v.id !== tolta.idVoce);
   if (['mappa', 'daMappa'].includes(tolta.genere)) imponi(mondo, 'mappa', tolta.prima);
+  if (tolta.genere === 'nomeVoce') {
+    const voce = mondo.voci.find(v => v.id === tolta.idVoce);
+    if (voce?.nome === tolta.dopo) modificaVoce(mondo, voce, {nome: tolta.prima}); // se intanto è cambiato dalla scheda, resta
+  }
   if (tolta.genere === 'posizione') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce) { imponi(voce, 'posizione', tolta.prima); modificaVoce(mondo, voce, {}); }

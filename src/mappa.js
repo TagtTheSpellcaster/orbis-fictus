@@ -165,6 +165,10 @@ export function luoghiMappa(mondo, schede = schedeMappa(mondo)) {
   return {posti: ordinati.filter(v => v.posizione).map(voce => ({voce, area: aree.has(voce.id)})), liberi: ordinati.filter(v => !v.posizione)};
 }
 
+// Un luogo collocato a mano, descritto come le città del disegno: si sceglie e si sposta allo stesso modo
+export const elementoLuogo = voce => ({chiave: `luoghi/${voce.id}`, tipo: 'luoghi', nome: voce.nome, originale: voce.nome.trim(), voce, luogo: true,
+  punto: [voce.posizione.x * FOGLIO.l, voce.posizione.y * FOGLIO.a], centro: null, vicino: null, forma: null, avviso: null, aggiunta: false});
+
 // Frazioni del foglio, arrotondate: un decimillesimo è meno di un pixel
 const frazione = (v, lato) => Math.round(Math.max(0, Math.min(1, v / lato)) * 1e4) / 1e4;
 export const posizioneDa = (x, y) => ({x: frazione(x, FOGLIO.l), y: frazione(y, FOGLIO.a)});

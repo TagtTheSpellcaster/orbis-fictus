@@ -6,8 +6,8 @@ import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dat
 import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, elementoLuogo, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, rinominaVoce, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 import {genera} from '../src/genera.js';
 
 const STILI = Object.keys(Disegno.STILI);
@@ -352,4 +352,22 @@ test('forma dei nomi: inclinati e curvi, anche con una scheda', () => {
   const r = normalizza(grezzo({mappa: {...nuovaMappa(), modifiche: {[k]: {angolo: 90, curva: -50}, 'mari/B': {angolo: 91, curva: '3', nome: 'B'}}}}));
   assert.deepEqual(r.mondo.mappa.modifiche, {[k]: {angolo: 90, curva: -50}, 'mari/B': {nome: 'B'}});
   assert.deepEqual(codici(r), ['modifiche.mari/B.angolo', 'modifiche.mari/B.curva']);
+});
+
+test('un luogo collocato a mano è un elemento come le città', () => {
+  const v = nuovaVoce({id: 'a', nome: ' Borgo ', posizione: {x: .5, y: .25}}), e = elementoLuogo(v);
+  assert.deepEqual([e.chiave, e.punto, e.originale, e.voce], ['luoghi/a', [600, 210], 'Borgo', v]);
+  // le stesse proprietà delle città: il pannello le tratta allo stesso modo
+  const citta = disegnaMappa(terreni.get('costa'), nuovaMappa(), '').elementi.find(x => x.tipo === 'citta');
+  assert.deepEqual(Object.keys(citta).filter(k => !(k in e)), ['rango']);
+});
+
+test('rinominare un luogo dalla mappa si annulla, ma non cancella un nome scritto dopo', () => {
+  const m = mondoSchede(), v = m.voci[4];
+  annullaEliminazione(m, rinominaVoce(m, v, 'Nuovo'));
+  assert.equal(v.nome, 'BORGO');
+  const x = rinominaVoce(m, v, 'Nuovo');
+  modificaVoce(m, v, {nome: 'Dalla scheda'});
+  annullaEliminazione(m, x);
+  assert.equal(v.nome, 'Dalla scheda');
 });
