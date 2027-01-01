@@ -293,6 +293,7 @@ async function generaMondo() {
     avviso.textContent = insolita(scelte.genere, scelte.tecnologia) ? G.insolita(GENERI[scelte.genere].nome, TECNOLOGIE[scelte.tecnologia].nome) : '';
     riassunto.replaceChildren(h('strong', {}, G.riassunto(m.titolo, m.voci.length, m.relazioni.length)));
     dettagli.replaceChildren(
+      h('p', {}, m.descrizione.split('\n')[1]),
       h('p', {class: 'mut'}, m.descrizione.split('\n')[0], h('br'), G.tempo(T.data(esatta(m.annoCorrente), m), m.calendario.nome, m.calendario.mesi.length, (m.calendari ?? []).map(c => c.nome).join(', '))),
       ...TIPI.map(t => [t, m.voci.filter(v => v.tipo === t)]).filter(([, voci]) => voci.length).map(([t, voci]) =>
         h('details', {open: aperti.has(t), ontoggle: e => { if (e.target.open) aperti.add(t); else aperti.delete(t); }},

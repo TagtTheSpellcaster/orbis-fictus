@@ -305,7 +305,7 @@ export const BIOMI = {
       ['distesa', 'Bianco di {n}', 'Senza riferimenti: ci si orienta ascoltando il vento.'],
     ],
     calamita: ['gelo', 'Lungo Inverno', 'Il disgelo non arrivò, e le scorte finirono prima della neve.'],
-    risorse: ['caccia alla foca', 'pellicce', 'pesca sotto il ghiaccio', 'avorio di tricheco', 'allevamento di renne', 'olio di pesce', 'ossa di balena', 'legna portata dal mare'], risorseModerne: ['pesca d’altura', 'estrazione mineraria', 'gas naturale', 'energia geotermica', 'ricerca scientifica', 'pesce congelato', 'trasporti polari'],
+    risorse: ['caccia alla foca', 'pellicce', 'pesca sotto il ghiaccio', 'avorio di tricheco', 'allevamento di renne', 'grasso di foca', 'ossa di balena', 'legna portata dal mare'], risorseModerne: ['pesca d’altura', 'estrazione mineraria', 'gas naturale', 'energia geotermica', 'ricerca scientifica', 'pesce congelato', 'trasporti polari'],
     vite: ['Cacciatori di foche', 'Allevatori di renne', 'Pescatori dei fiordi', 'Viaggiatori della banchisa', 'Conduttori di slitte', 'Pescatori sotto il ghiaccio', 'Cacciatori di pellicce'],
     mesi: 'Notte Aurora Bufera Ghiaccio Corvo Ritorno Crepa Disgelo Sole Renna Bacca Vento Neve Crepuscolo'},
   tropicale: {nome: 'Tropicale', pianeta: 'pianeta tropicale',
@@ -575,6 +575,8 @@ export const FATTI = {
     accoglienza: ['deve a chi fuggì da {c} metà dei propri mestieri', 'non ha ancora deciso se chi arrivò da {c} sia ospite o suddito'],
     spopolamento: ['le terre intorno a {c} non sono mai state ripopolate', 'chiede da anni il ritorno di chi partì da {c}'],
     congiura: ['la congiura di {c} ha reso tutti sospetti', 'dopo la congiura le porte di {c} hanno guardie nuove'],
+    vasto: ['governa più popoli di quanti sappia nominarne', 'ha province che non hanno mai visto un suo inviato', 'impiega una stagione per far arrivare un ordine ai confini'],
+    minuscolo: ['si attraversa a piedi in un giorno', 'esiste perché i vicini non si accordano su chi debba prenderlo', 'ha più ambasciatori che combattenti'],
     successione: ['la successione è incerta', 'non c’è accordo su chi verrà dopo {x}'],
   },
   citta: {
@@ -593,6 +595,7 @@ export const FATTI = {
     calamita: ['la disgrazia del {anno} divide ancora ogni racconto in un prima e un dopo', 'fu ricostruita in parte dopo il {anno}, e si vede dove finirono i mezzi'],
     congiura: ['vi si arresta ancora chi è sospettato della congiura', 'dopo la congiura nessuno vi cena più con estranei'],
     capitale: ['chi vuole qualcosa da {a} deve passare di qui', 'vi risiede {x}, e ogni cosa ne risente', 'resta all’ombra di {a} e ne paga i difetti', '{x} vi è più temuto che amato, o forse il contrario'],
+    libera: ['nessuno è mai riuscito a imporvi un tributo', 'non riconosce alcun padrone e ne paga il prezzo', 'vi trova riparo chi altrove sarebbe in catene'],
     minore: ['paga i tributi a {a} e per il resto si governa da sé', '{x} vi ha messo piede una volta sola', 'fornisce ad {a} più combattenti di quanti ne veda tornare'],
   },
   popolo: {
@@ -603,6 +606,8 @@ export const FATTI = {
     convertiti: ['hanno abbandonato la vecchia fede e non ne parlano volentieri', 'nascondono agli stranieri i riti della nuova fede'],
     affamati: ['contano gli anni a partire dalla carestia di {c}', 'non lasciano mai un piatto a metà, dal tempo della carestia'],
     occupati: ['hanno un proverbio per ogni offesa subita da {b}', 'non comprano nulla che arrivi da {b}'],
+    sudditi: ['obbediscono a {a} senza sentirsene parte', 'chiamano stranieri quelli che {a} manda a governarli'],
+    indipendenti: ['non hanno mai avuto un governo e non ne sentono la mancanza', 'decidono tutto in assemblea, compreso chi deve tacere'],
     sorelle: ['parlano una lingua simile a quella di {p}, e la cosa non piace a nessuno', 'litigano con {p} su chi parli la lingua più antica', 'capiscono ogni parola di {p} e fingono il contrario'],
     vicini: ['si fidano di {p} solo per gli affari', 'raccontano storie poco gentili su {p}', 'scambiano doni con {p} una volta l’anno, contandoli', 'sposano volentieri {p}, e lo rimpiangono ad alta voce'],
   },
@@ -663,6 +668,92 @@ export const EVENTI = {
   crisi: ['contesa', 'Contesa di {c}', ['{a} e {b} ne rivendicano il possesso, e nessuno dei due intende cedere.', '{a} vi ha messo guardie; {b} le considera un’invasione.']],
   patto: ['alleanza', 'Patto di {c}', ['{a} e {b} si promisero aiuto reciproco, davanti a testimoni.', 'Nato dalla paura di un nemico comune, legò {a} e {b} più del previsto.']],
   rottura: ['tradimento', 'Tradimento di {c}', ['Quando {a} chiese aiuto, {b} non rispose.', '{b} trattava in segreto con altri; {a} lo seppe da un prigioniero.']],
+};
+
+/* ---------- tema e proporzioni ---------- */
+
+// La tensione dominante di un mondo: trame ed episodio che la esprimono, e frasi che la fanno sentire in alcune schede.
+// `recente`: guerre e occupazioni sono finite da poco. {r} è la risorsa da cui dipende la capitale principale.
+export const TEMI = {
+  risorsa: {testo: 'Da generazioni si vive di {r}, e tra poco non si potrà più.', trame: ['carestia', 'guerra', 'scoperta', 'esodo'], episodio: 'calamita', frasi: {
+    stato: ['raziona ciò che un tempo sprecava', 'nasconde ai vicini quanto poco resti nei depositi', 'ha vietato di parlare di scarsità, e tutti ne parlano', 'prepara una guerra per ciò che altri hanno ancora', 'cerca altrove ciò che in patria sta finendo', 'promette abbondanza a chi smette di contare'],
+    citta: ['metà di chi viveva di {r} ha già cambiato mestiere', 'le riserve vengono contate ogni sera, e ogni sera mancano', 'è nata per via di {r}, e non saprebbe che altro fare', 'qualcuno compra a poco prezzo le case di chi parte', 'si litiga per ciò che l’anno scorso veniva buttato'],
+    popolo: ['hanno smesso di insegnare ai figli il vecchio mestiere', 'dicono che la terra si vendichi di chi le ha chiesto troppo', 'conservano di nascosto ciò che dovrebbero dividere', 'si preparano a partire senza dirlo a nessuno'],
+    persona: ['sa quanto resta nei depositi, e non lo dice', 'si arricchisce su ciò che manca agli altri', 'cerca un’alternativa a cui nessuno vuole credere', 'ha visto i conti veri una volta sola, e basta', 'sostiene che la scarsità sia una menzogna'],
+    religione: ['vede nella scarsità una punizione, e indica i colpevoli', 'predica la rinuncia, e per la prima volta viene ascoltata', 'divide il proprio cibo tra chi non ne ha, e cresce ogni giorno'],
+  }},
+  declino: {testo: 'Il potere più grande si sta sgretolando, e tutti fingono di non vederlo.', trame: ['secessione', 'colpo', 'occupazione', 'guerra'], episodio: 'giuramento', frasi: {
+    stato: ['celebra vittorie sempre più lontane nel tempo', 'ha rinunciato in silenzio a metà dei propri impegni', 'si prepara a raccogliere i pezzi di chi cadrà per primo', 'ripara le facciate e lascia crollare il resto', 'manda ordini a luoghi che non rispondono più', 'pretende onori pari a quelli di un tempo'],
+    citta: ['i monumenti sono più grandi di ciò che celebrano', 'interi quartieri sono stati lasciati al vento', 'gli ordini arrivano ancora, ma nessuno li esegue', 'si usano le pietre degli antichi edifici per riparare le case', 'chi può permetterselo ha già messo al sicuro la famiglia altrove'],
+    popolo: ['rimpiangono un’età dell’oro che non hanno vissuto', 'aspettano soltanto un pretesto per andarsene', 'ridono delle cerimonie a cui devono assistere', 'raccontano la storia recente come se fosse già finita'],
+    persona: ['sa che tutto sta per crollare e sceglie con cura dove stare', 'crede di poter salvare ciò che nessuno difende più', 'stringe accordi che non vedrà mai rispettati', 'porta un titolo che non significa più niente', 'ha già pronto un nome falso'],
+    religione: ['annuncia la fine di un’epoca, con una certa impazienza', 'prende il posto di chi dovrebbe governare, senza dirlo', 'benedice ogni nuovo inizio, perché ne vede molti vicini'],
+  }},
+  fede: {testo: 'Una fede sta crescendo più in fretta di chi vorrebbe fermarla.', trame: ['scisma', 'secessione', 'esodo'], episodio: 'rivolta', frasi: {
+    stato: ['teme i predicatori più dei generali', 'ha scoperto che metà delle guardie prega di nascosto', 'cerca una reliquia per legittimare il proprio potere', 'chiede a ogni suddito in che cosa creda', 'cambia posizione sulla fede a ogni stagione'],
+    citta: ['i luoghi di preghiera sono pieni e i mercati vuoti', 'ogni muro porta il segno di una fede o dell’altra', 'una guarigione inspiegabile ne ha cambiato la sorte', 'chi non prega viene notato', 'i pellegrini sono ormai più degli abitanti'],
+    popolo: ['si dividono perfino a tavola su come pregare', 'hanno visto un segno nel cielo e non concordano sul significato', 'attribuiscono alla fede ciò che prima chiamavano fortuna', 'mandano almeno una persona per famiglia in pellegrinaggio'],
+    persona: ['finge una devozione che comincia a diventare vera', 'ha perso la fede nel momento meno opportuno', 'dice di aver ricevuto una visione, e cita sempre parole diverse', 'usa la fede altrui con grande abilità', 'raccoglie prove contro un miracolo'],
+    religione: ['i nuovi fedeli sono più severi dei vecchi', 'ogni persecuzione ne raddoppia il seguito', 'aspetta la comparsa di una guida annunciata da tempo'],
+  }},
+  frontiera: {testo: 'Oltre i confini noti si è aperta una terra nuova, e tutti vogliono arrivare per primi.', trame: ['scoperta', 'esodo', 'alleanza'], episodio: 'giuramento', frasi: {
+    stato: ['promette terre che non ha ancora visto', 'manda lontano chi crea problemi in patria', 'rivendica territori che nessuno ha mai misurato', 'spende nelle spedizioni ciò che manca nelle strade', 'premia chi torna, e non chiede degli altri'],
+    citta: ['da qui partono spedizioni ogni settimana, e ne torna una su tre', 'si vendono indicazioni false per raggiungere le terre nuove', 'è piena di gente che aspetta di partire', 'i racconti di chi torna valgono più delle merci', 'in pochi anni gli abitanti sono raddoppiati'],
+    popolo: ['sognano tutti la stessa terra, descritta in modi diversi', 'hanno già dato un nome a luoghi che non hanno raggiunto', 'giurano che le terre nuove fossero un tempo loro', 'salutano chi parte come si salutano i morti'],
+    persona: ['ha già visto le terre nuove, e non risponde a chi chiede', 'ha investito tutto in una spedizione di cui non si sa nulla', 'vuole partire e trova ogni anno un motivo per restare', 'possiede il solo racconto attendibile delle terre nuove', 'ha promesso a troppi la stessa terra'],
+    religione: ['manda fedeli oltre i confini prima ancora dei soldati', 'sostiene che le terre nuove siano proibite', 'cerca oltre i confini il luogo da cui tutto ebbe inizio'],
+  }},
+  dopoguerra: {testo: 'La guerra è finita da poco, la pace non è ancora cominciata.', trame: ['guerra', 'occupazione'], recente: true, episodio: 'battaglia', frasi: {
+    stato: ['non sa che cosa fare di tanti reduci', 'conta ancora i dispersi e ha smesso di dirne il numero', 'ha vinto o perso secondo chi lo racconta', 'ricostruisce prima le difese e poi le case', 'tiene pronte le armi che ha promesso di distruggere'],
+    citta: ['chi combatté su fronti opposti vive oggi porta a porta', 'le rovine vengono ripulite una alla volta, con molta calma', 'molti portano addosso i segni dei combattimenti', 'si trovano ancora armi sotto i pavimenti', 'vi sono più vedove che matrimoni'],
+    popolo: ['hanno una parola sola per dire pace e stanchezza', 'non chiedono mai agli ospiti da che parte stessero', 'danno ai figli i nomi di chi non è tornato', 'hanno giurato di non combattere più per nessuno'],
+    persona: ['ha obbedito a un ordine di cui si vergogna', 'non riesce a dormire quando c’è silenzio', 'cerca qualcuno che tutti danno per morto', 'ha costruito la propria fama su una battaglia mai avvenuta', 'rimpiange la guerra e non osa dirlo'],
+    religione: ['offre perdono a chiunque, e molti non lo sopportano', 'seppellisce i morti di entrambe le parti', 'benedisse le armi, e oggi benedice la pace'],
+  }},
+  vuoto: {testo: 'Chi teneva insieme ogni cosa non c’è più, e nessuno è d’accordo su chi debba venire dopo.', trame: ['colpo', 'secessione', 'guerra'], episodio: 'congiura', frasi: {
+    stato: ['ha due consigli che si dichiarano entrambi legittimi', 'rimanda ogni decisione a dopo la successione', 'offre appoggio a tre pretendenti diversi', 'riceve ordini contrari nello stesso giorno', 'aspetta di sapere chi vincerà prima di esprimersi'],
+    citta: ['ogni quartiere riconosce un’autorità diversa', 'gli emblemi del potere vengono cambiati di continuo', 'i tributi vengono chiesti due volte, da due parti diverse', 'la sede del potere è chiusa, e fuori si fa la fila', 'vi si scommette su chi comanderà tra un anno'],
+    popolo: ['hanno già scelto da che parte stare, e non lo dicono', 'obbediscono a chi arriva per primo', 'ricordano che si stava meglio senza nessuno al comando', 'chiedono una guida e ne rifiutano una dopo l’altra'],
+    persona: ['ha giurato fedeltà a più persone di quante ne possa servire', 'conosce le ultime volontà di chi non c’è più', 'aspetta di essere indispensabile', 'potrebbe decidere tutto con una parola, e tace', 'conserva un oggetto che darebbe diritto a comandare'],
+    religione: ['pretende di scegliere chi governerà', 'ha rifiutato di riconoscere chiunque, finora', 'custodisce un giuramento che molti vorrebbero dimenticato'],
+  }},
+  sospetto: {testo: 'Nessuno combatte apertamente, ma tutti si spiano.', trame: ['alleanza', 'colpo', 'scoperta'], episodio: 'congiura', frasi: {
+    stato: ['paga più informatori che combattenti', 'ha scoperto una spia e finge di non saperlo', 'diffonde notizie false e ormai ci crede', 'intercetta ogni messaggio che attraversa i confini', 'cambia alleati prima che gli alleati cambino idea'],
+    citta: ['chi fa domande riceve subito un’offerta di lavoro', 'le pareti sono sottili, e qualcuno è pagato per questo', 'vi si incontrano in segreto persone che in pubblico si odiano', 'due stranieri su tre usano un nome falso', 'le voci vi arrivano prima dei fatti'],
+    popolo: ['usano un modo di dire diverso per ogni grado di bugia', 'non parlano mai davanti ai bambini degli altri', 'salutano gli sconosciuti con una domanda a cui esiste una sola risposta', 'denunciano i vicini e poi li aiutano'],
+    persona: ['lavora per qualcuno che non ha mai visto', 'ha inventato una congiura e ne ha trovata una vera', 'sa che qualcuno di vicino mente, e non sa chi', 'scambia segreti piccoli con segreti grandi', 'brucia ogni messaggio, tranne uno'],
+    religione: ['le confessioni dei fedeli arrivano a orecchie sbagliate', 'ha più informatori di qualunque stato', 'giura di non occuparsi di politica, e nessuno ci crede'],
+  }},
+  risveglio: {testo: 'Qualcosa di molto antico si sta risvegliando, e pochi hanno il coraggio di ammetterlo.', trame: ['scoperta', 'scisma', 'esodo'], episodio: 'calamita', frasi: {
+    stato: ['ha chiuso un’intera zona senza dare spiegazioni', 'raccoglie in segreto ogni testimonianza sui fatti recenti', 'nega ciò che metà dei sudditi ha visto', 'cerca di usare come arma ciò che non capisce', 'ha ritrovato un antico patto, e una delle parti non era umana'],
+    citta: ['da mesi gli animali evitano una certa strada', 'chi vi dorme fa lo stesso sogno', 'sotto le fondamenta si sente un battito regolare', 'i vecchi segni di protezione sono ricomparsi sulle porte', 'qualcuno è tornato dopo anni senza essere invecchiato'],
+    popolo: ['hanno ripreso un rito che nessuno ricordava più', 'riconoscono i segni da storie che credevano inventate', 'non scavano più, in nessun luogo', 'insegnano di nuovo ai figli le parole da non dire'],
+    persona: ['ha sentito chiamare il proprio nome in una lingua estinta', 'sa che cosa si sta svegliando, e nessuno vuole ascoltare', 'porta un segno che prima non c’era', 'crede di poter controllare ciò che ha trovato', 'ha smesso di dormire da quando è cominciato'],
+    religione: ['aveva previsto ogni cosa, e ora ne ha paura', 'ha aperto un testo o un luogo che doveva restare chiuso', 'non sa più se ciò che venera sia ciò che si sta svegliando'],
+  }},
+  commercio: {testo: 'Tutto si compra e si vende, comprese le alleanze.', trame: ['alleanza', 'carestia', 'scoperta'], episodio: 'rivolta', frasi: {
+    stato: ['ha venduto a privati ciò che un tempo difendeva', 'decide le guerre secondo i prezzi', 'è in debito con chi dovrebbe obbedire', 'chiude un occhio su ogni merce, purché paghi', 'compra la pace ogni anno, a un prezzo più alto'],
+    citta: ['un pugno di mercanti conta più di ogni legge', 'i magazzini sono più sorvegliati delle case', 'vi si trova qualsiasi cosa, tranne ciò che costa poco', 'il prezzo del cibo viene deciso altrove', 'chi non può pagare lavora per chi ha pagato'],
+    popolo: ['misurano l’amicizia in favori resi', 'contrattano anche ai funerali', 'non accettano doni, perché hanno sempre un prezzo', 'hanno venduto la terra dei padri e ne pagano l’uso'],
+    persona: ['possiede i debiti di metà dei potenti', 'ha venduto la stessa cosa a due nemici', 'ha un prezzo, e spera che nessuno lo scopra', 'rifiuta ogni offerta, e per questo tutti diffidano', 'rovinerebbe chiunque per un affare ben fatto'],
+    religione: ['vende il perdono a rate', 'condanna il guadagno e ne riceve la decima parte', 'possiede più terre di quante ne mostri'],
+  }},
+};
+
+// Come si dividono terre, popoli, stati e religioni. Per ogni dimensione, ciò che cambia rispetto a DIMENSIONI.
+// province: chi controlla le regioni senza uno stato proprio (il primo stato, tutti a turno, nessuno)
+export const ASSETTI = {
+  equilibrio: {testo: 'Le potenze si equivalgono.', province: 'nessuno', piccolo: {}, medio: {}, grande: {}},
+  egemonia: {testo: 'Una sola potenza domina; le altre si adattano.', province: 'primo',
+    medio: {stati: 2, insediamenti: 5}, grande: {stati: 3, insediamenti: 10}},
+  mosaico: {testo: 'Il potere è diviso tra molti piccoli stati.', province: 'nessuno',
+    piccolo: {stati: 2, personaggi: 3}, medio: {stati: 4, insediamenti: 5, personaggi: 8, natura: 1}, grande: {stati: 7, insediamenti: 9, natura: 3, siti: 2}},
+  fedi: {testo: 'Le religioni contano più dei confini.', province: 'turno',
+    piccolo: {religioni: 2}, medio: {stati: 2, religioni: 3}, grande: {stati: 4, religioni: 4}},
+  selvaggio: {testo: 'Molte terre non obbediscono a nessuno.', province: 'nessuno',
+    piccolo: {natura: 2}, medio: {stati: 2, natura: 3, siti: 2}, grande: {stati: 3, natura: 6, siti: 4}},
+  crogiolo: {testo: 'Molti popoli diversi vivono sotto gli stessi governi.', province: 'turno',
+    medio: {regioni: 4, natura: 1}, grande: {regioni: 6, stati: 4, natura: 3}},
 };
 
 /* ---------- suoni ---------- */

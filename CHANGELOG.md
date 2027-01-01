@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.8.0 – 2027-01-01
+
+- Ogni mondo generato ha un tema dominante (una risorsa che finisce, un potere in declino, una fede in ascesa…): orienta le vicende e si riflette in una parte delle schede. È scritto nella descrizione e nell'anteprima.
+- Proporzioni variabili a parità di dimensione: una sola grande potenza, tanti piccoli stati, molte religioni, terre senza padrone o molti popoli sotto gli stessi governi.
+- Anche nei mondi piccoli può esserci una vicenda in due eventi al posto del mito.
+- I semi usati con le versioni precedenti danno mondi diversi; quelli già creati non cambiano.
+
 ## 0.7.0 – 2027-01-01
 
 - Mondi generati meno ripetitivi: molte descrizioni ora nascono da ciò che è accaduto in quel mondo (una città perduta, un tradimento, uno scisma, chi governa), con i nomi di chi vi ha avuto parte.

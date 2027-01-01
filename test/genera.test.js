@@ -7,7 +7,7 @@ import {compatibile} from '../src/relazioni.js';
 import {controlla} from '../src/controlli.js';
 import {fuoriCalendario, giorniAnno, statoConversione} from '../src/calendari.js';
 
-const {BIOMI, DIMENSIONI, FATTI, GENERI, STATI, SUONI, TECNOLOGIE, VIETATE} = tabelle;
+const {ASSETTI, BIOMI, DIMENSIONI, FATTI, GENERI, STATI, SUONI, TECNOLOGIE, TEMI, VIETATE} = tabelle;
 // parole scritte nelle tabelle, da non confondere con quelle inventate
 const PAROLE = new Set(JSON.stringify(tabelle).toLowerCase().match(/\p{L}+/gu));
 
@@ -18,7 +18,7 @@ for (const genere of Object.keys(GENERI)) for (const bioma of Object.keys(BIOMI)
   combinazioni.push({seme: `prova-${n}`, genere, bioma, tecnologia, dimensione: Object.keys(DIMENSIONI)[Math.floor(n / 7) % 3]});
 }
 const mondi = combinazioni.map(x => genera(x));
-const ognuno = f => { for (const {mondo, scelte} of mondi) f(mondo, scelte, Object.values(scelte).join('/')); };
+const ognuno = f => { for (const {mondo, scelte, impianto} of mondi) f(mondo, scelte, Object.values(scelte).join('/'), impianto); };
 
 // Identificatori sostituiti con la posizione, senza date reali
 function impronta(mondo) {
@@ -119,13 +119,13 @@ test('calendari e date', () => ognuno((m, s, dove) => {
   }
 }));
 
-test('struttura: quantità, luoghi collegati, popoli con terra e lingua', () => ognuno((m, s, dove) => {
-  const D = DIMENSIONI[s.dimensione], di = t => m.voci.filter(v => v.tipo === t);
+test('struttura: quantità, luoghi collegati, popoli con terra e lingua', () => ognuno((m, s, dove, {N: D}) => {
+  const di = t => m.voci.filter(v => v.tipo === t);
   assert.equal(di('luogo').length, D.radici + D.regioni + D.insediamenti + D.natura + D.siti, dove);
   assert.equal(di('popolo').length, D.regioni, dove);
   assert.equal(di('lingua').length, D.regioni + D.madri, dove);
   for (const [tipo, k] of [['stato', 'stati'], ['religione', 'religioni'], ['personaggio', 'personaggi'], ['evento', 'eventi']]) assert.equal(di(tipo).length, D[k], `${dove}: ${tipo}`);
-  assert.ok(Math.abs(m.voci.length - D.schede) <= 1, dove);
+  assert.ok(Math.abs(m.voci.length - D.schede) <= 3, dove);
   // nessuna scheda isolata, e ogni stato ha una guida in carica
   const legate = new Set(m.relazioni.flatMap(r => [r.a, r.b]));
   assert.ok(m.voci.every(v => legate.has(v.id)), dove);
@@ -192,7 +192,7 @@ test('varietà: trame e culti cambiano con il seme', () => {
   }
   assert.ok(trame.get('medio').size >= 30, `medio: ${trame.get('medio').size}`);
   assert.ok(trame.get('grande').size >= 100, `grande: ${trame.get('grande').size}`);
-  assert.equal(culti.size, 20);
+  assert.ok(culti.size >= 30, `culti: ${culti.size}`);
 });
 
 // Quota media delle frasi che due mondi con le stesse scelte hanno in comune, senza contare i nomi inventati
@@ -207,6 +207,38 @@ test('varietà: due mondi con le stesse scelte hanno poche frasi uguali', () => 
     const media = quote.reduce((x, y) => x + y) / quote.length;
     assert.ok(media < massimo, `${dimensione}: ${media}`);
   }
+});
+
+test('varietà: con le stesse scelte la composizione del mondo cambia', () => {
+  for (const [dimensione, minimo] of [['piccolo', 3], ['medio', 6], ['grande', 6]]) {
+    const viste = new Set(Array.from({length: 60}, (_, i) => {
+      const {mondo: m} = genera({seme: `c${i}`, genere: 'high', bioma: 'temperato', tecnologia: 'medioevo', dimensione});
+      return Object.entries(Object.groupBy(m.voci, v => v.tipo)).map(([t, x]) => `${t} ${x.length}`).join();
+    }));
+    assert.ok(viste.size >= minimo, `${dimensione}: ${viste.size}`);
+  }
+});
+
+test('tema e proporzioni: tutti possibili, e il mondo li rispetta', () => {
+  const temi = new Set(), assetti = new Set();
+  ognuno((m, s, dove, {tema, assetto, N}) => {
+    temi.add(tema); assetti.add(assetto);
+    const eventi = new Set(m.voci.map(v => v.sottotipo)), terre = new Map(m.voci.filter(v => v.tipo === 'stato').map(v => [v.id, 0]));
+    const popoli = new Set(m.voci.filter(v => v.tipo === 'popolo').map(v => v.id)), regioni = new Set(m.relazioni.filter(r => r.rel === 'vive in' && !r.inizio && popoli.has(r.a)).map(r => r.b));
+    for (const r of m.relazioni) if (r.rel === 'controlla' && !r.fine && regioni.has(r.b)) terre.set(r.a, terre.get(r.a) + 1);
+    const quote = [...terre.values()].sort((x, y) => y - x), governate = quote.reduce((x, y) => x + y);
+    if (assetto === 'egemonia') assert.equal(quote[0], N.regioni - N.stati + 1, dove);
+    if (assetto === 'mosaico') assert.ok(quote[0] === 1 && quote.length > 1, dove);
+    if (assetto === 'selvaggio') assert.ok(governate < N.regioni, dove);
+    if (['fedi', 'crogiolo'].includes(assetto) && N.stati > 1) assert.equal(governate, N.regioni, dove);
+    assert.match(m.descrizione, new RegExp(`\\n${TEMI[tema].testo.split('{')[0]}`), dove);
+    if (TEMI[tema].recente) for (const v of m.voci) if (['guerra', 'occupazione'].includes(v.sottotipo)) assert.ok(m.annoCorrente - v.fine.anno <= 25, dove);
+    // almeno una trama del tema, se gli stati bastano
+    const segni = {carestia: 'carestia', guerra: 'guerra', scoperta: 'scoperta', esodo: 'migrazione', secessione: 'secessione', colpo: 'presa di potere', occupazione: 'occupazione', scisma: 'scisma', alleanza: 'alleanza'};
+    if (s.dimensione === 'grande') assert.ok(TEMI[tema].trame.some(t => eventi.has(segni[t])), `${dove}: ${tema}`);
+  });
+  assert.deepEqual([...temi].sort(), Object.keys(TEMI).sort());
+  assert.deepEqual([...assetti].sort(), Object.keys(ASSETTI).sort());
 });
 
 test('testi ricavati dai fatti: tutti usati, e solo dove il fatto è accaduto', () => {
