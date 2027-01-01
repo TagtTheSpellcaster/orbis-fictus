@@ -40,8 +40,10 @@ export function fasiAnno(luna, anno, calendario) {
 
 // Giorni da `da` ad `a` in cui tutte le lune hanno raggiunto la fase, a non più di `tolleranza` giorni l'una dall'altra:
 // vale il giorno dell'ultima. Con una luna sola sono semplicemente i giorni di quella fase.
-export function giorniFase(epoche, fase, da, a, tolleranza = 0) {
-  const q = FASI.indexOf(fase) / 4, [lenta, ...altre] = [...epoche].sort((x, y) => y.periodo - x.periodo), esito = new Set();
+export const giorniFase = (epoche, fase, da, a, tolleranza = 0) => giorniCiclo(epoche, FASI.indexOf(fase) / 4, da, a, tolleranza);
+// Lo stesso per qualsiasi ciclo {inizio, periodo}, a `q` di periodo dall'inizio
+export function giorniCiclo(epoche, q, da, a, tolleranza = 0) {
+  const [lenta, ...altre] = [...epoche].sort((x, y) => y.periodo - x.periodo), esito = new Set();
   if (Math.max(Math.abs(da), Math.abs(a)) > 1e9 || (a - da) / lenta.periodo > FASI_MASSIME) return [];
   for (let k = ultimoEvento(lenta, da - 1 - tolleranza, q) + 1, n; (n = giornoEvento(lenta, k, q)) <= a; k++) {
     // di ogni altra luna contano l'ultima volta prima di n e la prima dopo

@@ -1,11 +1,11 @@
 // Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
 import {TABELLA, cicli} from './relazioni.js';
-import {FASI} from './calendari.js';
+import {FASI, SOLI} from './calendari.js';
 
 export const FORMATO = 'orbis-fictus';
 export const SCHEMA = 1;
 export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
-export const REGOLE = ['data', 'settimana', 'luna']; // delle festività
+export const REGOLE = ['data', 'settimana', 'luna', 'sole']; // delle festività
 export const LUNE_MASSIME = 3;
 export const VERITA = ['vero', 'falso', 'incerto'];
 
@@ -102,6 +102,12 @@ export function normalizza(grezzo, ora = adesso()) {
     o[k] = base;
     if (v !== undefined && v !== null) segnala('valore', dove, k, v);
   };
+  const periodo = (o, k, dove) => {
+    const v = o[k];
+    if (Number.isFinite(v) && v >= 2) return;
+    o[k] = null;
+    if (v !== undefined && v !== null) segnala('valore', dove, k, v);
+  };
   const regola = (f, dove) => {
     if (f.regola !== undefined && f.regola !== null && !oggetto(f.regola)) { segnala('valore', dove, 'regola', f.regola); f.regola = null; }
     const r = f.regola = {...f.regola};
@@ -112,7 +118,10 @@ export function normalizza(grezzo, ora = adesso()) {
     if (r.tipo !== 'settimana') intero(r, 'giorno', dove, null);
     if (r.tipo === 'data') return;
     if (r.tipo === 'settimana') intero(r, 'giornoSettimana', dove, null);
-    else {
+    else if (r.tipo === 'sole') {
+      if (!Object.values(SOLI).flat().includes(r.evento)) { if (r.evento !== undefined && r.evento !== null) segnala('valore', dove, 'evento', r.evento); r.evento = 'opposizione'; }
+      if (typeof r.soloSplendore !== 'boolean') { if (r.soloSplendore !== undefined && r.soloSplendore !== null) segnala('valore', dove, 'soloSplendore', r.soloSplendore); r.soloSplendore = false; }
+    } else {
       elenco(r, 'lune', dove);
       r.lune = [...new Set(r.lune)];
       if (!FASI.includes(r.fase)) { if (r.fase !== undefined && r.fase !== null) segnala('valore', dove, 'fase', r.fase); r.fase = 'piena'; }
@@ -175,14 +184,21 @@ export function normalizza(grezzo, ora = adesso()) {
       testo(l, 'nome', `lune[${i}]`);
       const dove = l.nome || `lune[${i}]`;
       identifica(l, usati, dove);
-      if (!Number.isFinite(l.periodo) || l.periodo < 2) {
-        if (l.periodo !== undefined && l.periodo !== null) segnala('valore', dove, 'periodo', l.periodo);
-        l.periodo = null;
-      }
+      periodo(l, 'periodo', dove);
       data(l, 'riferimento', dove);
       return [l];
     });
     if (mondo.lune.length > LUNE_MASSIME) segnala('troppeLune', '', 'lune', mondo.lune.length);
+  }
+  if (mondo.secondoSole === null) delete mondo.secondoSole;
+  else if (mondo.secondoSole !== undefined && !oggetto(mondo.secondoSole)) { segnala('valore', '', 'secondoSole', mondo.secondoSole); delete mondo.secondoSole; }
+  if (mondo.secondoSole) {
+    const s = mondo.secondoSole = {...mondo.secondoSole}, dove = 'secondoSole';
+    testo(s, 'nome', dove);
+    if (!Object.hasOwn(SOLI, s.tipo)) { if (s.tipo !== undefined && s.tipo !== null) segnala('valore', dove, 'tipo', s.tipo); s.tipo = 'lontano'; }
+    for (const k of ['orbita', 'periodo']) periodo(s, k, dove);
+    data(s, 'riferimento', dove);
+    intero(s, 'annoVicino', dove, null, -Infinity);
   }
   if (mondo.calendari === null) delete mondo.calendari;
   else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }

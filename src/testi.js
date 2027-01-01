@@ -185,7 +185,42 @@ export const T = {
     // «Selene: piena · Brina: calante»
     inData: coppie => coppie.map(([nome, fase]) => `${nome}: ${T.lune.fasi[fase]}`).join(' · '),
     nelMese: x => x.map(({giorno, fase}) => `${T.lune.fasi[fase]} ${giorno}`).join(', '),
-    nellaGriglia: 'Fasi nella griglia', nessuna: 'nessuna',
+    nellaGriglia: 'Nella griglia', nessuna: 'nessuna',
+  },
+  sole: {
+    titolo: 'Secondo sole',
+    spiegazione: 'Facoltativo, per un pianeta in un sistema binario. I suoi eventi compaiono nella pagina «Calendario» e accanto alle date complete, e le festività possono seguirli. Non ha effetti su clima o temperature.',
+    aggiungi: 'Aggiungi il secondo sole', elimina: nome => `Elimina ${nome}`,
+    senzaNome: 'Secondo sole', nome: 'Nome',
+    tipo: 'Posizione', tipi: {lontano: 'Lontano: il pianeta gira solo attorno al sole principale', vicino: 'Vicino: il pianeta gira attorno a entrambi'},
+    orbita: 'Anni di un’orbita', orbitaAiuto: 'Quanti anni impiega a tornare nello stesso punto, da 2 in su, anche con i decimali.',
+    periodo: 'Giorni da un’eclissi alla seguente', periodoAiuto: 'Da un passaggio del secondo sole davanti al principale a quello dopo, da 2 in su, anche con i decimali.',
+    nonValido: 'Il periodo deve essere un numero da 2 in su e l’anno un numero intero: finché non lo sono, non vengono salvati.',
+    riferimento: {lontano: 'Un giorno di congiunzione', vicino: 'Un giorno di eclissi del sole principale'},
+    riferimentoAiuto: {
+      lontano: 'Nel calendario del mondo, un giorno in cui i due soli sono vicini nel cielo. Da qui si contano tutti gli altri.',
+      vicino: 'Nel calendario del mondo, un giorno in cui il secondo sole passa davanti al principale. Da qui si contano tutte le altre.',
+    },
+    annoVicino: 'Un anno di massimo splendore', annoVicinoAiuto: 'Facoltativo. L’anno in cui è più vicino, se l’orbita è allungata: si ripete a ogni orbita.',
+    stato: {
+      incompleto: 'Servono il periodo e il giorno da cui contare.',
+      senzaDurate: 'Per calcolare gli eventi servono le durate di tutti i mesi.',
+      riferimentoFuori: 'Il giorno da cui contare indica un mese o un giorno che il calendario non prevede.',
+      lontana: 'Il giorno da cui contare è troppo lontano per calcolare gli eventi.',
+    },
+    ciclo: {
+      lontano: giorni => `Da un’opposizione alla seguente passano circa ${giorni} giorni, più di un anno: le notti illuminate si spostano di anno in anno e fanno il giro del calendario.`,
+      vicino: giorni => `Un’eclissi ogni ${giorni} giorni circa, alternando i due soli.`,
+    },
+    evento(evento, nome) {
+      const di = nome ? `di ${nome}` : 'del secondo sole';
+      return {congiunzione: `congiunzione ${di}`, opposizione: `opposizione ${di}`, eclissiPrincipale: 'eclissi del sole principale', eclissiSecondo: `eclissi ${di}`}[evento];
+    },
+    breve: {congiunzione: 'congiunzione', opposizione: 'opposizione', eclissiPrincipale: 'passa davanti al sole principale', eclissiSecondo: 'passa dietro il sole principale',
+      alba: 'visibile prima dell’alba', notte: 'illumina gran parte della notte', sera: 'visibile dopo il tramonto'},
+    inData: (nome, posizione) => `${nome}: ${T.sole.breve[posizione]}`,
+    nelMese: ({eventi, notte}) => [notte.length && `${T.sole.breve.notte} ${T.festivita.tratti(notte)}`, ...[...new Set(eventi.map(x => x.evento))].map(e => `${T.sole.breve[e]} ${eventi.filter(x => x.evento === e).map(x => x.giorno).join(', ')}`)].filter(Boolean).join(' · '),
+    splendore: (nome, s) => `${nome}: ${{massimo: 'anno di massimo splendore', minimo: 'anno di minimo splendore', aumento: 'splendore in aumento', calo: 'splendore in calo'}[s]}`,
   },
   festivita: {
     titolo: 'Festività',
@@ -195,7 +230,8 @@ export const T = {
     senzaNome: '(festività senza nome)',
     elimina: nome => `Elimina ${nome}`,
     nome: 'Nome', descrizione: 'Descrizione',
-    tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana', luna: 'In una fase lunare'},
+    tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana', luna: 'In una fase lunare', sole: 'In un evento del secondo sole'},
+    evento: 'Evento', soloSplendore: 'Solo negli anni di massimo splendore',
     tipoIgnoto: t => `Regola non prevista da questa versione (${t})`,
     giornoSettimana: 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
     numero: 'Quale volta', volta: n => n === null ? 'tutte le volte' : n === -1 ? 'l’ultima volta' : `la ${n}ª volta`,
@@ -205,7 +241,7 @@ export const T = {
     daGiorno: 'A partire dal giorno', daGiornoAiuto: 'Facoltativo. Con un mese e un giorno si conta da quella data in poi, anche oltre la fine del mese.',
     tolleranza: 'Tolleranza in giorni', tolleranzaAiuto: 'Scarto massimo tra la prima e l’ultima luna. Vale il giorno dell’ultima.',
     prossime: (anno, date) => `Prossime volte dall’anno ${anno}: ${date.join('; ')}.`,
-    maiPresto: (anno, anni) => `Dall’anno ${anno} non cade per almeno ${anni} anni: se dipende da più lune, una tolleranza maggiore la rende più frequente.`,
+    maiPresto: (anno, anni, piuLune) => `Dall’anno ${anno} non cade per almeno ${anni} anni${piuLune ? ': una tolleranza maggiore la rende più frequente' : ''}.`,
     durata: 'Durata in giorni', ogni: 'Ogni quanti anni', dal: 'Primo anno',
     dalAiuto: 'Facoltativo. Da qui si contano gli anni; se manca, si contano dall’anno 1.',
     nonValidi: 'Durata e frequenza devono essere numeri interi da 1 in su, il primo anno un numero intero: finché non lo sono, non vengono salvati.',
@@ -218,10 +254,11 @@ export const T = {
           if (r.mese === null || r.giorno === null) return '';
           return nomeMese(r.mese) ? `${r.giorno} ${nomeMese(r.mese)}` : `${r.giorno}/${r.mese}`;
         }
-        if (r.tipo === 'luna') {
-          if (!r.lune.length) return '';
-          const nomi = r.lune.map(id => { const l = (mondo.lune ?? []).find(x => x.id === id); return l ? l.nome.trim() || T.lune.senzaNome : T.lune.assente; });
-          const cosa = `${T.festivita.fasi[r.fase]} di ${nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)} insieme` : nomi[0]}${nomi.length > 1 && r.tolleranza ? ` (entro ${plurale(r.tolleranza, 'giorno', 'giorni')})` : ''}`;
+        if (r.tipo === 'luna' || r.tipo === 'sole') {
+          if (r.tipo === 'luna' && !r.lune.length) return '';
+          const nomi = (r.lune ?? []).map(id => { const l = (mondo.lune ?? []).find(x => x.id === id); return l ? l.nome.trim() || T.lune.senzaNome : T.lune.assente; });
+          const cosa = r.tipo === 'sole' ? T.sole.evento(r.evento, mondo.secondoSole?.nome.trim()) + (r.soloSplendore ? ' negli anni di massimo splendore' : '')
+            : `${T.festivita.fasi[r.fase]} di ${nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)} insieme` : nomi[0]}${nomi.length > 1 && r.tolleranza ? ` (entro ${plurale(r.tolleranza, 'giorno', 'giorni')})` : ''}`;
           const mese = nomeMese(r.mese);
           const dove = r.mese === null ? 'nell’anno' : r.giorno !== null ? `dal ${mese ? `${r.giorno} ${mese}` : `${r.giorno}/${r.mese}`}` : mese ? `in ${mese}` : `nel mese ${r.mese}`;
           return r.numero === null ? `ogni ${cosa}${r.mese === null || r.giorno !== null ? '' : ` ${dove}`}` : `${cosa}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
@@ -242,6 +279,9 @@ export const T = {
       senzaDurate: 'per calcolare quando cade servono le durate di tutti i mesi',
       giornoSettimanaFuori: 'indica un giorno che la settimana non prevede',
       lunaIncompleta: 'usa una luna che manca, oppure senza un periodo e un giorno di luna nuova validi',
+      soleIncompleto: 'usa il secondo sole, che manca oppure non ha ancora un periodo e un giorno validi',
+      eventoFuori: 'indica un evento che il secondo sole, nella posizione scelta, non ha',
+      senzaSplendore: 'serve un anno di massimo splendore del secondo sole',
       numeroFuori: 'in quel periodo non cade mai così tante volte',
       troppoLunga: 'dura più di un anno: nel calendario si ferma a un anno',
       sconosciuta: 'usa una regola non prevista da questa versione: resta nel file, ma non compare nel calendario',
@@ -327,6 +367,7 @@ export const T = {
   cosaCalendario: nome => `calendario «${nome}»`,
   cosaRiga: (elenco, nome) => `${elenco === 'settimana' ? 'giorno' : 'mese'} «${nome}»`,
   cosaLuna: nome => `luna «${nome}»`,
+  cosaSole: nome => nome ? `secondo sole «${nome}»` : 'secondo sole',
   cosaFesta: nome => `festività «${nome}»`,
   cosaRelazione: 'relazione',
   cosaMondo: nome => `mondo «${nome}»`,

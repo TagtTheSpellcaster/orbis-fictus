@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.13.0 – 2027-01-01
+
+- Secondo sole, da «Dati del mondo», per un pianeta in un sistema binario. Lontano: l'app calcola quando è accanto al sole principale, quando illumina la notte e in quali anni splende di più. Vicino: calcola le eclissi tra i due soli.
+- La pagina «Calendario» mostra notti illuminate, eventi e splendore dell'anno; gli eventi si possono scegliere anche nella griglia. Le schede li aggiungono alle date complete.
+- Festività legate a un evento del secondo sole, anche solo negli anni di massimo splendore.
+- Il formato ha il nuovo campo facoltativo `secondoSole` e una nuova regola per le festività; lo schema resta 1.
+
 ## 0.12.0 – 2027-01-01
 
 - Da zero a tre lune, da «Dati del mondo», ognuna con nome, periodo anche decimale e un giorno di luna nuova. La pagina «Calendario» mostra le fasi sotto ogni mese e, per una luna a scelta, nella griglia; le schede le aggiungono alle date complete.

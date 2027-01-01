@@ -17,6 +17,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `calendari` | elenco di calendari aggiuntivi | Facoltativo. Servono solo a leggere e inserire le date |
 | `settimana` | Settimana | Facoltativo. I giorni della settimana, sul calendario di riferimento |
 | `lune` | elenco di Lune, al massimo tre | Facoltativo. Le loro fasi, sul calendario di riferimento |
+| `secondoSole` | Secondo sole | Facoltativo. Per un pianeta in un sistema binario |
 | `festivita` | elenco di Festività | Facoltativo. Le ricorrenze, sul calendario di riferimento |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
@@ -132,6 +133,35 @@ Eliminando una luna, i calendari e le festività che la usano ne conservano l'id
 
 Chi non conosce questi campi deve conservarli quando salva. `schemaDati` non cambia, ma una versione precedente alla 0.12 legge un calendario lunare come uno a durata fissa e ne converte gli anni in modo sbagliato.
 
+## Secondo sole
+
+```json
+"secondoSole": {"nome": "Nemesi", "tipo": "lontano", "orbita": 80, "periodo": null,
+  "riferimento": {"anno": 1, "mese": 3, "giorno": 12, "circa": false}, "annoVicino": 300}
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `nome` | stringa | |
+| `tipo` | `"lontano"` o `"vicino"` | Lontano: il pianeta gira solo attorno al sole principale. Vicino: gira attorno a entrambi. Predefinito: `"lontano"` |
+| `orbita` | numero da 2 in su o `null` | Solo per `lontano`: anni di un'orbita, anche con decimali |
+| `periodo` | numero da 2 in su o `null` | Solo per `vicino`: giorni tra un passaggio del secondo sole davanti al principale e il seguente, anche con decimali |
+| `riferimento` | Data o `null` | Il giorno di una congiunzione (`lontano`) o di un'eclissi del sole principale (`vicino`). Senza mese e giorno vale l'inizio dell'anno |
+| `annoVicino` | intero o `null` | Solo per `lontano`: un anno di massimo splendore, che si ripete a ogni orbita. Se è `null` lo splendore non varia |
+
+Cambiando `tipo` i campi dell'altro si conservano. Gli eventi si calcolano come le fasi lunari, a partire da `riferimento`:
+
+| Evento | `tipo` | Quando |
+|---|---|---|
+| `"congiunzione"` | lontano | Inizio del ciclo: i due soli sono vicini nel cielo |
+| `"opposizione"` | lontano | A metà: il secondo sole è alto a mezzanotte |
+| `"eclissiPrincipale"` | vicino | Inizio del ciclo: il secondo sole passa davanti al principale |
+| `"eclissiSecondo"` | vicino | A metà: passa dietro |
+
+- Il ciclo di un sole lontano dura `giorni dell'anno × orbita / (orbita − 1)`; illumina gran parte della notte da 1/4 a 3/4 del ciclo.
+- Le orbite sono regolari e sullo stesso piano: le eclissi avvengono a ogni passaggio.
+- Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
+
 ## Festività
 
 ```json
@@ -182,9 +212,17 @@ Regola con `tipo: "luna"`, una fase lunare:
 | `numero` | come sopra | Quale volta nel periodo |
 | `mese`, `giorno` | intero da 1 in su o `null` | Solo `mese`: il periodo è quel mese. Tutti e due: un anno a partire da quella data, compresa. Nessuno: tutto l'anno |
 
+Regola con `tipo: "sole"`, un evento del secondo sole:
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `evento` | uno degli eventi di «Secondo sole» | Predefinito: `"opposizione"`. Se il secondo sole non lo prevede la festività non cade mai |
+| `soloSplendore` | booleano | Solo gli eventi che cadono in un anno di massimo splendore. Predefinito: `false` |
+| `numero`, `mese`, `giorno` | come nella regola lunare | |
+
 - Le date in cui cade si calcolano e non si salvano. Una festività può finire nel mese o nell'anno seguente.
 - Una regola che non può cadere, per esempio in un mese non previsto, viene segnalata e conservata.
-- Una regola con un `tipo` sconosciuto va conservata così com'è: le versioni successive ne aggiungeranno altri.
+- Una regola con un `tipo` sconosciuto va conservata così com'è: una versione successiva può aggiungerne altri.
 - Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
 
 ## Relazione

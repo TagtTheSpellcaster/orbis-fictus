@@ -104,6 +104,9 @@ button:disabled{opacity:.4;cursor:default}
 .luna.piena{background:#f4e7b0}
 .luna.primoQuarto{background:linear-gradient(to right,#34363c 50%,#f4e7b0 50%)}
 .luna.ultimoQuarto{background:linear-gradient(to right,#f4e7b0 50%,#34363c 50%)}
+/* secondo sole: pieno se splende da solo o di notte, anello se è unito o davanti al principale */
+.luna.sole{background:transparent;border:2px solid var(--warn)}
+.luna.opposizione,.luna.eclissiSecondo{background:var(--warn)}
 .scelta-anno select{width:auto}
 .feste{list-style:none;margin:6px 0 0;padding:0;font-size:14px;overflow-wrap:anywhere}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:start}

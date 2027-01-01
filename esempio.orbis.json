@@ -15,7 +15,9 @@
     {"id": "selene", "nome": "Selene", "periodo": 29.5, "riferimento": {"anno": 1, "mese": 1, "giorno": 1, "circa": false}},
     {"id": "brina", "nome": "Brina", "periodo": 47, "riferimento": {"anno": 1, "mese": 2, "giorno": 11, "circa": false}}
   ],
+  "secondoSole": {"nome": "Nemesi", "tipo": "lontano", "orbita": 80, "periodo": null, "riferimento": {"anno": 1, "mese": 3, "giorno": 12, "circa": false}, "annoVicino": 300},
   "festivita": [
+    {"id": "f-nemesi", "nome": "Notte senza buio", "descrizione": "", "regola": {"tipo": "sole", "evento": "opposizione", "soloSplendore": false, "numero": null, "mese": null, "giorno": null}, "durata": 1, "ogni": 1, "dal": null, "voci": []},
     {"id": "f-lumi", "nome": "Notte dei lumi", "descrizione": "", "regola": {"tipo": "luna", "lune": ["selene"], "fase": "piena", "tolleranza": 0, "numero": 1, "mese": 12, "giorno": 10}, "durata": 1, "ogni": 1, "dal": null, "voci": ["r-fiume"]},
     {"id": "f-acque", "nome": "Festa delle acque", "descrizione": "Le barche risalgono il fiume fino al tempio.", "regola": {"tipo": "data", "mese": 3, "giorno": 29}, "durata": 3, "ogni": 1, "dal": null, "voci": ["r-fiume"]},
     {"id": "f-ponti", "nome": "Mercato dei Ponti", "descrizione": "", "regola": {"tipo": "settimana", "giornoSettimana": 6, "numero": 3, "mese": 8}, "durata": 1, "ogni": 1, "dal": null, "voci": ["e-rivolta"]}

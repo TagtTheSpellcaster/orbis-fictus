@@ -8,6 +8,13 @@ export function leggiDurata(testo) {
   return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }
 
+// Periodo scritto a mano, anche con la virgola → numero da 2 in su, null se manca, undefined se non è valido
+export function leggiPeriodo(testo) {
+  if (!testo.trim()) return null;
+  const n = /^\s*\d+([.,]\d+)?\s*$/.test(testo) ? Number(testo.replace(',', '.')) : 0;
+  return Number.isFinite(n) && n >= 2 ? n : undefined;
+}
+
 // Mesi incollati, uno per riga: «Gelo, 30». → {mesi, dubbie}: `dubbie` sono i numeri delle righe con una durata non valida.
 export function leggiMesi(testo) {
   const mesi = [], dubbie = [];
@@ -67,6 +74,8 @@ export function dataDaGiorni(n, mesi) {
 
 // Una luna è {id, nome, periodo, riferimento}: `periodo` in giorni, anche decimale; `riferimento` è un giorno di luna nuova.
 export const FASI = ['nuova', 'primoQuarto', 'piena', 'ultimoQuarto']; // a distanza di un quarto di periodo
+// Eventi di un secondo sole, secondo il tipo (vedi sole.js); stanno qui perché servono anche a leggere il file
+export const SOLI = {lontano: ['congiunzione', 'opposizione'], vicino: ['eclissiPrincipale', 'eclissiSecondo']};
 const GIORNI_LUNE = 1e9; // oltre, i decimali del periodo non sono più affidabili
 
 // → {inizio, periodo}, con l'inizio in giorni dall'anno 0, oppure null se le fasi non si possono calcolare
