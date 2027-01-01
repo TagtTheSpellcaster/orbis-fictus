@@ -1410,18 +1410,18 @@ function foglioMappa(pronto, ricorda = false) {
 }
 
 // `posti` come in luoghiMappa. Ogni segno porta la chiave dell'elemento, come nel disegno; con `attributi` i nomi sono collegamenti
-function segniLuoghi(posti, stile, scritte, attributi = null) {
-  return conNomi(posti, scritte).map(({voce, area, nome, posto}) => svg(attributi ? 'a' : 'g', attributi?.(voce), segnoLuogo(stile, nome, area, posto)
+function segniLuoghi(posti, {stile, forma}, scritte, attributi = null) {
+  return conNomi(posti, scritte, forma).map(({voce, area, nome, posto}) => svg(attributi ? 'a' : 'g', attributi?.(voce), segnoLuogo(stile, nome, area, posto)
     .map(n => costruisci({...n, attributi: {...n.attributi, 'data-k': elementoLuogo(voce).chiave, ...n.nome === 'circle' && {'data-punto': 'si'}}}))));
 }
-function conNomi(posti, scritte) {
-  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, ...voce.posizione})), scritte);
+function conNomi(posti, scritte, forma) {
+  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, ...voce.posizione})), scritte, forma);
   return luoghi.map((l, i) => ({...l, posto: nomi[i]}));
 }
 
 // Il PNG è il doppio del foglio. Il file contiene i luoghi collocati, non quello che si sta spostando.
 async function esportaMappa({disegno, scritte}, png) {
-  const testo = scriviSvg(disegno, T.mappa.di(titoloDi(mondo)), conNomi(luoghiMappa(mondo).posti, scritte), FOGLIO.l * (png ? 2 : 1)), nome = `${nomeBase(mondo)}-mappa.`;
+  const testo = scriviSvg(disegno, T.mappa.di(titoloDi(mondo)), conNomi(luoghiMappa(mondo).posti, scritte, mondo.mappa.forma), FOGLIO.l * (png ? 2 : 1)), nome = `${nomeBase(mondo)}-mappa.`;
   if (!png) return scaricaBlob(new Blob([testo], {type: 'image/svg+xml'}), `${nome}svg`);
   const immagine = new Image(), tela = h('canvas', {width: FOGLIO.l * 2, height: FOGLIO.a * 2});
   immagine.src = `data:image/svg+xml,${encodeURIComponent(testo)}`; // la CSP ammette solo data:
@@ -1776,7 +1776,7 @@ function schedaMappa(v) {
 
   const mostra = () => {
     const {posti, liberi} = luoghiMappa(mondo);
-    const disegno = vista.mostraSegni(segniLuoghi(posti.filter(p => p.voce !== mossa?.voce), mondo.mappa.stile, vista.scritte, vista.disegno ? null : voce => ({href: `#v/${voce.id}`}))); // senza disegno non c'è il pannello: il nome apre la scheda
+    const disegno = vista.mostraSegni(segniLuoghi(posti.filter(p => p.voce !== mossa?.voce), mondo.mappa, vista.scritte, vista.disegno ? null : voce => ({href: `#v/${voce.id}`}))); // senza disegno non c'è il pannello: il nome apre la scheda
     ritocchi.luoghi(posti.filter(p => p.voce !== mossa?.voce));
     vista.foglio.classList.toggle('mossa', !!mossa);
     if (mossa) {
@@ -1859,7 +1859,7 @@ function schedaTerreno() {
   const vista = foglioMappa(() => {
     const schede = schedeMappa(mondo, p.modifiche), {posti} = luoghiMappa(mondo, schede);
     conSchede.textContent = schede.size ? M.conSchede(schede.size) : '';
-    vista.mostraSegni(segniLuoghi(posti, p.stile, vista.scritte));
+    vista.mostraSegni(segniLuoghi(posti, p, vista.scritte));
     const mare = posti.filter(({voce}) => vista.inMare(voce.posizione)).map(({voce}) => nomeDi(voce));
     esito.textContent = [perse() && M.ritocchiPersi(ritocchi), mare.length && M.finisconoInMare(mare)].filter(Boolean).join(' ');
   });

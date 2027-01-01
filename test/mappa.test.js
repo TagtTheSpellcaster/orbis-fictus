@@ -6,7 +6,7 @@ import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dat
 import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
-import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, elementoLuogo, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, elementoLuogo, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from '../src/mappa.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, rinominaVoce, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 import {genera} from '../src/genera.js';
 
@@ -370,4 +370,13 @@ test('rinominare un luogo dalla mappa si annulla, ma non cancella un nome scritt
   modificaVoce(m, v, {nome: 'Dalla scheda'});
   annullaEliminazione(m, x);
   assert.equal(v.nome, 'Dalla scheda');
+});
+
+test('i luoghi collocati a mano hanno i caratteri delle città medie', () => {
+  for (const forma of ['costa', 'planisfero']) {
+    const p = {...nuovaMappa(), forma}, t = terreni.get(forma), d = disegnaMappa(t, p, 'M'), corpo = k => Number(d.svg.match(new RegExp(`<text [^>]*data-k="${k}" font-size="([\\d.]+)"`))?.[1]);
+    const media = d.elementi.find(e => e.tipo === 'citta' && e.rango === 1 && corpo(e.chiave));
+    const posto = disponiNomi([{nome: 'Borgo', area: false, x: .5, y: .5}], [], forma)[0];
+    assert.equal(segnoLuogo('tolkien', 'Borgo', false, posto)[1].attributi['font-size'], corpo(media.chiave), forma);
+  }
 });

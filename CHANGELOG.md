@@ -1,5 +1,9 @@
 # Modifiche
 
+## 1.7.2 – 2027-01-01
+
+- I nomi dei luoghi collocati a mano avevano caratteri più grandi di quelli inventati. Ora hanno la misura delle città medie; quelli che contengono altri luoghi, la misura dei monti. Vale anche nel planisfero e nei file SVG e PNG.
+
 ## 1.7.1 – 2027-01-01
 
 - I luoghi collocati a mano si comportano come le città inventate: un clic li sceglie invece di aprirne la scheda, poi si trascinano o si spostano con `Maiusc` e frecce. `Canc` li toglie dalla mappa; la scheda resta.

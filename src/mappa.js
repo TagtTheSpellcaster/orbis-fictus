@@ -174,21 +174,25 @@ const frazione = (v, lato) => Math.round(Math.max(0, Math.min(1, v / lato)) * 1e
 export const posizioneDa = (x, y) => ({x: frazione(x, FOGLIO.l), y: frazione(y, FOGLIO.a)});
 export const spostata = (p, dx, dy) => posizioneDa(p.x * FOGLIO.l + dx, p.y * FOGLIO.a + dy);
 
-export const CORPO = {area: 23, punto: 18, lettere: 3}; // misure dei nomi; `lettere` è lo spazio tra quelle delle aree
+// Misure dei nomi, le stesse del motore: un luogo è come una città di media importanza, un'area come una catena di monti.
+// `SPAZIATURA` è lo spazio tra le lettere delle aree.
+export const CORPI = {regione: {area: 17, punto: 12.5}, planisfero: {area: 12, punto: 10}};
+const SPAZIATURA = 1.5;
 const ampiezza = testo => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0);
-const larghezzaNome = (testo, area) => ampiezza(testo) * (area ? CORPO.area : CORPO.punto) + (area ? CORPO.lettere * testo.length : 0);
+const larghezzaNome = (testo, area, corpo) => ampiezza(testo) * corpo + (area ? SPAZIATURA * testo.length : 0);
 
 // Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y}] in frazioni del foglio.
 // `scritte`: i riquadri {x, y, l, a} già occupati dal disegno.
-// → [{px, py, x, y, l, a}]: il luogo, poi il riquadro del nome, in unità della mappa.
-export function disponiNomi(posti, scritte = []) {
+// → [{px, py, x, y, l, a}]: il luogo, poi il riquadro del nome, in unità della mappa; `a` è anche il corpo del carattere.
+export function disponiNomi(posti, scritte = [], forma = 'costa') {
+  const corpi = CORPI[forma === 'planisfero' ? 'planisfero' : 'regione'];
   const punti = posti.map(p => ({px: p.x * FOGLIO.l, py: p.y * FOGLIO.a}));
   const occupati = [...scritte, ...punti.filter((_, i) => !posti[i].area).map(({px, py}) => ({x: px - 5, y: py - 5, l: 10, a: 10}))];
   const sovrapposti = (r, q) => Math.max(0, Math.min(r.x + r.l, q.x + q.l) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.a, q.y + q.a) - Math.max(r.y, q.y));
   const esito = [];
   // prima i punti: il loro nome deve restare accanto, quello di un'area può scostarsi
   for (const i of [...posti.keys()].sort((m, n) => posti[m].area - posti[n].area)) {
-    const {px, py} = punti[i], {area, nome} = posti[i], l = larghezzaNome(nome, area), a = area ? CORPO.area : CORPO.punto;
+    const {px, py} = punti[i], {area, nome} = posti[i], a = corpi[area ? 'area' : 'punto'], l = larghezzaNome(nome, area, a);
     const scelte = area ? [0, -1, 1, -2, 2].map(k => [px - l / 2, py - a / 2 + k * a])
       : [[px + 9, py - a / 2], [px - 9 - l, py - a / 2], [px - l / 2, py - 8 - a], [px - l / 2, py + 8], [px + 7, py - a - 3], [px + 7, py + 3], [px - 7 - l, py - a - 3], [px - 7 - l, py + 3]];
     let meglio = null;
@@ -208,8 +212,8 @@ export function disponiNomi(posti, scritte = []) {
 const nodo = (nome, attributi, ...figli) => ({nome, attributi, figli: figli.flat()});
 export function segnoLuogo(stile, testo, area, {px, py, x, y, a}) {
   const st = Disegno.STILI[stileDi(stile)], n1 = v => Math.round(v * 10) / 10;
-  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': CORPO[area ? 'area' : 'punto'], ...area && {'letter-spacing': CORPO.lettere, 'font-style': 'italic'},
-    fill: area ? st.rosso : st.inchiostro, stroke: st.carta, 'stroke-opacity': .85, 'stroke-width': 5, 'stroke-linejoin': 'round', 'paint-order': 'stroke'}, testo);
+  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': a, ...area && {'letter-spacing': SPAZIATURA, 'font-style': 'italic'},
+    fill: area ? st.rosso : st.inchiostro, stroke: st.carta, 'stroke-opacity': .85, 'stroke-width': n1(2 + a * .09), 'stroke-linejoin': 'round', 'paint-order': 'stroke'}, testo);
   return area ? [scritta] : [nodo('circle', {cx: n1(px), cy: n1(py), r: 4, fill: st.rosso, stroke: st.carta, 'stroke-width': 1.5}), scritta];
 }
 
