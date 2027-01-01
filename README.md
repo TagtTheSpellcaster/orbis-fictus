@@ -16,7 +16,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
 - **Grafo:** dalla scheda di una voce mostra quelle collegate, fino a 16, e i legami tra loro. Serve a consultare: le relazioni si modificano dalle schede.
-- **Mappa:** un terreno generato da un seme, in sei forme, su cui collochi i luoghi delle schede. I nomi aprono le schede; chi contiene altri luoghi compare come area. Nel file si salvano il seme e le posizioni, non il disegno. Un luogo in mare viene segnalato, non corretto. Ha due stili, Tolkien e mappa antica, e si scarica in SVG o PNG.
+- **Mappa:** un mondo intero generato da un seme, in sei forme: coste, monti, fiumi, stati, città, strade e nomi, con più o meno acqua. Sopra collochi i luoghi delle schede. Si ingrandisce con la rotella o due dita e si sposta trascinandola. I nomi aprono le schede; chi contiene altri luoghi compare come area. Nel file si salvano il seme e le posizioni, non il disegno. Un luogo in mare viene segnalato, non corretto. Ha tre stili, Tolkien, mappa antica e fantascientifica, e si scarica in SVG o PNG.
 - **Calendari:** da «Dati del mondo» si definiscono in tabella i mesi del calendario del mondo, la settimana (di quanti giorni si vuole e con il nome che si vuole, per esempio «Decade») e, se servono, altri calendari. La pagina «Calendario» mostra un anno alla volta, con le voci datate; scegliendo un giorno si vede che cosa vi accade e si crea un evento in quella data. Le schede mostrano inizio e fine anche in questi, e accanto a ogni data «Da un altro calendario» la converte mentre la scrivi. Le date restano salvate nel calendario del mondo. Gli anni hanno durata fissa, senza bisestili.
 - **Lune:** fino a tre, con periodo e un giorno di luna nuova. Le fasi compaiono nella pagina «Calendario» e accanto alle date complete, e un altro calendario può seguirle. Le orbite sono regolari, senza eclissi né effetti della latitudine.
 - **Secondo sole:** lontano, con le notti che illumina e gli anni in cui splende di più, oppure vicino, con le eclissi tra i due soli. Non ha effetti su clima e temperature.
@@ -35,6 +35,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 | `↓` dalla ricerca, poi `↑` `↓` `Inizio` `Fine` | Scorre l'elenco |
 | `Invio` | Apre la voce; nelle tabelle di mesi e giorni passa alla riga sotto e dall'ultima ne aggiunge una |
 | Frecce, `Inizio` `Fine` nella pagina «Calendario» | Passa da un giorno all'altro; `Tab` da un mese all'altro, `Invio` apre il giorno |
+| `+`, `-`, frecce, `0` sulla mappa | Ingrandisce, rimpicciolisce, sposta, mostra la mappa intera |
 | Frecce, anche con `Maiusc`, mentre si colloca un luogo sulla mappa | Sposta il punto; `Invio` conferma, `Esc` annulla |
 | `Ctrl+S` | Aggiorna il file collegato, oppure scarica una copia |
 | `Esc` | Chiude il giorno aperto nel calendario, l'elenco delle scelte, l'inserimento da un altro calendario o il modulo della relazione |
@@ -54,7 +55,7 @@ Il lettore riusa lettura, calendari, festività, relazioni, ricerca e Markdown d
 
 I testi e i nomi usati dal generatore sono in `src/tabelle.js`, le regole in `src/genera.js`.
 
-Il terreno della mappa nasce in `src/terreno.js`: una modifica che ne cambi il risultato sposta le coste sotto i luoghi già collocati, quindi richiede un nuovo numero di `generatore` (vedi [FORMATO.md](FORMATO.md)). Una prova lo verifica.
+Il motore della mappa (`calcolo.js`, `terreno.js`, `futuro.js` e `disegno.js` in `src/`) è la copia esatta di quello di Theatrum Orbis e si modifica solo in quel repository; una prova lo verifica. Se ne cambia la geografia, qui serve un nuovo numero di `generatore` (vedi [FORMATO.md](FORMATO.md)).
 
 Il formato dei file è descritto in [FORMATO.md](FORMATO.md); un esempio è [esempio.orbis.json](esempio.orbis.json).
 `node test/mondo-grande.js grande.orbis.json` crea un mondo di prova con 1000 voci e 3000 relazioni.

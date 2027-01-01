@@ -23,6 +23,7 @@ Il formato dei dati è definito in `FORMATO.md`. È un contratto con un'altra ap
 - Non modificare mai `docs/` a mano.
 - Separare la logica dei dati (normalizzazione, relazioni, controlli) dall'interfaccia: deve essere provabile senza browser.
 - Archivio: IndexedDB, database `orbis-fictus`. Salvataggio su file con File System Access dove disponibile, altrimenti scaricamento e caricamento del JSON.
+- **Motore della mappa:** `calcolo.js`, `terreno.js`, `futuro.js` e `disegno.js` sono la copia esatta di quelli di Theatrum Orbis. Si modificano solo in quel repository e poi si ricopiano.
 - Prove in `test/`. Eseguirle dopo ogni modifica.
 - Tutto il testo inserito dall'utente o letto da file va trattato con escape prima di finire nell'HTML.
 
@@ -70,8 +71,11 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 1.1 | Grafo delle relazioni attorno a una voce, a un solo passaggio |
 | 1.2 | Mappa: terreno generato e luoghi collocati a mano |
 | 1.3 | Secondo stile della mappa, esportazione in SVG e PNG |
+| 1.4 | Mondo completo sulla mappa con il motore di Theatrum Orbis: stati, città, strade, nomi, acqua, zoom, terzo stile |
+| 1.5 | Modifiche a mano della mappa: città e nomi da spostare, rinominare, aggiungere, togliere |
+| 1.6 | Collegamento tra città e stati della mappa e schede, con «Crea la scheda» |
 
-Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, confini, strade e distanze sulla mappa, coste disegnate a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
+Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, distanze sulla mappa, coste, rilievi e confini modificabili a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 
 ## Modo di lavorare
 

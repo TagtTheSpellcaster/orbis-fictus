@@ -1,5 +1,15 @@
 # Modifiche
 
+## 1.4.0 – 2027-01-01
+
+- La mappa nasce con un mondo intero: stati con i confini, città, strade e nomi di mari, monti, boschi, laghi e fiumi. Usa il motore di Theatrum Orbis 1.0.1, copiato senza modifiche.
+- Quantità d'acqua da 0 a 10, terzo stile «Fantascientifica», nomi inventati che si possono nascondere.
+- Zoom fino a 8 volte con rotella, due dita, pulsanti o tastiera; la mappa si sposta trascinandola.
+- Sulla mappa compare il titolo del mondo. I nomi dei luoghi delle schede evitano, dove possibile, le scritte già presenti.
+- Le mappe già create mostrano anche il mondo inventato. Le coste restano dov'erano, tranne nel planisfero, che cambia: l'app avvisa e i luoghi vanno controllati.
+- Nel formato, `mappa` ha i campi `acqua`, `nomi` e `modifiche`, lo stile `"futura"` e `generatore` 2; lo schema resta 1. Le modifiche a mano si conservano e si disegnano, ma non si possono ancora fare dall'app. Il lettore per Arcana Narrativa non va rigenerato.
+- L'app pesa circa 68 KB in più: sono stati, città, strade, nomi e il terzo stile.
+
 ## 1.3.1 – 2027-01-01
 
 - Il terreno della mappa si calcola più in fretta, soprattutto il planisfero. Coste, fiumi e boschi sono identici a prima.

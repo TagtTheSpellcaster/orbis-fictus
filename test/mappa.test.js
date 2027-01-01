@@ -1,73 +1,91 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dati.js';
-import {Terreno} from '../src/terreno.js';
-import {STILI, disegno, scriviSvg} from '../src/disegno.js';
-import {FOGLIO, nuovaMappa, luoghiMappa, posizioneDa, spostata, disponiNomi} from '../src/mappa.js';
+import {Terreno, MOTORE} from '../src/terreno.js';
+import {Disegno} from '../src/disegno.js';
+import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, luoghiMappa, posizioneDa, spostata, disponiNomi, scriviSvg} from '../src/mappa.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 
-const scelte = {seme: 'orbis', montagne: 5, foreste: 5};
-const terreni = new Map(FORME.map(forma => [forma, Terreno.crea({...scelte, forma})]));
+const STILI = Object.keys(Disegno.STILI);
+const terreni = new Map(FORME.map(forma => [forma, creaTerreno(nuovaMappa({seme: 'orbis', forma}))]));
 const grezzo = (altro, voce = {}) => ({formato: 'orbis-fictus', schemaDati: 1, id: 'm', voci: [{id: 'a', tipo: 'luogo', nome: 'A', ...voce}], relazioni: [], ...altro});
 const codici = r => r.problemi.map(p => p.campo);
 
-// Se questa prova fallisce le coste si sono spostate sotto i luoghi già collocati: non aggiornare le impronte,
-// ma aggiungere un nuovo generatore e conservare questo. La griglia è ridotta a terra, rilievo, acque e boschi.
-test('generatore 1: il terreno non cambia', () => {
+// Il motore si modifica solo nel repository theatrum-orbis. Se cambia la geografia serve un nuovo `generatore` (FORMATO.md);
+// altrimenti basta ricopiare i file e aggiornare le impronte. Copia attuale: Theatrum Orbis 1.0.1.
+test('il motore è la copia esatta di quello di Theatrum Orbis', () => {
   const attese = {
-    costa: '36e5fb2c8689445a', orientale: '9122c15c86eb544a', continente: 'ab3267e9f2db7ff7',
-    interno: 'd47a22484561dfd0', arcipelago: 'bc5e0b3c2f1986a8', planisfero: '9c2464c9cec5db9c',
+    calcolo: 'fec67ec6e78710ab',
+    terreno: 'c1ff4c29fd4407f6',
+    futuro: 'f34e2b3616ecedcb',
+    disegno: 'ec993b8b302b5c72',
   };
-  const impronte = Object.fromEntries([...terreni].map(([forma, t]) => {
-    const celle = Uint8Array.from({length: t.N}, (_, i) => t.terra(i) | (t.rilievo[i] > .2) << 1 | t.fiume[i] << 2 | t.lago[i] << 3 | t.bosco[i] << 4 | t.palude[i] << 5);
-    return [forma, createHash('sha256').update(celle).digest('hex').slice(0, 16)];
-  }));
-  assert.equal(GENERATORE, 1);
+  const impronte = Object.fromEntries(Object.keys(attese).map(f => [f, createHash('sha256').update(readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 16)]));
   assert.deepEqual(impronte, attese);
+  assert.deepEqual([MOTORE, GENERATORE], [1, 2]);
+  assert.deepEqual(Object.keys(Terreno.FORME).sort(), [...FORME].sort());
 });
 
-test('stesse scelte, stesso terreno; seme diverso, terreno diverso', () => {
-  const t = terreni.get('costa'), altro = seme => Terreno.crea({...scelte, seme, forma: 'costa'}).campo;
-  assert.deepEqual(altro('orbis'), t.campo);
-  assert.notDeepEqual(altro('altro'), t.campo);
-});
-
-test('ogni forma ha terra e mare, anche con monti e boschi agli estremi', () => {
-  for (const forma of FORME) for (const n of [0, 10]) {
-    const t = Terreno.crea({seme: '', forma, montagne: n, foreste: n});
-    let terra = 0;
-    for (let i = 0; i < t.N; i++) terra += t.terra(i);
-    assert.ok(terra > t.N * .05 && terra < t.N * .95, `${forma} ${n}: ${terra / t.N}`);
-    assert.equal(t.catene.length > 0, n > 0, forma);
-    for (const s of Object.keys(STILI)) disegno(s).disegna(t, 'x');
+// Le coste delle mappe create con la 1.2 e la 1.3, ridotte a terra e mare ogni 10 punti
+test('generatore 1: nelle forme regionali le coste restano dov’erano', () => {
+  const attese = {
+    costa: '5d5e198c61f49106',
+    orientale: '1a8fbde7771a9986',
+    continente: 'e5d812cb64f22d57',
+    interno: '9b0e70ff1ab9a2d0',
+    arcipelago: '936066f649721038',
+  };
+  for (const [forma, attesa] of Object.entries(attese)) {
+    const t = creaTerreno(mappaAttuale({generatore: 1, seme: 'orbis', forma, montagne: 5, foreste: 5, stile: 'tolkien'}));
+    let griglia = '';
+    for (let y = 5; y < FOGLIO.a; y += 10) for (let x = 5; x < FOGLIO.l; x += 10) griglia += suTerra(t, {x: x / FOGLIO.l, y: y / FOGLIO.a}) ? 1 : 0;
+    assert.equal(createHash('sha256').update(griglia).digest('hex').slice(0, 16), attesa, forma);
   }
+  assert.equal(costeCambiate({generatore: 1, forma: 'planisfero'}), true);
+  assert.equal(costeCambiate({generatore: 1, forma: 'costa'}), false);
+  assert.equal(costeCambiate(nuovaMappa({forma: 'planisfero'})), false);
+});
+
+test('una mappa nuova ha città, stati e nomi; più acqua, meno terra', () => {
+  for (const [forma, t] of terreni) assert.ok(t.citta.length > 5 && t.stati.length > 1 && t.citta.every(c => c.nome), forma);
+  const terra = acqua => { const t = creaTerreno(nuovaMappa({seme: 'orbis', acqua})); let n = 0; for (let i = 0; i < t.N; i++) n += t.terra(i) ? 1 : 0; return n; };
+  assert.ok(terra(0) > terra(5) && terra(5) > terra(10) && terra(10) > 0);
 });
 
 test('terraferma: fuori dall’ovale del planisfero non c’è terra', () => {
-  const p = terreni.get('planisfero');
-  for (const q of [{x: 0, y: 0}, {x: 1, y: 1}, {x: .02, y: .1}]) assert.equal(p.suTerra(q), false);
-  const c = terreni.get('continente');
-  assert.equal(c.suTerra({x: .5, y: .5}), true);
+  for (const q of [{x: 0, y: 0}, {x: 1, y: 1}, {x: .02, y: .1}]) assert.equal(suTerra(terreni.get('planisfero'), q), false);
+  assert.equal(suTerra(terreni.get('continente'), {x: .5, y: .5}), true);
 });
 
-test('disegno: nessun numero non valido, riferimenti interni esistenti', () => {
-  assert.deepEqual([Terreno.W, Terreno.H], [FOGLIO.l, FOGLIO.a]);
-  for (const stile of Object.keys(STILI)) for (const [forma, t] of terreni) {
-    const id = new Set(), usati = new Set();
-    (function visita(n) {
-      if (typeof n === 'string') return;
-      for (const [k, v] of Object.entries(n.attributi)) {
-        assert.doesNotMatch(String(v), /NaN|undefined|Infinity/, `${forma} ${n.nome} ${k}`);
-        assert.ok(k !== 'style' && !k.startsWith('on'), 'bloccato dalla CSP');
-        const r = /^url\(#(.+)\)$/.exec(v);
-        if (r) usati.add(r[1]);
-        if (k === 'id') id.add(v);
-      }
-      n.figli.forEach(visita);
-    })(disegno(stile).disegna(t, 'x'));
-    for (const u of usati) assert.ok(id.has(u), `${forma}: ${u}`);
+test('disegno: titolo del mondo, nomi nascosti, modifiche a mano, geografia intatta', () => {
+  const t = terreni.get('costa'), p = nuovaMappa({seme: 'orbis'}), [c] = t.citta;
+  for (const stile of STILI) {
+    const {svg} = disegnaMappa(t, {...p, stile}, 'Terra & <b>');
+    assert.ok(svg.includes('TERRA &#38; &#60;B&#62;') && svg.includes(c.nome), stile);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity| style=| on\w+=/);
+    assert.ok(!disegnaMappa(t, {...p, stile, nomi: false}, 'X').svg.includes(`>${c.nome}<`));
   }
+  const d = disegnaMappa(t, {...p, modifiche: {[c.chiave]: {nome: 'Porto Nuovo'}, [`titolo/${t.titolo}`]: {nome: 'Altrove'}}}, 'X');
+  assert.ok(d.svg.includes('Porto Nuovo') && d.svg.includes('ALTROVE'));
+  assert.ok(disegnaMappa(t, p, '').svg.includes(t.titolo.toUpperCase()));
+});
+
+test('le modifiche a mano valgono per una sola geografia', () => {
+  const p = nuovaMappa({seme: 'a', modifiche: {x: {nome: 'y'}}});
+  assert.deepEqual(conScelte(p, {stile: 'antica', seme: 'a'}).modifiche, p.modifiche);
+  assert.deepEqual(conScelte(p, {acqua: 6}).modifiche, {});
+});
+
+test('zoom: nei limiti, e il punto sotto il puntatore resta fermo', () => {
+  const m = {l: 600, a: 500, L: 1200, A: 840}, v = adatta(m), q = ingrandisci(v, 3, 300, 250, m);
+  assert.deepEqual([v.k, v.y], [.5, 40]);
+  assert.ok(Math.abs((300 - q.x) / q.k - 600) < 1e-9 && Math.abs((250 - q.y) / q.k - 420) < 1e-9);
+  assert.equal(ingrandisci(v, 99, 0, 0, m).k, .5 * ZOOM_MASSIMO);
+  assert.deepEqual(limita({k: .1, x: 9, y: 9}, m), v);
+  assert.equal(spostaVista(q, 1e5, 0, m).x, 0);
 });
 
 test('normalizzazione: mappa e posizione facoltative, con andata e ritorno', () => {
@@ -95,8 +113,21 @@ test('normalizzazione: valori non validi segnalati', () => {
   }
 });
 
+test('normalizzazione: una mappa del generatore 1 resta com’è', () => {
+  const mappa = {generatore: 1, seme: 'x', forma: 'planisfero', montagne: 5, foreste: 5, stile: 'antica'}, r = normalizza(grezzo({mappa}));
+  assert.deepEqual([r.mondo.mappa, r.problemi], [mappa, []]);
+  assert.deepEqual(mappaAttuale(mappa), nuovaMappa({...mappa, generatore: GENERATORE}));
+});
+
+test('normalizzazione: delle modifiche si scartano solo le parti non valide', () => {
+  const r = normalizza(grezzo({mappa: {acqua: 12, nomi: 'sì', modifiche: {'citta/A': {nome: 'B', punto: [1], extra: 2}, 'citta/C': 3, 'citta/D': {rango: 9}, 'citta/#e': {punto: [5, 6]}}}}));
+  assert.deepEqual(codici(r), ['acqua', 'nomi', 'modifiche.citta/A.punto', 'modifiche.citta/C', 'modifiche.citta/D.rango']);
+  assert.deepEqual(r.mondo.mappa, nuovaMappa({modifiche: {'citta/A': {nome: 'B', extra: 2}, 'citta/#e': {punto: [5, 6]}}}));
+  assert.deepEqual(codici(normalizza(grezzo({mappa: {modifiche: []}}))), ['modifiche']);
+});
+
 test('un generatore più recente resta com’è', () => {
-  const mappa = {generatore: 2, forma: 'nuova', montagne: 'tante'}, r = normalizza(grezzo({mappa}));
+  const mappa = {generatore: 3, forma: 'nuova', montagne: 'tante'}, r = normalizza(grezzo({mappa}));
   assert.deepEqual([r.mondo.mappa, r.problemi], [mappa, []]);
 });
 
@@ -142,18 +173,22 @@ test('nomi: nessuna sovrapposizione tra luoghi distanziati, sempre dentro il fog
   assert.deepEqual(disponiNomi([]), []);
 });
 
+test('nomi: evitano le scritte già sulla mappa', () => {
+  const posto = {nome: 'Borgo', area: false, x: .5, y: .5}, [a] = disponiNomi([posto]), [b] = disponiNomi([posto], [{x: a.x, y: a.y, l: a.l, a: a.a}]);
+  assert.ok(b.x + b.l <= a.x || b.y + b.a <= a.y || b.y >= a.y + a.a);
+});
+
 test('uno stile sconosciuto si disegna come Tolkien', () => {
-  for (const s of ['futuro', '', 'constructor', undefined]) assert.equal(disegno(s), disegno('tolkien'));
-  assert.notEqual(disegno('antica'), disegno('tolkien'));
+  for (const stile of ['futuro', '', 'constructor', undefined]) assert.equal(disegnaMappa(terreni.get('costa'), {...nuovaMappa(), stile}, '').stile, 'tolkien');
 });
 
 test('esportazione: SVG ben formato, autonomo, con i nomi trattati come testo', () => {
   const nomi = ['<script>alert(1)</script>', 'A & "B"', 'Strano\0\x1b\ud800', 'Città'];
   const posti = nomi.map((nome, i) => ({nome, area: i === 3, x: .2 * i + .1, y: .5})), luoghi = disponiNomi(posti).map((posto, i) => ({...posti[i], posto}));
-  for (const stile of Object.keys(STILI)) for (const forma of ['costa', 'planisfero']) {
-    const s = scriviSvg(terreni.get(forma), stile, 'Mappa di <M>', luoghi, 2400);
+  for (const stile of STILI) for (const forma of ['costa', 'planisfero']) {
+    const s = scriviSvg(disegnaMappa(terreni.get(forma), {...nuovaMappa(), stile}, 'M'), 'Mappa di <M>', luoghi, 2400);
     assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="2400" height="1680" viewBox="0 0 1200 840"><title>Mappa di &#60;M&#62;<\/title>/);
-    assert.doesNotMatch(s, /<script|<style| class=| style=| href=|undefined|NaN|[\0-\x08\x0b-\x1f]/);
+    assert.doesNotMatch(s, /<script| style=| href="(?!#)|undefined|NaN|[\0-\x08\x0b-\x1f]/);
     assert.ok(s.isWellFormed() && s.includes('>Città</text>') && s.includes('&#60;script&#62;alert(1)'));
     const aperti = [];
     for (const [, chiude, nome, solo] of s.matchAll(/<(\/?)(\w+)[^>]*?(\/?)>/g)) {

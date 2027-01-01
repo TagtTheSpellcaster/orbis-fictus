@@ -7,7 +7,7 @@ export const SCHEMA = 1;
 export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
 export const REGOLE = ['data', 'settimana', 'luna', 'sole']; // delle festività
 export const LUNE_MASSIME = 3;
-export const GENERATORE = 1; // dell'algoritmo in terreno.js: vedi «Mappa» in FORMATO.md
+export const GENERATORE = 2; // il motore 1 di Theatrum Orbis: vedi «Mappa» in FORMATO.md
 export const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago', 'planisfero'];
 export const VERITA = ['vero', 'falso', 'incerto'];
 
@@ -26,6 +26,19 @@ export function leggiMondo(testo) {
   let grezzo;
   try { grezzo = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
   return normalizza(grezzo);
+}
+
+const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
+const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true};
+// Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
+function modificheMappa(dati, scarta) {
+  if (dati === undefined || dati === null) return {};
+  if (!oggetto(dati)) { scarta('', dati); return {}; }
+  return Object.fromEntries(Object.entries(dati).flatMap(([chiave, m]) => {
+    if (!oggetto(m)) { scarta(chiave, m); return []; }
+    const buone = Object.entries(m).filter(([k, v]) => !Object.hasOwn(REGOLE_MAPPA, k) || REGOLE_MAPPA[k](v) || (scarta(`${chiave}.${k}`, v), false));
+    return buone.length ? [[chiave, Object.fromEntries(buone)]] : [];
+  }));
 }
 
 // Completa i campi mancanti senza dirlo; ogni altra correzione finisce in `problemi`.
@@ -212,8 +225,13 @@ export function normalizza(grezzo, ora = adesso()) {
     if (p.generatore <= GENERATORE) {
       testo(p, 'seme', dove);
       if (!FORME.includes(p.forma)) { if (p.forma !== undefined && p.forma !== null) segnala('valore', dove, 'forma', p.forma); p.forma = 'costa'; }
-      for (const k of ['montagne', 'foreste']) intero(p, k, dove, 5, 0, 10);
+      const nuova = p.generatore === GENERATORE;
+      for (const k of ['montagne', 'foreste', ...nuova ? ['acqua'] : []]) intero(p, k, dove, 5, 0, 10);
       testo(p, 'stile', dove, 'tolkien');
+      if (nuova) {
+        if (typeof p.nomi !== 'boolean') { if (p.nomi !== undefined && p.nomi !== null) segnala('valore', dove, 'nomi', p.nomi); p.nomi = true; }
+        p.modifiche = modificheMappa(p.modifiche, (chiave, v) => segnala('valore', dove, chiave ? `modifiche.${chiave}` : 'modifiche', v));
+      }
     }
   }
   if (mondo.calendari === null) delete mondo.calendari;

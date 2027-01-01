@@ -10,9 +10,9 @@ import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {VICINE_MASSIME, NODO, CENTRO, vicinato, anello, ingombro, raggio, corda, angolo, accorcia} from './grafo.js';
 import {TIPI, VERITA, REGOLE, LUNE_MASSIME, GENERATORE, FORME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, collocaVoce, cambiaMappa, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
-import {Terreno} from './terreno.js';
-import {STILI, disegno, scriviSvg} from './disegno.js';
-import {FOGLIO, nuovaMappa, luoghiMappa, posizioneDa, spostata, disponiNomi} from './mappa.js';
+import {Disegno} from './disegno.js';
+import {adatta, limita, ingrandisci, spostaVista} from './vista.js';
+import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
 import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
@@ -1254,55 +1254,148 @@ function rifinisciGrafo() {
 
 /* ---------- mappa ---------- */
 
-const terreni = []; // gli ultimi due disegnati: quello del mondo e quello in prova
+const disegni = []; // gli ultimi due: quello del mondo e quello in prova
 const costruisci = n => typeof n === 'string' ? n : svg(n.nome, n.attributi, n.figli.map(costruisci));
-function terrenoDi({seme, forma, montagne, foreste, stile}) {
-  const scelte = JSON.stringify([seme, forma, montagne, foreste]), chiave = scelte + stile, fatto = terreni.find(t => t.chiave === chiave);
+const fogliStile = new Set();
+// Il testo SVG del motore diventa un elemento. La CSP vieta gli stili in linea: il suo foglio si applica alla pagina.
+function elementoSvg({svg: testo, stile}) {
+  const [blocco, regole] = testo.match(/<style>([^<]*)<\/style>/), e = new DOMParser().parseFromString(testo.replace(blocco, ''), 'image/svg+xml').documentElement;
+  if (!fogliStile.has(stile)) {
+    const f = new CSSStyleSheet();
+    f.replaceSync(regole);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, f];
+    fogliStile.add(stile);
+  }
+  return document.importNode(e, true);
+}
+function disegnoDi(p) {
+  const geografia = chiaveGeografia(p), titolo = mondo.titolo.trim(), chiave = JSON.stringify([geografia, p.stile, p.nomi, p.modifiche, titolo]), fatto = disegni.find(d => d.chiave === chiave);
   if (fatto) return fatto;
-  const terreno = terreni.find(t => t.scelte === scelte)?.terreno ?? Terreno.crea({seme, forma, montagne, foreste});
-  terreni.unshift({chiave, scelte, terreno, disegno: costruisci(disegno(stile).disegna(terreno, `mappa${++contatore}`))});
-  terreni.length = Math.min(2, terreni.length);
-  return terreni[0];
+  const terreno = disegni.find(d => d.geografia === geografia)?.terreno ?? creaTerreno(p), disegno = disegnaMappa(terreno, p, titolo);
+  disegni.unshift({chiave, geografia, terreno, disegno, elemento: elementoSvg(disegno)});
+  disegni.length = Math.min(2, disegni.length);
+  return disegni[0];
 }
 
-// Il foglio con il terreno e, sopra, i luoghi. Il terreno richiede fino a qualche secondo: arriva dopo e chiama `pronto`.
+// Il foglio con il disegno e, sopra, i luoghi, in un riquadro che si ingrandisce. Il disegno richiede circa un secondo: arriva dopo e chiama `pronto`.
 function foglioMappa(pronto) {
-  const stato = h('p', {class: 'mut', role: 'status'}), fondo = h('div'), segni = h('div'), foglio = h('div', {class: 'foglio'}, fondo, segni);
-  const elemento = h('div', {class: 'scorri'}, foglio);
-  let attesa = 0, terreno = null;
-  return {elemento, foglio, stato,
-    mostraTerreno(p, ritardo = 30) {
+  const M = T.mappa, stato = h('p', {class: 'mut', role: 'status'}), fondo = h('div'), segni = h('div'), foglio = h('div', {class: 'foglio'}, fondo, segni);
+  const riquadro = h('div', {class: 'riquadro', tabindex: '0', role: 'group', 'aria-label': M.comandi}, foglio);
+  const elemento = h('div', {class: 'tavola'}, riquadro, h('div', {class: 'zoom'},
+    bottone('+', () => zoom(1.5), {'aria-label': M.ingrandisci, title: M.ingrandisci}), bottone('−', () => zoom(1 / 1.5), {'aria-label': M.rimpicciolisci, title: M.rimpicciolisci}), bottone(M.intera, () => mostraVista(adatta(misure())))));
+  let attesa = 0, fatto = null, scritte = [], vista = null, fermo = 0;
+
+  const misure = () => ({l: riquadro.clientWidth, a: riquadro.clientHeight, L: FOGLIO.l, A: FOGLIO.a});
+  // Durante il gesto si muove l'immagine già pronta; quando finisce, il browser la ridisegna nitida
+  const mostraVista = v => {
+    vista = v;
+    foglio.classList.add('mosso');
+    foglio.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+    clearTimeout(fermo);
+    fermo = setTimeout(() => foglio.classList.remove('mosso'), 200);
+  };
+  // La mappa intera; sugli schermi stretti, dove i nomi non si leggerebbero, più da vicino
+  const prepara = () => {
+    const m = misure();
+    if (vista || !m.l || !m.a) return;
+    const v = adatta(m);
+    mostraVista(v.k < .5 ? ingrandisci(v, .8 / v.k, m.l / 2, m.a / 2, m) : v);
+  };
+  const zoom = (fattore, x = riquadro.clientWidth / 2, y = riquadro.clientHeight / 2) => { if (vista) mostraVista(ingrandisci(vista, fattore, x, y, misure())); };
+  const centra = p => {
+    prepara();
+    if (!vista) return;
+    const m = misure(), x = p.x * FOGLIO.l * vista.k + vista.x, y = p.y * FOGLIO.a * vista.k + vista.y;
+    if (x < m.l * .2 || y < m.a * .1 || x > m.l * .8 || y > m.a * .9) mostraVista(spostaVista(vista, m.l / 2 - x, m.a / 2 - y, m));
+  };
+
+  const dita = new Map(), punto = e => { const r = riquadro.getBoundingClientRect(); return [e.clientX - r.left - riquadro.clientLeft, e.clientY - r.top - riquadro.clientTop]; };
+  let mosso = false; // il puntatore ha trascinato la mappa: il clic che segue non apre un luogo
+  riquadro.addEventListener('wheel', e => {
+    e.preventDefault();
+    const passo = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 400 : 1);
+    zoom(Math.exp(-Math.max(-300, Math.min(300, passo)) * .002), ...punto(e));
+  }, {passive: false});
+  riquadro.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    if (e.isPrimary) { dita.clear(); mosso = false; }
+    dita.set(e.pointerId, punto(e));
+  });
+  riquadro.addEventListener('pointermove', e => {
+    const da = dita.get(e.pointerId), a = punto(e);
+    if (!da || !vista || !mosso && dita.size < 2 && Math.hypot(a[0] - da[0], a[1] - da[1]) < 4) return;
+    mosso = true;
+    riquadro.setPointerCapture(e.pointerId); // non prima: un semplice clic deve arrivare al luogo
+    const due = () => [...dita.values()].slice(0, 2), centro = l => [0, 1].map(i => l.reduce((s, p) => s + p[i], 0) / l.length), largo = l => Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) || 1;
+    const prima = due();
+    dita.set(e.pointerId, a);
+    const dopo = due(), c = centro(prima), d = centro(dopo), v = spostaVista(vista, d[0] - c[0], d[1] - c[1], misure());
+    mostraVista(dopo.length === 2 ? ingrandisci(v, largo(dopo) / largo(prima), ...d, misure()) : v);
+  });
+  for (const fine of ['pointerup', 'pointercancel', 'lostpointercapture']) riquadro.addEventListener(fine, e => dita.delete(e.pointerId));
+  riquadro.addEventListener('click', e => { if (mosso && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
+  riquadro.addEventListener('dragstart', e => e.preventDefault());
+  riquadro.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !vista) return;
+    const frecce = {ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80]}[e.key];
+    if (frecce) mostraVista(spostaVista(vista, ...frecce, misure()));
+    else if (e.key === '+' || e.key === '=') zoom(1.25);
+    else if (e.key === '-') zoom(1 / 1.25);
+    else if (e.key === '0') mostraVista(adatta(misure()));
+    else return;
+    e.preventDefault();
+  });
+  // il browser scorre il riquadro per mostrare un luogo messo a fuoco: qui si sposta la vista
+  riquadro.addEventListener('scroll', () => riquadro.scrollTo(0, 0));
+  riquadro.addEventListener('focusin', e => {
+    const voce = mondo.voci.find(v => v.id === e.target.dataset.id);
+    if (voce?.posizione && e.target.matches(':focus-visible')) centra(voce.posizione);
+  });
+  let vecchie = misure();
+  new ResizeObserver(() => {
+    const nuove = misure();
+    if (!vista) prepara();
+    else if (nuove.l && nuove.a) mostraVista(vista.k <= adatta(vecchie).k * 1.001 ? adatta(nuove) : limita({k: vista.k, x: vista.x + (nuove.l - vecchie.l) / 2, y: vista.y + (nuove.a - vecchie.a) / 2}, nuove)); // il centro resta al centro
+    vecchie = nuove;
+  }).observe(riquadro);
+
+  return {elemento, foglio, stato, centra,
+    mostraTerreno(mappa, ritardo = 30) {
       clearTimeout(attesa);
-      if (p.generatore > GENERATORE) { stato.textContent = T.mappa.generatoreSconosciuto; return pronto(); }
-      stato.textContent = T.mappa.attesa;
+      if (mappa.generatore > GENERATORE) { stato.textContent = M.generatoreSconosciuto; return pronto(); }
+      const p = mappaAttuale(mappa);
+      stato.textContent = M.attesa;
       attesa = setTimeout(() => {
         if (!elemento.isConnected) return;
-        const t = terrenoDi(p);
-        terreno = t.terreno;
-        fondo.replaceChildren(t.disegno);
-        stato.textContent = '';
+        fatto = disegnoDi(p);
+        fondo.replaceChildren(fatto.elemento);
+        riquadro.dataset.stile = fatto.disegno.stile;
+        // dove ci sono già città e scritte; le misure a schermo tengono conto anche dei nomi inclinati
+        const f = foglio.getBoundingClientRect(), k = f.width / FOGLIO.l;
+        scritte = k ? [...fatto.elemento.querySelectorAll('[data-k]')].map(e => { const r = e.getBoundingClientRect(); return {x: (r.left - f.left) / k, y: (r.top - f.top) / k, l: r.width / k, a: r.height / k}; }) : [];
+        stato.textContent = costeCambiate(mappa) ? M.costeCambiate : '';
         pronto();
       }, ritardo);
     },
-    get terreno() { return terreno; },
-    inMare: posizione => !!terreno && !terreno.suTerra(posizione),
-    mostraSegni(...figli) { segni.replaceChildren(svg('svg', {class: 'segni', viewBox: `0 0 ${FOGLIO.l} ${FOGLIO.a}`, role: 'group', 'aria-label': T.mappa.di(titoloDi(mondo))}, figli)); return segni.firstChild; },
-    centra({x}) { elemento.scrollLeft = x * foglio.clientWidth - elemento.clientWidth / 2; },
+    get disegno() { return fatto?.disegno; },
+    get scritte() { return scritte; },
+    inMare: posizione => !!fatto && !suTerra(fatto.terreno, posizione),
+    mostraSegni(...figli) { segni.replaceChildren(svg('svg', {class: 'segni', viewBox: `0 0 ${FOGLIO.l} ${FOGLIO.a}`, role: 'group', 'aria-label': M.luoghi}, figli)); return segni.firstChild; },
   };
 }
 
 // `posti` come in luoghiMappa; senza `attributi` i nomi non sono collegamenti
-function segniLuoghi(posti, stile, attributi = null) {
-  return conNomi(posti).map(({voce, area, nome, posto}) => svg(attributi ? 'a' : 'g', attributi?.(voce), disegno(stile).luogo(nome, area, posto).map(costruisci)));
+function segniLuoghi(posti, stile, scritte, attributi = null) {
+  return conNomi(posti, scritte).map(({voce, area, nome, posto}) => svg(attributi ? 'a' : 'g', attributi?.(voce), segnoLuogo(stile, nome, area, posto).map(costruisci)));
 }
-function conNomi(posti) {
-  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, ...voce.posizione})));
+function conNomi(posti, scritte) {
+  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, ...voce.posizione})), scritte);
   return luoghi.map((l, i) => ({...l, posto: nomi[i]}));
 }
 
 // Il PNG è il doppio del foglio. Il file contiene i luoghi collocati, non quello che si sta spostando.
-async function esportaMappa(terreno, png) {
-  const testo = scriviSvg(terreno, mondo.mappa.stile, T.mappa.di(titoloDi(mondo)), conNomi(luoghiMappa(mondo).posti), FOGLIO.l * (png ? 2 : 1)), nome = `${nomeBase(mondo)}-mappa.`;
+async function esportaMappa({disegno, scritte}, png) {
+  const testo = scriviSvg(disegno, T.mappa.di(titoloDi(mondo)), conNomi(luoghiMappa(mondo).posti, scritte), FOGLIO.l * (png ? 2 : 1)), nome = `${nomeBase(mondo)}-mappa.`;
   if (!png) return scaricaBlob(new Blob([testo], {type: 'image/svg+xml'}), `${nome}svg`);
   const immagine = new Image(), tela = h('canvas', {width: FOGLIO.l * 2, height: FOGLIO.a * 2});
   immagine.src = `data:image/svg+xml,${encodeURIComponent(testo)}`; // la CSP ammette solo data:
@@ -1315,17 +1408,17 @@ async function esportaMappa(terreno, png) {
 
 function schedaMappa(v) {
   const M = T.mappa, lato = h('div', {class: 'lato'}), guida = h('div', {class: 'guida', hidden: true}), dove = h('p', {class: 'mut', role: 'status'});
-  const vista = foglioMappa(() => { mostra(); for (const b of scarichi) b.disabled = !vista.terreno; });
+  const vista = foglioMappa(() => { mostra(); for (const b of scarichi) b.disabled = !vista.disegno; });
   const scarichi = ['SVG', 'PNG'].map(tipo => bottone(M.scarica(tipo), async () => {
     vista.stato.textContent = M.preparo;
     await new Promise(ok => setTimeout(ok, 30)); // il tempo di mostrare il messaggio
-    try { await esportaMappa(vista.terreno, tipo === 'PNG'); vista.stato.textContent = M.scaricata(tipo); } catch (e) { console.error(e); vista.stato.textContent = M.nonCreata(tipo); }
+    try { await esportaMappa(vista, tipo === 'PNG'); vista.stato.textContent = M.scaricata(tipo); } catch (e) { console.error(e); vista.stato.textContent = M.nonCreata(tipo); }
   }, {disabled: true}));
   let mossa = null, scelto = v?.posizione && v.tipo === 'luogo' ? v.id : null; // mossa: {voce, posizione} mentre si colloca
 
   const mostra = () => {
     const {posti, liberi} = luoghiMappa(mondo);
-    const disegno = vista.mostraSegni(segniLuoghi(posti.filter(p => p.voce !== mossa?.voce), mondo.mappa.stile, voce => ({
+    const disegno = vista.mostraSegni(segniLuoghi(posti.filter(p => p.voce !== mossa?.voce), mondo.mappa.stile, vista.scritte, voce => ({
       href: `#v/${voce.id}`, 'data-id': voce.id, 'data-scelto': voce.id === scelto, tabindex: mossa ? '-1' : null,
       'aria-label': vista.inMare(voce.posizione) ? M.nomeInMare(nomeDi(voce)) : nomeDi(voce)})));
     vista.foglio.classList.toggle('mossa', !!mossa);
@@ -1398,13 +1491,13 @@ function schedaMappa(v) {
 // Scelta del terreno, con l'anteprima. Nulla cambia prima della conferma.
 function schedaTerreno() {
   const M = T.mappa, attuale = mondo.mappa, esito = h('p', {class: 'avviso', role: 'status'}), {posti} = luoghiMappa(mondo);
-  let p = attuale && attuale.generatore <= GENERATORE ? {...attuale} : nuovaMappa({seme: nuovoSeme()});
+  let p = attuale && attuale.generatore <= GENERATORE ? {...mappaAttuale(attuale)} : nuovaMappa({seme: nuovoSeme()});
   const vista = foglioMappa(() => {
-    vista.mostraSegni(segniLuoghi(posti, p.stile));
+    vista.mostraSegni(segniLuoghi(posti, p.stile, vista.scritte));
     const mare = posti.filter(({voce}) => vista.inMare(voce.posizione)).map(({voce}) => nomeDi(voce));
     esito.textContent = mare.length ? M.finisconoInMare(mare) : '';
   });
-  const prova = (campi, ritardo) => { p = {...p, ...campi}; vista.mostraTerreno(p, ritardo); };
+  const prova = (campi, ritardo) => { p = conScelte(p, campi); vista.mostraTerreno(p, ritardo); };
   const seme = h('input', {value: p.seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: () => seme.value.trim() && prova({seme: seme.value.trim()}, 500)});
   const quanto = k => h('input', {type: 'range', min: 0, max: 10, value: p[k], oninput: e => prova({[k]: Number(e.target.value)}, 400)});
   const usa = nuova => {
@@ -1421,8 +1514,9 @@ function schedaTerreno() {
     h('div', {class: 'row testata'}, indietro(), h('h2', {tabindex: '-1'}, attuale ? M.cambiaTerreno : M.nuova)),
     h('p', {}, M.spiegazione),
     h('div', {class: 'filtri terra'}, campo(M.forma, h('select', {onchange: e => prova({forma: e.target.value})}, opzioni(FORME.map(f => [f, M.forme[f]]), p.forma))),
-      campo(M.stile, h('select', {onchange: e => prova({stile: e.target.value})}, opzioni(Object.keys(STILI).map(s => [s, M.stili[s]]), p.stile))),
-      campo(M.seme, seme), bottone(M.aCaso, () => { seme.value = nuovoSeme(); prova({seme: seme.value}); }), campo(M.montagne, quanto('montagne')), campo(M.foreste, quanto('foreste'))),
+      campo(M.stile, h('select', {onchange: e => prova({stile: e.target.value})}, opzioni(Object.keys(Disegno.STILI).map(s => [s, M.stili[s]]), p.stile))),
+      campo(M.seme, seme), bottone(M.aCaso, () => { seme.value = nuovoSeme(); prova({seme: seme.value}); }), campo(M.montagne, quanto('montagne')), campo(M.foreste, quanto('foreste')), campo(M.acqua, quanto('acqua')),
+      h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: p.nomi, onchange: e => prova({nomi: e.target.checked})}), M.nomi)),
     h('div', {class: 'row'}, bottone(M.usa, () => usa(p), {class: 'pri'}), attuale && h('a', {class: 'bottone', href: '#mappa'}, T.annulla), attuale && bottone(M.elimina, () => usa(null))),
     esito, vista.stato, vista.elemento);
 }

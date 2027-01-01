@@ -231,16 +231,23 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 ## Mappa
 
 ```json
-"mappa": {"generatore": 1, "seme": "orbis", "forma": "costa", "montagne": 5, "foreste": 5, "stile": "tolkien"}
+"mappa": {
+  "generatore": 2, "seme": "orbis", "forma": "costa", "montagne": 5, "foreste": 5, "acqua": 5, "stile": "tolkien", "nomi": true,
+  "modifiche": {"citta/Toredria": {"nome": "Minas Alta", "punto": [704.5, 597.6]}}
+}
 ```
 
 | Campo | Tipo | Note |
 |---|---|---|
-| `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava il terreno. Predefinita: 1 |
+| `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava il mondo, ora 2. Predefinita: 2 |
 | `seme` | stringa | Con lo stesso seme e le stesse scelte il terreno è lo stesso |
 | `forma` | `"costa"`, `"orientale"`, `"continente"`, `"interno"`, `"arcipelago"`, `"planisfero"` | Predefinita: `"costa"`, cioè una costa occidentale |
-| `montagne`, `foreste` | intero da 0 a 10 | Predefinito: 5 |
-| `stile` | `"tolkien"`, `"antica"` | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
+| `montagne`, `foreste`, `acqua` | intero da 0 a 10 | Predefinito: 5. Con `acqua` a 5 la parte di mare la decide il seme |
+| `stile` | `"tolkien"`, `"antica"`, `"futura"` | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
+| `nomi` | booleano | Mostra i nomi inventati. Predefinito: `true` |
+| `modifiche` | oggetto | Nomi e posti cambiati a mano. Predefinito: vuoto |
+
+`modifiche` segue il contratto di Theatrum Orbis (`FORMATO.md` di quel repository, «Modifiche a mano»): la chiave è `tipo/nome originale`, il valore può avere `nome`, `punto`, `scritta`, `rango` e `tolta`. I punti sono in unità del foglio, 1200 × 840. Si scartano, con una segnalazione, solo le parti non valide; i campi sconosciuti si conservano. Le modifiche valgono per una sola geografia: cambiando seme, forma, monti, boschi o acqua si perdono, e si riottengono con l'annullamento.
 
 Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 
@@ -250,12 +257,14 @@ Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 
 `x` e `y` sono numeri da 0 a 1, dall'angolo in alto a sinistra: frazioni della larghezza e dell'altezza. La mappa è larga 1200 e alta 840.
 
-- Il terreno si calcola e non si salva. Una modifica che ne cambi il risultato richiede un nuovo numero di `generatore`, e quelli precedenti restano validi: altrimenti le coste si sposterebbero sotto i luoghi.
+- Il mondo disegnato (coste, monti, fiumi, stati, città, strade, nomi) si calcola e non si salva. Una modifica che cambi la geografia richiede un nuovo numero di `generatore`.
+- `generatore` 2 è il motore 1 di Theatrum Orbis. L'app contiene solo questo.
+- Una mappa con `generatore` 1 (app 1.2 e 1.3) non ha `acqua`, `nomi` e `modifiche`. Si disegna con il generatore 2 e i valori predefiniti: nelle forme regionali le coste sono le stesse, nel `planisfero` no e l'app avvisa. Resta 1 finché l'autore non conferma la mappa.
 - Una mappa con un `generatore` sconosciuto va conservata così com'è.
 - Senza `posizione` un luogo è da collocare. Se la voce cambia tipo la posizione si conserva, ma non si mostra.
 - Cambiare o togliere la mappa non modifica le posizioni. Un luogo in mare viene segnalato, non corretto.
 - Una posizione non valida viene segnalata e tolta.
-- I due campi non cambiano `schemaDati`: chi non li conosce deve conservarli quando salva.
+- I due campi non cambiano `schemaDati`: chi non li conosce deve conservarli quando salva. La 1.2 e la 1.3 conservano una mappa con `generatore` 2, ma ne mostrano solo i luoghi.
 
 ## Relazione
 
