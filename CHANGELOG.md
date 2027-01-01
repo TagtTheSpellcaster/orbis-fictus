@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.0.0 – 2027-01-01
+
+Prima versione stabile. Le funzioni sono quelle della 0.17.1.
+
+- Il formato dei dati non cambia: i file e i mondi già salvati si aprono come prima.
+
 ## 0.17.1 – 2027-01-01
 
 - Il campo per il nome della settimana ha l'etichetta giusta: prima si chiamava «Nome del calendario».
