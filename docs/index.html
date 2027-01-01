@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a7kZcty4+Z/9ZgABq/x+ZhPwy/ZdjMDL/lAISBy5fok='; style-src 'sha256-pNMe3SWdXHY2MNgF3QKQjGjkfFGTt2Is7gQEHqeMFeY='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r7JtCJibws1CKepO5kX/cqwM8xWJqz9AnU3Ppy+j7HQ='; style-src 'sha256-Nvw297UH11lZtvB265m4kdT2p3trq0a0NU/JDCUYl20='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -155,6 +155,22 @@ button:disabled{opacity:.4;cursor:default}
 .circa-prima::before,.circa-dopo::after{content:'';position:absolute;top:0;bottom:0;width:14px;max-width:100%;background:repeating-linear-gradient(to right,var(--pan) 0 2px,transparent 2px 5px)}
 .circa-prima::before{left:0}
 .circa-dopo::after{right:0}
+/* grafo: le misure dei riquadri sono in grafo.js */
+.grafo{display:block;width:100%;min-width:760px;max-width:1000px;margin:8px auto 16px}
+.grafo rect{fill:var(--pan);stroke:var(--bordo)}
+.grafo text{fill:var(--ink);font-size:14px;text-anchor:middle}
+.grafo .tipo{fill:var(--mut);font-size:12px}
+.grafo a:hover rect{stroke:var(--acc);stroke-width:2}
+.grafo a:focus-visible{outline:none}
+.grafo a:focus-visible rect{stroke:var(--acc);stroke-width:4}
+.centro rect{fill:var(--acc);stroke:var(--acc)}
+.centro text,.centro .tipo{fill:var(--on)}
+.centro .nome{font-weight:600}
+.legame path{fill:none;stroke:var(--bordo);stroke-width:1.5}
+.legame .freccia{fill:var(--bordo);stroke:none}
+.centrale path{stroke:var(--acc);stroke-width:2}
+.centrale .freccia{fill:var(--acc)}
+.dubbio path:not(.freccia){stroke-dasharray:6 5}
 dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin-bottom:10px}
@@ -545,6 +561,19 @@ const T = {
     corrente: a => `La linea verticale è l’anno corrente (${a}).`,
     esistenza: 'Esistenza',
     apri: 'Torna alla scheda',
+  },
+
+  grafo: {
+    diVoce: nome => `Grafo di ${nome}`,
+    linkVoce: 'Grafo delle relazioni',
+    apri: 'Torna alla scheda',
+    etichetta: nome => `Grafo: ${nome} e le voci collegate`,
+    centra: (nome, tipo) => `${nome}, ${tipo.toLowerCase()}: porta al centro`,
+    legenda: 'Scegli una voce per portarla al centro. La freccia indica il verso; una linea tratteggiata, relazioni false o incerte.',
+    escluse: (n, tutte) => `${n} voci collegate su ${tutte}: sono quelle con più relazioni. Con un tipo se ne vedono altre; la scheda le elenca tutte.`,
+    nessuna: 'Nessuna voce collegata.',
+    conCentro: nome => `Relazioni di ${nome}`,
+    traVicine: 'Tra le voci collegate',
   },
 
   relazioni: 'Relazioni',
@@ -1415,6 +1444,86 @@ function tacche({da, a}, massimo = 6) {
   const esito = [];
   for (let x = Math.ceil(da / passo) * passo; x < a; x += passo) esito.push({anno: x || 0, sinistra: (x - da) / (a - da) * 100});
   return esito;
+}
+
+// Grafo attorno a una voce: le vicine, i legami anche tra loro e le posizioni. Nessun accesso al browser.
+// L'origine delle coordinate è la voce al centro.
+
+const VICINE_MASSIME = 16; // oltre, i nomi si sovrapporrebbero
+const NODO = {l: 180, a: 42}, CENTRO = {l: 210, a: 48};
+const RAGGIO = 330, PASSO = 60;
+
+const simmetrica = r => !r.libera && TABELLA.get(r.rel)?.inversa === null;
+
+// Sceglie le vicine, prima quelle con più relazioni con il centro, e raccoglie i legami: uno per coppia di voci.
+// voci: Map id → voce. → {vicine: [id], totale, tipi, legami: [{a, b, relazioni, versoA, versoB, dubbio}]}
+function vicinato(relazioni, voci, id, tipo = '') {
+  const quante = new Map();
+  for (const r of relazioni) {
+    if (r.a === r.b || (r.a !== id && r.b !== id)) continue;
+    const altra = r.a === id ? r.b : r.a;
+    if (voci.has(altra)) quante.set(altra, (quante.get(altra) ?? 0) + 1);
+  }
+  const tipi = new Set([...quante.keys()].map(x => voci.get(x).tipo));
+  const ammesse = [...quante.keys()].filter(x => !tipo || voci.get(x).tipo === tipo);
+  const chiave = x => voci.get(x).tipo;
+  const vicine = ammesse.sort((x, y) => quante.get(y) - quante.get(x)).slice(0, VICINE_MASSIME)
+    .sort((x, y) => chiave(x).localeCompare(chiave(y)) || voci.get(x).nome.localeCompare(voci.get(y).nome, 'it'));
+  const presenti = new Set([id, ...vicine]), legami = new Map();
+  for (const r of relazioni) {
+    if (r.a === r.b || !presenti.has(r.a) || !presenti.has(r.b)) continue;
+    const [a, b] = r.a === id || (r.b !== id && r.a < r.b) ? [r.a, r.b] : [r.b, r.a];
+    const k = `${a} ${b}`;
+    if (!legami.has(k)) legami.set(k, {a, b, relazioni: [], versoA: false, versoB: false, dubbio: true});
+    const l = legami.get(k);
+    l.relazioni.push(r);
+    if (!simmetrica(r)) l[r.b === b ? 'versoB' : 'versoA'] = true;
+    if (r.verita === 'vero') l.dubbio = false;
+  }
+  return {vicine, totale: ammesse.length, tipi, legami: [...legami.values()]};
+}
+
+// Posti di n nodi su un anello, in senso orario dall'alto a destra. Le righe sono a distanza fissa: i nomi non si toccano.
+function anello(n) {
+  const destra = Math.ceil(n / 2);
+  return Array.from({length: n}, (_, i) => {
+    const aDestra = i < destra, righe = aDestra ? destra : n - destra, riga = aDestra ? i : n - 1 - i;
+    const quota = (2 * riga + 1 - righe) / righe;
+    return {x: (aDestra ? 1 : -1) * RAGGIO * Math.sqrt(1 - quota * quota), y: quota * righe * PASSO / 2};
+  });
+}
+// Metà della larghezza e dell'altezza del disegno
+const ingombro = n => ({l: RAGGIO + NODO.l / 2 + 4, a: Math.max(Math.ceil(n / 2) * PASSO / 2 + 4, 120)});
+
+// Dove la retta tra il centro del disegno e p esce dal riquadro posto in p (o nel centro, se verso è 1)
+function bordo(p, {l, a}, verso) {
+  const k = Math.min(l / 2 / (Math.abs(p.x) || 1e-9), a / 2 / (Math.abs(p.y) || 1e-9));
+  return verso > 0 ? {x: p.x * k, y: p.y * k} : {x: p.x * (1 - k), y: p.y * (1 - k)};
+}
+
+// Curva dal centro a un nodo: {da, c, a}, con c punto di controllo
+function raggio(p) {
+  const da = bordo(p, CENTRO, 1), a = bordo(p, NODO, -1);
+  return {da, c: {x: (da.x + a.x) / 2, y: (da.y + a.y) / 2}, a};
+}
+// Curva tra due vicine, dai lati interni, in modo da non passare sopra altri nomi. Solo un legame tra un nodo in alto
+// e uno in basso sui lati opposti può passare dietro la voce al centro.
+function corda(p, q) {
+  const interno = n => ({x: n.x - Math.sign(n.x) * NODO.l / 2, y: n.y});
+  const da = interno(p), a = interno(q), y = (da.y + a.y) / 2;
+  if (p.x * q.x > 0) {
+    const m = Math.abs(da.x + a.x) / 2, meta = da.y * a.y < 0 && m < 170 ? 170 : m - 20;
+    return {da, c: {x: Math.sign(p.x) * (2 * meta - m), y}, a};
+  }
+  return {da, c: {x: 0, y: (y < 0 ? -1 : 1) * Math.max(Math.abs(y), 90 + (Math.abs(y) < 70 ? Math.abs(da.y - a.y) / 3 : 0))}, a};
+}
+
+// Angolo in gradi con cui una curva arriva in `punto` dal suo punto di controllo
+const angolo = (c, punto) => Math.atan2(punto.y - c.y, punto.x - c.x) * 180 / Math.PI;
+
+function accorcia(testo, massimo) {
+  const lettere = Array.from(testo);
+  return lettere.length > massimo ? `${lettere.slice(0, massimo - 1).join('').trimEnd()}…` : testo;
 }
 
 // Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
@@ -3943,12 +4052,14 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '1.0.0';
+const VERSIONE = '1.1.0';
 
 /* ---------- elementi ---------- */
 
-function h(nome, attributi = {}, ...figli) {
-  const e = document.createElement(nome), proprieta = [];
+const h = (nome, attributi = {}, ...figli) => riempi(document.createElement(nome), attributi, figli);
+const svg = (nome, attributi = {}, ...figli) => riempi(document.createElementNS('http://www.w3.org/2000/svg', nome), attributi, figli);
+function riempi(e, attributi, figli) {
+  const proprieta = [];
   for (const [k, v] of Object.entries(attributi)) {
     if (v === null || v === undefined || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
@@ -4436,7 +4547,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>]; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>], #grafo/<id>; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -4461,10 +4572,12 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'controlli') contenuto = schedaControlli();
   else if (vista === 'calendario') contenuto = schedaCalendario();
   else if (vista === 'cronologia') contenuto = indice.voci.has(id) ? cronologiaVoce(indice.voci.get(id)) : schedaCronologia();
+  else if (vista === 'grafo' && indice.voci.has(id)) contenuto = grafoVoce(indice.voci.get(id));
   else contenuto = schedaMondo();
-  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario'].includes(vista));
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia'].includes(vista) ? 'scheda' : 'elenco';
+  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario', 'grafo'].includes(vista));
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia', 'grafo'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
+  rifinisciGrafo();
   titoloPagina();
   segnaAperta();
   if (fuoco) {
@@ -5105,7 +5218,78 @@ function cronologiaVoce(v) {
     senza > 0 && h('p', {class: 'mut'}, C.relazioniSenzaData(senza)), nodi);
 }
 
+/* ---------- grafo ---------- */
+
+function grafoVoce(v) {
+  const G = T.grafo, corpo = h('div'), numeri = h('p', {class: 'mut', role: 'status'}), tutte = vicinato(mondo.relazioni, indice.voci, v.id);
+  const mostra = tipo => {
+    const g = tipo ? vicinato(mondo.relazioni, indice.voci, v.id, tipo) : tutte;
+    const righe = legami => legami.flatMap(l => l.relazioni).map(r => h('li', {}, h('div', {},
+      r.a === v.id || r.b === v.id ? testoRelazione(v, r) : [collegamento(r.a), ` ${r.rel || T.relazioneSenzaTesto} `, collegamento(r.b)], ' ', segno(r),
+      (r.inizio || r.fine) && h('div', {class: 'mut'}, T.periodo(r.inizio, r.fine, mondo)))));
+    const centrali = righe(g.legami.filter(l => l.a === v.id)), altre = righe(g.legami.filter(l => l.a !== v.id));
+    numeri.textContent = g.totale > g.vicine.length ? G.escluse(g.vicine.length, g.totale) : '';
+    numeri.hidden = tutte.totale <= VICINE_MASSIME;
+    corpo.replaceChildren(...!g.vicine.length ? [h('p', {}, G.nessuna)] : [
+      h('p', {class: 'mut'}, G.legenda),
+      h('div', {class: 'scorri'}, disegnaGrafo(v, g)),
+      h('h3', {}, G.conCentro(nomeDi(v))), h('ul', {class: 'rel'}, centrali),
+      ...altre.length ? [h('h3', {}, G.traVicine), h('ul', {class: 'rel'}, altre)] : []]);
+    rifinisciGrafo();
+  };
+  const tipo = h('select', {onchange: () => mostra(tipo.value)}, opzioni([['', T.tuttiTipi], ...TIPI.filter(t => tutte.tipi.has(t)).map(t => [t, T.tipi[t]])]));
+  mostra('');
+  return h('div', {class: 'card'},
+    h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: `#v/${v.id}`}, G.apri), h('h2', {tabindex: '-1'}, G.diVoce(nomeDi(v)))),
+    tutte.totale > VICINE_MASSIME && h('div', {class: 'filtri'}, campo(T.filtroTipo, tipo)), numeri, corpo);
+}
+
+function disegnaGrafo(v, {vicine, legami}) {
+  const posti = anello(vicine.length), posto = new Map(vicine.map((id, i) => [id, posti[i]])), {l, a} = ingombro(vicine.length);
+  const numero = x => Math.round(x * 10) / 10, coppia = p => `${numero(p.x)} ${numero(p.y)}`;
+  const freccia = (c, punto) => svg('path', {class: 'freccia', d: 'M0 0L-10 -5L-10 5Z', transform: `translate(${coppia(punto)}) rotate(${numero(angolo(c, punto))})`});
+  const linea = x => {
+    const centrale = x.a === v.id, {da, c, a: fine} = centrale ? raggio(posto.get(x.b)) : corda(posto.get(x.a), posto.get(x.b));
+    return svg('g', {class: ['legame', centrale && 'centrale', x.dubbio && 'dubbio'].filter(Boolean).join(' ')},
+      svg('path', {d: `M${coppia(da)}Q${coppia(c)} ${coppia(fine)}`}), x.versoA && freccia(c, da), x.versoB && freccia(c, fine));
+  };
+  const riquadro = (voce, p, misure) => [
+    svg('title', {}, `${nomeDi(voce)} · ${T.tipi[voce.tipo]}`),
+    svg('rect', {x: numero(p.x - misure.l / 2), y: numero(p.y - misure.a / 2), width: misure.l, height: misure.a, rx: 6}),
+    svg('text', {x: numero(p.x), y: numero(p.y - 3), class: 'nome'}, nomeDi(voce)),
+    svg('text', {x: numero(p.x), y: numero(p.y + 13), class: 'tipo'}, T.tipi[voce.tipo])];
+  return svg('svg', {class: 'grafo', viewBox: `${-l} ${-a} ${2 * l} ${2 * a}`, role: 'group', 'aria-label': T.grafo.etichetta(nomeDi(v))},
+    svg('g', {'aria-hidden': 'true'}, [...legami].sort((x, y) => (x.a === v.id) - (y.a === v.id)).map(linea)),
+    svg('g', {class: 'centro', 'aria-hidden': 'true'}, riquadro(v, {x: 0, y: 0}, CENTRO)),
+    vicine.map(id => {
+      const voce = indice.voci.get(id);
+      return svg('a', {href: `#grafo/${id}`, 'aria-label': T.grafo.centra(nomeDi(voce), T.tipi[voce.tipo])}, riquadro(voce, posto.get(id), NODO));
+    }));
+}
+// Quando il disegno è nella pagina: accorcia i nomi più larghi del riquadro e, sugli schermi stretti, parte dalla voce al centro
+function rifinisciGrafo() {
+  const s = scheda.querySelector('.grafo')?.parentElement;
+  if (!s) return;
+  for (const t of s.querySelectorAll('.nome')) {
+    const spazio = (t.closest('.centro') ? CENTRO : NODO).l - 12;
+    for (let n = Array.from(t.textContent).length, l; n > 1 && (l = t.getComputedTextLength()) > spazio;) {
+      n = Math.max(1, Math.min(n - 1, Math.floor(n * spazio / l)));
+      t.textContent = accorcia(t.textContent, n);
+    }
+  }
+  s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+}
+
 /* ---------- lettura ---------- */
+
+function collegamentiViste(v) {
+  const relazioni = relazioniDi(mondo, v.id);
+  const viste = [
+    (v.inizio || v.fine || relazioni.some(r => r.inizio || r.fine)) && h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce),
+    relazioni.some(r => r.a !== r.b) && h('a', {href: `#grafo/${v.id}`}, T.grafo.linkVoce),
+  ].filter(Boolean);
+  return viste.length > 0 && h('p', {}, viste.map((x, i) => [i > 0 && ' · ', x]));
+}
 
 function inNodi(parti) {
   return parti.map(p => typeof p === 'string' ? p
@@ -5151,7 +5335,7 @@ function schedaLettura(v) {
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
       v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione)),
-      (v.inizio || v.fine || relazioniDi(mondo, v.id).some(r => r.inizio || r.fine)) && h('p', {}, h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce))),
+      collegamentiViste(v)),
     riquadroFeste(v),
     riquadroRelazioni(v),
   ].filter(Boolean);

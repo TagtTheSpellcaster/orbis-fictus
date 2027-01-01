@@ -357,6 +357,19 @@ export const T = {
     apri: 'Torna alla scheda',
   },
 
+  grafo: {
+    diVoce: nome => `Grafo di ${nome}`,
+    linkVoce: 'Grafo delle relazioni',
+    apri: 'Torna alla scheda',
+    etichetta: nome => `Grafo: ${nome} e le voci collegate`,
+    centra: (nome, tipo) => `${nome}, ${tipo.toLowerCase()}: porta al centro`,
+    legenda: 'Scegli una voce per portarla al centro. La freccia indica il verso; una linea tratteggiata, relazioni false o incerte.',
+    escluse: (n, tutte) => `${n} voci collegate su ${tutte}: sono quelle con più relazioni. Con un tipo se ne vedono altre; la scheda le elenca tutte.`,
+    nessuna: 'Nessuna voce collegata.',
+    conCentro: nome => `Relazioni di ${nome}`,
+    traVicine: 'Tra le voci collegate',
+  },
+
   relazioni: 'Relazioni',
   nessunaRelazione: 'Nessuna relazione.',
   aggiungiRelazione: 'Aggiungi relazione',

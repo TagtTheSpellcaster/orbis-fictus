@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.1.0 – 2027-01-01
+
+- Grafo delle relazioni, dalla scheda di una voce: la voce al centro, quelle collegate attorno e i legami anche tra loro. Scegliendone una, con il mouse o da tastiera, passa al centro.
+- Sotto il disegno le stesse relazioni sono scritte per esteso, con il periodo.
+- Si vedono al massimo 16 voci collegate, quelle con più relazioni; se sono di più si può scegliere un tipo.
+- Il formato dei dati non cambia e il lettore per Arcana Narrativa non va rigenerato.
+
 ## 1.0.0 – 2027-01-01
 
 Prima versione stabile. Le funzioni sono quelle della 0.17.1.

@@ -143,6 +143,22 @@ button:disabled{opacity:.4;cursor:default}
 .circa-prima::before,.circa-dopo::after{content:'';position:absolute;top:0;bottom:0;width:14px;max-width:100%;background:repeating-linear-gradient(to right,var(--pan) 0 2px,transparent 2px 5px)}
 .circa-prima::before{left:0}
 .circa-dopo::after{right:0}
+/* grafo: le misure dei riquadri sono in grafo.js */
+.grafo{display:block;width:100%;min-width:760px;max-width:1000px;margin:8px auto 16px}
+.grafo rect{fill:var(--pan);stroke:var(--bordo)}
+.grafo text{fill:var(--ink);font-size:14px;text-anchor:middle}
+.grafo .tipo{fill:var(--mut);font-size:12px}
+.grafo a:hover rect{stroke:var(--acc);stroke-width:2}
+.grafo a:focus-visible{outline:none}
+.grafo a:focus-visible rect{stroke:var(--acc);stroke-width:4}
+.centro rect{fill:var(--acc);stroke:var(--acc)}
+.centro text,.centro .tipo{fill:var(--on)}
+.centro .nome{font-weight:600}
+.legame path{fill:none;stroke:var(--bordo);stroke-width:1.5}
+.legame .freccia{fill:var(--bordo);stroke:none}
+.centrale path{stroke:var(--acc);stroke-width:2}
+.centrale .freccia{fill:var(--acc)}
+.dubbio path:not(.freccia){stroke-dasharray:6 5}
 dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin-bottom:10px}

@@ -67,8 +67,9 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 0.15 | Nome della settimana, avviso sugli anni che cominciano sempre nello stesso giorno |
 | 0.16 | Settimana nei mondi generati |
 | 0.17 | Settimana e festività nel lettore per Arcana Narrativa |
+| 1.1 | Grafo delle relazioni attorno a una voce, a un solo passaggio |
 
-Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo delle relazioni, funzioni di IA.
+Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 
 ## Modo di lavorare
 

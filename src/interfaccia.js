@@ -7,6 +7,7 @@ import {statoSole, epocaSole, soleAnno, posizioneSole, splendoreSole} from './so
 import {volteMassime, statoFesta, festeAnno, festeDi, controllaFeste, prossimeVolte, celeste} from './festivita.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
+import {VICINE_MASSIME, NODO, CENTRO, vicinato, anello, ingombro, raggio, corda, angolo, accorcia} from './grafo.js';
 import {TIPI, VERITA, REGOLE, LUNE_MASSIME, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
 import {nuovoMondo, nuovaVoce, nuovoEvento, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, nuovaLuna, aggiungiLuna, modificaLuna, eliminaLuna, nuovoSole, eliminaSole, nuovaFesta, aggiungiFesta, modificaFesta, eliminaFesta, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
@@ -20,8 +21,10 @@ const VERSIONE = '{{VERSIONE}}';
 
 /* ---------- elementi ---------- */
 
-function h(nome, attributi = {}, ...figli) {
-  const e = document.createElement(nome), proprieta = [];
+const h = (nome, attributi = {}, ...figli) => riempi(document.createElement(nome), attributi, figli);
+const svg = (nome, attributi = {}, ...figli) => riempi(document.createElementNS('http://www.w3.org/2000/svg', nome), attributi, figli);
+function riempi(e, attributi, figli) {
+  const proprieta = [];
   for (const [k, v] of Object.entries(attributi)) {
     if (v === null || v === undefined || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
@@ -509,7 +512,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>]; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>], #grafo/<id>; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -534,10 +537,12 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'controlli') contenuto = schedaControlli();
   else if (vista === 'calendario') contenuto = schedaCalendario();
   else if (vista === 'cronologia') contenuto = indice.voci.has(id) ? cronologiaVoce(indice.voci.get(id)) : schedaCronologia();
+  else if (vista === 'grafo' && indice.voci.has(id)) contenuto = grafoVoce(indice.voci.get(id));
   else contenuto = schedaMondo();
-  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario'].includes(vista));
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia'].includes(vista) ? 'scheda' : 'elenco';
+  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario', 'grafo'].includes(vista));
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia', 'grafo'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
+  rifinisciGrafo();
   titoloPagina();
   segnaAperta();
   if (fuoco) {
@@ -1178,7 +1183,78 @@ function cronologiaVoce(v) {
     senza > 0 && h('p', {class: 'mut'}, C.relazioniSenzaData(senza)), nodi);
 }
 
+/* ---------- grafo ---------- */
+
+function grafoVoce(v) {
+  const G = T.grafo, corpo = h('div'), numeri = h('p', {class: 'mut', role: 'status'}), tutte = vicinato(mondo.relazioni, indice.voci, v.id);
+  const mostra = tipo => {
+    const g = tipo ? vicinato(mondo.relazioni, indice.voci, v.id, tipo) : tutte;
+    const righe = legami => legami.flatMap(l => l.relazioni).map(r => h('li', {}, h('div', {},
+      r.a === v.id || r.b === v.id ? testoRelazione(v, r) : [collegamento(r.a), ` ${r.rel || T.relazioneSenzaTesto} `, collegamento(r.b)], ' ', segno(r),
+      (r.inizio || r.fine) && h('div', {class: 'mut'}, T.periodo(r.inizio, r.fine, mondo)))));
+    const centrali = righe(g.legami.filter(l => l.a === v.id)), altre = righe(g.legami.filter(l => l.a !== v.id));
+    numeri.textContent = g.totale > g.vicine.length ? G.escluse(g.vicine.length, g.totale) : '';
+    numeri.hidden = tutte.totale <= VICINE_MASSIME;
+    corpo.replaceChildren(...!g.vicine.length ? [h('p', {}, G.nessuna)] : [
+      h('p', {class: 'mut'}, G.legenda),
+      h('div', {class: 'scorri'}, disegnaGrafo(v, g)),
+      h('h3', {}, G.conCentro(nomeDi(v))), h('ul', {class: 'rel'}, centrali),
+      ...altre.length ? [h('h3', {}, G.traVicine), h('ul', {class: 'rel'}, altre)] : []]);
+    rifinisciGrafo();
+  };
+  const tipo = h('select', {onchange: () => mostra(tipo.value)}, opzioni([['', T.tuttiTipi], ...TIPI.filter(t => tutte.tipi.has(t)).map(t => [t, T.tipi[t]])]));
+  mostra('');
+  return h('div', {class: 'card'},
+    h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: `#v/${v.id}`}, G.apri), h('h2', {tabindex: '-1'}, G.diVoce(nomeDi(v)))),
+    tutte.totale > VICINE_MASSIME && h('div', {class: 'filtri'}, campo(T.filtroTipo, tipo)), numeri, corpo);
+}
+
+function disegnaGrafo(v, {vicine, legami}) {
+  const posti = anello(vicine.length), posto = new Map(vicine.map((id, i) => [id, posti[i]])), {l, a} = ingombro(vicine.length);
+  const numero = x => Math.round(x * 10) / 10, coppia = p => `${numero(p.x)} ${numero(p.y)}`;
+  const freccia = (c, punto) => svg('path', {class: 'freccia', d: 'M0 0L-10 -5L-10 5Z', transform: `translate(${coppia(punto)}) rotate(${numero(angolo(c, punto))})`});
+  const linea = x => {
+    const centrale = x.a === v.id, {da, c, a: fine} = centrale ? raggio(posto.get(x.b)) : corda(posto.get(x.a), posto.get(x.b));
+    return svg('g', {class: ['legame', centrale && 'centrale', x.dubbio && 'dubbio'].filter(Boolean).join(' ')},
+      svg('path', {d: `M${coppia(da)}Q${coppia(c)} ${coppia(fine)}`}), x.versoA && freccia(c, da), x.versoB && freccia(c, fine));
+  };
+  const riquadro = (voce, p, misure) => [
+    svg('title', {}, `${nomeDi(voce)} · ${T.tipi[voce.tipo]}`),
+    svg('rect', {x: numero(p.x - misure.l / 2), y: numero(p.y - misure.a / 2), width: misure.l, height: misure.a, rx: 6}),
+    svg('text', {x: numero(p.x), y: numero(p.y - 3), class: 'nome'}, nomeDi(voce)),
+    svg('text', {x: numero(p.x), y: numero(p.y + 13), class: 'tipo'}, T.tipi[voce.tipo])];
+  return svg('svg', {class: 'grafo', viewBox: `${-l} ${-a} ${2 * l} ${2 * a}`, role: 'group', 'aria-label': T.grafo.etichetta(nomeDi(v))},
+    svg('g', {'aria-hidden': 'true'}, [...legami].sort((x, y) => (x.a === v.id) - (y.a === v.id)).map(linea)),
+    svg('g', {class: 'centro', 'aria-hidden': 'true'}, riquadro(v, {x: 0, y: 0}, CENTRO)),
+    vicine.map(id => {
+      const voce = indice.voci.get(id);
+      return svg('a', {href: `#grafo/${id}`, 'aria-label': T.grafo.centra(nomeDi(voce), T.tipi[voce.tipo])}, riquadro(voce, posto.get(id), NODO));
+    }));
+}
+// Quando il disegno è nella pagina: accorcia i nomi più larghi del riquadro e, sugli schermi stretti, parte dalla voce al centro
+function rifinisciGrafo() {
+  const s = scheda.querySelector('.grafo')?.parentElement;
+  if (!s) return;
+  for (const t of s.querySelectorAll('.nome')) {
+    const spazio = (t.closest('.centro') ? CENTRO : NODO).l - 12;
+    for (let n = Array.from(t.textContent).length, l; n > 1 && (l = t.getComputedTextLength()) > spazio;) {
+      n = Math.max(1, Math.min(n - 1, Math.floor(n * spazio / l)));
+      t.textContent = accorcia(t.textContent, n);
+    }
+  }
+  s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+}
+
 /* ---------- lettura ---------- */
+
+function collegamentiViste(v) {
+  const relazioni = relazioniDi(mondo, v.id);
+  const viste = [
+    (v.inizio || v.fine || relazioni.some(r => r.inizio || r.fine)) && h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce),
+    relazioni.some(r => r.a !== r.b) && h('a', {href: `#grafo/${v.id}`}, T.grafo.linkVoce),
+  ].filter(Boolean);
+  return viste.length > 0 && h('p', {}, viste.map((x, i) => [i > 0 && ' · ', x]));
+}
 
 function inNodi(parti) {
   return parti.map(p => typeof p === 'string' ? p
@@ -1224,7 +1300,7 @@ function schedaLettura(v) {
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
       righe.length > 0 && h('dl', {}, righe.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])),
       v.descrizione.trim() && h('div', {class: 'testo'}, rendi(v.descrizione)),
-      (v.inizio || v.fine || relazioniDi(mondo, v.id).some(r => r.inizio || r.fine)) && h('p', {}, h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce))),
+      collegamentiViste(v)),
     riquadroFeste(v),
     riquadroRelazioni(v),
   ].filter(Boolean);
