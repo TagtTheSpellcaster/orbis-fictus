@@ -390,7 +390,7 @@ export const Terreno = (() => {
 
     // un punto della mappa, in frazioni del foglio, è sulla terraferma
     const suTerra = ({x, y}) => dentro(x * W, y * H) && terra(cella(x * W, y * H));
-    return {W, H, P, N, cella, seme, forma, campo, terra, suTerra, daMare, rilievo, fiume, lago, palude, bosco, colle, catene, fiumi, laghi, mondo, scala, ghiacci, rosa, contorni};
+    return {W, H, P, N, cella, seme, forma, campo, terra, suTerra, daMare, daTerra, rumore, rilievo, fiume, lago, palude, bosco, colle, catene, fiumi, laghi, mondo, scala, ghiacci, rosa, contorni};
   }
 
   return {crea, creaCaso, Ovale, W, H};

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {leggiMondo, normalizza, scriviMondo, FORME, GENERATORE} from '../src/dati.js';
 import {Terreno} from '../src/terreno.js';
-import {Disegno} from '../src/disegno.js';
+import {STILI, disegno, scriviSvg} from '../src/disegno.js';
 import {FOGLIO, nuovaMappa, luoghiMappa, posizioneDa, spostata, disponiNomi} from '../src/mappa.js';
 import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 
@@ -40,7 +40,7 @@ test('ogni forma ha terra e mare, anche con monti e boschi agli estremi', () => 
     for (let i = 0; i < t.N; i++) terra += t.terra(i);
     assert.ok(terra > t.N * .05 && terra < t.N * .95, `${forma} ${n}: ${terra / t.N}`);
     assert.equal(t.catene.length > 0, n > 0, forma);
-    Disegno.disegna(t, 'x');
+    for (const s of Object.keys(STILI)) disegno(s).disegna(t, 'x');
   }
 });
 
@@ -53,7 +53,7 @@ test('terraferma: fuori dall’ovale del planisfero non c’è terra', () => {
 
 test('disegno: nessun numero non valido, riferimenti interni esistenti', () => {
   assert.deepEqual([Terreno.W, Terreno.H], [FOGLIO.l, FOGLIO.a]);
-  for (const [forma, t] of terreni) {
+  for (const stile of Object.keys(STILI)) for (const [forma, t] of terreni) {
     const id = new Set(), usati = new Set();
     (function visita(n) {
       if (typeof n === 'string') return;
@@ -65,7 +65,7 @@ test('disegno: nessun numero non valido, riferimenti interni esistenti', () => {
         if (k === 'id') id.add(v);
       }
       n.figli.forEach(visita);
-    })(Disegno.disegna(t, 'x'));
+    })(disegno(stile).disegna(t, 'x'));
     for (const u of usati) assert.ok(id.has(u), `${forma}: ${u}`);
   }
 });
@@ -140,4 +140,25 @@ test('nomi: nessuna sovrapposizione tra luoghi distanziati, sempre dentro il fog
     r.slice(i + 1).forEach((b, j) => assert.ok(a.x + a.l <= b.x || b.x + b.l <= a.x || a.y + a.a <= b.y || b.y + b.a <= a.y, `${i} e ${i + 1 + j}`));
   });
   assert.deepEqual(disponiNomi([]), []);
+});
+
+test('uno stile sconosciuto si disegna come Tolkien', () => {
+  for (const s of ['futuro', '', 'constructor', undefined]) assert.equal(disegno(s), disegno('tolkien'));
+  assert.notEqual(disegno('antica'), disegno('tolkien'));
+});
+
+test('esportazione: SVG ben formato, autonomo, con i nomi trattati come testo', () => {
+  const nomi = ['<script>alert(1)</script>', 'A & "B"', 'Strano\0\x1b\ud800', 'Città'];
+  const posti = nomi.map((nome, i) => ({nome, area: i === 3, x: .2 * i + .1, y: .5})), luoghi = disponiNomi(posti).map((posto, i) => ({...posti[i], posto}));
+  for (const stile of Object.keys(STILI)) for (const forma of ['costa', 'planisfero']) {
+    const s = scriviSvg(terreni.get(forma), stile, 'Mappa di <M>', luoghi, 2400);
+    assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="2400" height="1680" viewBox="0 0 1200 840"><title>Mappa di &#60;M&#62;<\/title>/);
+    assert.doesNotMatch(s, /<script|<style| class=| style=| href=|undefined|NaN|[\0-\x08\x0b-\x1f]/);
+    assert.ok(s.isWellFormed() && s.includes('>Città</text>') && s.includes('&#60;script&#62;alert(1)'));
+    const aperti = [];
+    for (const [, chiude, nome, solo] of s.matchAll(/<(\/?)(\w+)[^>]*?(\/?)>/g)) {
+      if (chiude) assert.equal(aperti.pop(), nome); else if (!solo) aperti.push(nome);
+    }
+    assert.deepEqual(aperti, []);
+  }
 });

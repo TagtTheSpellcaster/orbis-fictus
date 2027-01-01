@@ -17,7 +17,7 @@ const frazione = (v, lato) => Math.round(Math.max(0, Math.min(1, v / lato)) * 1e
 export const posizioneDa = (x, y) => ({x: frazione(x, FOGLIO.l), y: frazione(y, FOGLIO.a)});
 export const spostata = (p, dx, dy) => posizioneDa(p.x * FOGLIO.l + dx, p.y * FOGLIO.a + dy);
 
-const CORPO = {area: 23, punto: 18, lettere: 3}; // come in stile.css; `lettere` è lo spazio tra quelle delle aree
+export const CORPO = {area: 23, punto: 18, lettere: 3}; // misure dei nomi; `lettere` è lo spazio tra quelle delle aree
 const larghezzaNome = (testo, area) => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0) * (area ? CORPO.area : CORPO.punto) + (area ? CORPO.lettere * testo.length : 0);
 
 // Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y}] in frazioni del foglio.

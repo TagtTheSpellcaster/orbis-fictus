@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.3.0 – 2027-01-01
+
+- La mappa ha un secondo stile, «Mappa antica», da scegliere in «Terreno e stile». Cambiarlo non sposta coste né luoghi.
+- La mappa si scarica in SVG e in PNG (2400 × 1680), con i luoghi collocati.
+- Nel formato, `mappa.stile` può valere `"antica"`. La 1.2 lo conserva e disegna la mappa nello stile Tolkien; lo schema resta 1.
+- L'app pesa circa 12 KB in più.
+
 ## 1.2.0 – 2027-01-01
 
 - Mappa del mondo: un terreno generato da un seme, in sei forme, su cui si collocano i luoghi delle schede. I nomi aprono le schede.

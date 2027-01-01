@@ -159,21 +159,13 @@ button:disabled{opacity:.4;cursor:default}
 .centrale path{stroke:var(--acc);stroke-width:2}
 .centrale .freccia{fill:var(--acc)}
 .dubbio path:not(.freccia){stroke-dasharray:6 5}
-/* mappa: il foglio è chiaro in entrambi i temi. Carta #f3ead2, inchiostro #221d18 e misure dei nomi sono anche in disegno.js e mappa.js */
+/* mappa: il foglio è chiaro in entrambi i temi; i colori del disegno sono in disegno.js */
 .mappa{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto 1fr;gap:0 16px;align-items:start}
 .mappa .scorri{grid-area:1/1/3/2}
 .foglio{position:relative;min-width:900px;max-width:calc((100vh - 40px)*1.428);aspect-ratio:10/7;margin:auto;background:#f3ead2}
 .mappa .foglio{min-width:min(900px,max(100%,640px))}
 .foglio svg{position:absolute;inset:0;display:block;width:100%;height:100%}
-.foglio text{font-family:'Palatino Linotype','Book Antiqua',Palatino,'URW Palladio L',serif}
 .terreno{will-change:transform}
-.figure path{stroke:#221d18;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.figure .m{fill:#f6eed9;stroke:none}
-.figure .o{stroke-width:.65}
-.figure .a{fill:#f6eed9;stroke-width:.75}
-.segni text{fill:#221d18;stroke:#f3ead2;stroke-width:5;paint-order:stroke;stroke-linejoin:round;font-size:18px}
-.segni .area text{fill:#8c2117;font-size:23px;letter-spacing:3px;font-style:italic}
-.segni circle{fill:#a3271b;stroke:#f3ead2;stroke-width:1.5}
 .segni a:hover text{text-decoration:underline}
 .segni a:focus-visible,.segni:focus-visible{outline:3px solid #2c4a78;outline-offset:2px}
 .segni [data-scelto] circle{stroke:#221d18;stroke-width:2;r:6px}
@@ -188,7 +180,7 @@ button:disabled{opacity:.4;cursor:default}
 .lato li>button{width:100%;text-align:left;padding:4px 8px;overflow-wrap:anywhere}
 .lato .azioni{margin-left:auto;white-space:nowrap}
 .lato .azioni button{padding:2px 8px;font-size:13px;margin-left:4px}
-.filtri.terra{grid-template-columns:1.4fr 1.4fr auto 1fr 1fr}
+.filtri.terra{grid-template-columns:1.4fr 1.1fr 1.2fr auto 1fr 1fr}
 .terra input[type=range]{padding:6px 0;border:0;accent-color:var(--acc)}
 dialog{max-width:min(620px,calc(100vw - 24px));background:var(--pan);color:var(--ink);border:1px solid var(--bordo);border-radius:8px;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}

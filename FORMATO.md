@@ -240,7 +240,7 @@ Regola con `tipo: "sole"`, un evento del secondo sole:
 | `seme` | stringa | Con lo stesso seme e le stesse scelte il terreno è lo stesso |
 | `forma` | `"costa"`, `"orientale"`, `"continente"`, `"interno"`, `"arcipelago"`, `"planisfero"` | Predefinita: `"costa"`, cioè una costa occidentale |
 | `montagne`, `foreste` | intero da 0 a 10 | Predefinito: 5 |
-| `stile` | stringa | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
+| `stile` | `"tolkien"`, `"antica"` | Predefinito: `"tolkien"`. Uno stile sconosciuto si conserva e si disegna come `"tolkien"` |
 
 Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 
