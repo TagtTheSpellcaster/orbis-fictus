@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.17.1 – 2027-01-01
+
+- Il campo per il nome della settimana ha l'etichetta giusta: prima si chiamava «Nome del calendario».
+- Il suggerimento nei campi di ricerca ha un contrasto sufficiente (WCAG AA) nei due temi.
+- Il formato dei dati non cambia.
+
 ## 0.17.0 – 2027-01-01
 
 - Nelle schede, inizio e fine mostrano anche il giorno della settimana, se la data è completa e non «circa».

@@ -53,6 +53,7 @@ export const T = {
     incollaAggiungi: 'Aggiungi questi mesi',
     aggiunti: n => n === 1 ? 'Aggiunto 1 mese.' : `Aggiunti ${n} mesi.`,
     settimana: 'Settimana',
+    settimanaNome: 'Nome della settimana',
     settimanaNomeAiuto: 'Facoltativo, se non è una settimana: «Decade», «Dodecade»…',
     // non è un errore: lo decide l'autore
     annoFermo: (durata, giorni) => `L’anno dura ${plurale(durata, 'giorno', 'giorni')}, un multiplo esatto di ${giorni}: ogni anno comincia nello stesso giorno e i calendari sono tutti uguali. Perché cambino da un anno all’altro, modifica la durata di un mese o il numero dei giorni qui sopra.`,

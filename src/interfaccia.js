@@ -705,7 +705,7 @@ function riquadroSettimana(m, cambia, alCambio) {
     togli: i => { togliRiga('settimana', null, i, giorni()[i]); mostra(); alCambio(); },
   });
   mostra();
-  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.nome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
+  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.settimanaNome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
 const ANNI_CERCATI = 200; // per le prossime volte di una festività celeste

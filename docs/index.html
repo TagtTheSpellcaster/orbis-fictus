@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-32jYotdVVR0oXMWqqh/WbfWQ4OK7HZ/at0yFSa5G55Y='; style-src 'sha256-8g1EkE+rzwcdKUixtlzJMMSDNIIk4R02rwn7AfMBwM0='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ct6Fx7w819MhzYOl4pNDhJR0olRTlmGT+JmM//mrHU8='; style-src 'sha256-pNMe3SWdXHY2MNgF3QKQjGjkfFGTt2Is7gQEHqeMFeY='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -30,6 +30,7 @@ button,select,input,textarea,.bottone{font:inherit;color:inherit;background:var(
 button,.bottone{cursor:pointer;text-decoration:none;display:inline-block}
 .pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input,textarea,select{width:100%}
+::placeholder{color:var(--mut);opacity:1}
 input[type=checkbox]{width:auto;accent-color:var(--acc)}
 textarea{resize:vertical;min-height:64px}
 textarea.lungo{min-height:200px}
@@ -242,6 +243,7 @@ const T = {
     incollaAggiungi: 'Aggiungi questi mesi',
     aggiunti: n => n === 1 ? 'Aggiunto 1 mese.' : `Aggiunti ${n} mesi.`,
     settimana: 'Settimana',
+    settimanaNome: 'Nome della settimana',
     settimanaNomeAiuto: 'Facoltativo, se non è una settimana: «Decade», «Dodecade»…',
     // non è un errore: lo decide l'autore
     annoFermo: (durata, giorni) => `L’anno dura ${plurale(durata, 'giorno', 'giorni')}, un multiplo esatto di ${giorni}: ogni anno comincia nello stesso giorno e i calendari sono tutti uguali. Perché cambino da un anno all’altro, modifica la durata di un mese o il numero dei giorni qui sopra.`,
@@ -3941,7 +3943,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '0.17.0';
+const VERSIONE = '0.17.1';
 
 /* ---------- elementi ---------- */
 
@@ -4630,7 +4632,7 @@ function riquadroSettimana(m, cambia, alCambio) {
     togli: i => { togliRiga('settimana', null, i, giorni()[i]); mostra(); alCambio(); },
   });
   mostra();
-  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.nome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
+  return {riquadro: h('div', {class: 'card'}, titolo, h('p', {class: 'mut'}, C.settimanaSpiegazione), campo(C.settimanaNome, nome, C.settimanaNomeAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
 const ANNI_CERCATI = 200; // per le prossime volte di una festività celeste

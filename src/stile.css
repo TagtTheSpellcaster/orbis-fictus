@@ -18,6 +18,7 @@ button,select,input,textarea,.bottone{font:inherit;color:inherit;background:var(
 button,.bottone{cursor:pointer;text-decoration:none;display:inline-block}
 .pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input,textarea,select{width:100%}
+::placeholder{color:var(--mut);opacity:1}
 input[type=checkbox]{width:auto;accent-color:var(--acc)}
 textarea{resize:vertical;min-height:64px}
 textarea.lungo{min-height:200px}
