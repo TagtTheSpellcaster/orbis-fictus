@@ -306,7 +306,7 @@ Eliminando una voce si eliminano le sue relazioni e i riferimenti in `secondo` e
 
 ## Consultazione da Arcana Narrativa
 
-Prevista per la 0.3. La modifica va fatta nel repository di Arcana.
+Realizzata: Arcana la offre dalla sua versione 1.4, e dalla 1.6 mostra anche settimana e festività. Il lettore si genera qui con `build.py --lettore` e si include nel repository di Arcana.
 
 - Arcana legge il file `.orbis.json` in **sola lettura**. Le modifiche al mondo si fanno solo in Orbis Fictus.
 - Il mondo compare nella scheda «Mondo», distinto dalle voci proprie del progetto: ricerca, sintesi, descrizione, relazioni.
