@@ -15,7 +15,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 - **Eliminazioni:** si annullano dal pulsante in alto, dalla più recente alla più vecchia, fino alla chiusura della pagina.
 - **Controlli:** l'app segnala le date incompatibili, per esempio una guida prima della nascita. Sono avvisi: decide l'autore. Una data mancante non produce segnalazioni.
 - **Cronologia:** mostra le voci datate su un asse degli anni; dalla scheda di una voce si apre quella delle sue relazioni.
-- **Calendari:** da «Dati del mondo» si definiscono i mesi del calendario del mondo e, se servono, altri calendari. Le schede mostrano inizio e fine anche in questi, e accanto a ogni data «Da un altro calendario» la converte mentre la scrivi. Le date restano salvate nel calendario del mondo. Gli anni hanno durata fissa, senza bisestili.
+- **Calendari:** da «Dati del mondo» si definiscono in tabella i mesi del calendario del mondo, la settimana e, se servono, altri calendari. La pagina «Calendario» mostra un anno alla volta, con le voci datate. Le schede mostrano inizio e fine anche in questi, e accanto a ogni data «Da un altro calendario» la converte mentre la scrivi. Le date restano salvate nel calendario del mondo. Gli anni hanno durata fissa, senza bisestili.
 - **Generatore:** «Genera un mondo» crea un mondo nuovo da tipo, bioma, livello tecnologico e dimensione, con schede già collegate da correggere a mano. Il seme decide anche un tema dominante e le proporzioni tra stati, popoli e religioni. L'anteprima mostra il risultato prima di crearlo. Il seme, annotato nella descrizione, ricrea lo stesso mondo con le stesse scelte e la stessa versione dell'app.
 - **Importazione:** da «Dati del mondo» si aggiungono schede da altre app, scegliendole da un'anteprima. Le voci già presenti non cambiano e l'importazione si annulla in blocco.
   - *Officina dei Nomi* («Esporta progetto Arcana», o una scheda singola) e progetti di *Arcana Narrativa*: personaggi e luoghi, senza i dati sulla storia.
@@ -28,7 +28,7 @@ Non servono account né connessione. Dopo la prima visita la versione pubblicata
 |---|---|
 | `/` | Va alla ricerca |
 | `↓` dalla ricerca, poi `↑` `↓` `Inizio` `Fine` | Scorre l'elenco |
-| `Invio` | Apre la voce |
+| `Invio` | Apre la voce; nelle tabelle di mesi e giorni passa alla riga sotto e dall'ultima ne aggiunge una |
 | `Ctrl+S` | Aggiorna il file collegato, oppure scarica una copia |
 | `Esc` | Chiude l'elenco delle scelte, l'inserimento da un altro calendario o il modulo della relazione |
 

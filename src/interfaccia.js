@@ -1,11 +1,11 @@
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 import {T} from './testi.js';
 import {TABELLA, leggi, letture, relazioniDi, compatibile} from './relazioni.js';
-import {leggiMesi, scriviMesi, giorniAnno, statoConversione, convertibile, converti, riconverti, candidate} from './calendari.js';
+import {leggiMesi, leggiDurata, giorniAnno, giornoSettimana, grigliaMese, dateAnno, statoConversione, convertibile, converti, riconverti, candidate} from './calendari.js';
 import {controlla, controllaVoce, controllaRelazione} from './controlli.js';
 import {mesiAnno, ordina, asse, disponi, tacche} from './cronologia.js';
 import {TIPI, VERITA, ErroreFile, leggiMondo, scriviMondo, componiData, escludiRelazioni, nuovoId} from './dati.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, modificaMondo, aggiungiVoce, modificaVoce, aggiungiRelazione, modificaRelazione, eliminaVoce, eliminaRelazione, nuovoCalendario, aggiungiCalendario, modificaCalendario, eliminaCalendario, eliminaRiga, annullaEliminazione, importa, importazioneModificata, annullaImportazione} from './operazioni.js';
 import {BIOMI, DIMENSIONI, GENERI, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
 import {Indice, piega} from './ricerca.js';
@@ -83,6 +83,7 @@ const sceltaMondo = h('select', {onchange: () => vaiAlMondo(sceltaMondo.value)})
 const etichettaMondo = h('label', {}, T.mondo, sceltaMondo);
 const linkDati = h('a', {class: 'bottone', href: '#mondo'}, T.datiMondo);
 const linkCronologia = h('a', {class: 'bottone', href: '#cronologia'}, T.cronologia.link);
+const linkCalendario = h('a', {class: 'bottone', href: '#calendario'}, T.calendario.vista);
 const linkControlli = h('a', {class: 'bottone', href: '#controlli'});
 const bottoneSalva = bottone(T.salvaFile, scarica);
 const bottoneAnnulla = bottone('', annullaUltima, {hidden: true});
@@ -104,7 +105,7 @@ const principale = h('main', {}, elenco, scheda);
 function componiPagina() {
   document.body.append(
     h('a', {class: 'salta', href: '#scheda', onclick: e => { e.preventDefault(); scheda.focus(); }}, T.saltaAllaScheda),
-    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), bottone(T.genera.titolo, generaMondo), linkDati, linkCronologia, linkControlli,
+    h('header', {}, h('h1', {}, T.app), etichettaMondo, bottone(T.nuovoMondo, creaMondo), bottone(T.genera.titolo, generaMondo), linkDati, linkCalendario, linkCronologia, linkControlli,
       bottone(T.apriFile, scegliFile), bottoneSalva, bottoneTema, bottoneAnnulla, salvato, bottoneFile),
     principale, h('footer', {}, h('span', {}, T.copyright), h('span', {}, T.versione(VERSIONE))), annunci);
 }
@@ -223,13 +224,14 @@ function mostraMondi() {
 function mostraMondo(m, r = 0) {
   mondo = m; rev = r; sporco = false; bozza = null; esitoFile = {stato: 'nessuno'}; sceltaRimandata = false;
   if (m?.id !== periodo.mondo) periodo = {mondo: m?.id, da: '', a: ''};
+  if (m?.id !== annoVisto.mondo) annoVisto = {mondo: m?.id, anno: null};
   indice = new Indice(m?.voci ?? []);
   if (m) {
     pila = pila.filter(x => x.mondo !== m.id || x.genere === 'mondo');
     preferenza.scrivi('ultimo', m.id);
   }
   sceltaMondo.value = m?.id ?? '';
-  linkDati.hidden = linkCronologia.hidden = linkControlli.hidden = bottoneSalva.hidden = !m;
+  linkDati.hidden = linkCalendario.hidden = linkCronologia.hidden = linkControlli.hidden = bottoneSalva.hidden = !m;
   principale.className = m ? '' : 'solo';
   elenco.hidden = !m;
   mostraPila(); mostraStato(); contaControlli(); mostraElenco(); mostraScheda();
@@ -366,7 +368,7 @@ async function annullaUltima() {
     if (x.voce) indice.aggiorna(x.voce);
     cambiato();
     if (x.voce) naviga(`v/${x.voce.id}`);
-    if (x.calendario) naviga('mondo');
+    if (x.genere === 'calendario' || x.genere === 'riga') naviga('mondo');
     mostraElenco(); mostraScheda(true);
   }
   mostraPila();
@@ -419,6 +421,16 @@ function togliRelazione(r) {
   bottoneAnnulla.focus();
 }
 
+// La tabella si ridisegna da sola e tiene il fuoco, così si possono togliere più righe di seguito
+function togliRiga(elenco, calendario, i, nome) {
+  const x = eliminaRiga(mondo, elenco, calendario, i);
+  x.cosa = T.cosaRiga(elenco, nome.trim() || i + 1);
+  pila.push(x);
+  cambiato();
+  mostraPila();
+  annuncia(T.eliminata(x.cosa, 0));
+}
+
 /* ---------- elenco ---------- */
 
 function mostraElenco() {
@@ -460,7 +472,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo, #controlli, #cronologia[/<id>]; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo, #controlli, #calendario, #cronologia[/<id>]; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -483,10 +495,11 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'nuova') contenuto = schedaModifica(bozza ??= nuovaVoce(filtro.value ? {tipo: filtro.value} : {}));
   else if ((vista === 'v' || vista === 'm') && indice.voci.has(id)) contenuto = (vista === 'v' ? schedaLettura : schedaModifica)(indice.voci.get(id));
   else if (vista === 'controlli') contenuto = schedaControlli();
+  else if (vista === 'calendario') contenuto = schedaCalendario();
   else if (vista === 'cronologia') contenuto = indice.voci.has(id) ? cronologiaVoce(indice.voci.get(id)) : schedaCronologia();
   else contenuto = schedaMondo();
-  principale.classList.toggle('larga', !!mondo && vista === 'cronologia');
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'cronologia'].includes(vista) ? 'scheda' : 'elenco';
+  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario'].includes(vista));
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
   titoloPagina();
   segnaAperta();
@@ -510,7 +523,7 @@ function schedaMondo() {
   const m = mondo;
   const cambia = (k, v) => { modificaMondo(m, {[k]: v}); cambiato(); };
   const avviso = h('p', {class: 'avviso', role: 'status'});
-  const titolo = h('h2', {tabindex: '-1'}, titoloDi(m)), altri = riquadroAltriCalendari(m);
+  const titolo = h('h2', {tabindex: '-1'}, titoloDi(m)), altri = riquadroAltriCalendari(m), settimana = riquadroSettimana(m, cambia);
   const anno = h('input', {value: m.annoCorrente ?? '', oninput: () => {
     const {data} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
     avviso.textContent = data || !anno.value.trim() ? '' : T.annoNonIntero;
@@ -534,7 +547,7 @@ function schedaMondo() {
         campo(T.era, h('input', {value: m.era, oninput: e => cambia('era', e.target.value)}), T.eraAiuto),
         campo(T.annoCorrente, anno)),
       avviso),
-    riquadroCalendario(m, cambia, altri.aggiorna), altri.riquadro,
+    riquadroCalendario(m, cambia, () => { altri.aggiorna(); settimana.aggiorna(); }), settimana.riquadro, altri.riquadro,
     h('div', {class: 'card'}, h('h3', {}, T.importa.titolo), h('p', {class: 'mut'}, T.importa.spiegazione),
       h('div', {class: 'row'}, bottone(T.importa.scegli, scegliImportazione))),
     h('div', {class: 'card'}, h('h3', {}, T.file.titolo), riquadroFile()),
@@ -542,29 +555,107 @@ function schedaMondo() {
   ];
 }
 
-// Mesi, uno per riga, con riepilogo e avvisi
-function campoMesi(c, alCambio) {
-  const C = T.calendario, riepilogo = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
-  let attuali = c?.mesi ?? [];
-  const mostra = dubbie => {
-    riepilogo.textContent = C.riepilogo(attuali.length, giorniAnno(attuali));
-    avviso.textContent = dubbie.length ? C.dubbie(dubbie) : '';
+// Tabella di righe ordinate. colonne: [{chiave, testo, numero}]; `righe` le restituisce, `cambia` riceve quelle nuove,
+// `togli` elimina quella all'indice dato. Invio passa alla riga sotto e dall'ultima ne aggiunge una.
+function tabellaRighe({colonne, righe, nuova, aggiungi, nomeRiga, cambia, togli}) {
+  const C = T.calendario, corpo = h('tbody'), avviso = h('p', {class: 'avviso', role: 'status'}), tabella = h('table', {class: 'righe'});
+  const nome = i => nomeRiga(i + 1, righe()[i].nome);
+  const segnala = () => { avviso.textContent = corpo.querySelector('[aria-invalid]') ? C.durataNonValida : ''; };
+  const fuoco = (i, quale) => (corpo.rows[i]?.querySelector(quale) ?? nuovaRiga).focus();
+  const inserisci = () => { cambia([...righe(), nuova()]); disegna(); fuoco(righe().length - 1, 'input'); };
+  const nuovaRiga = bottone(aggiungi, inserisci);
+  const sposta = (i, passo) => {
+    const altre = [...righe()], [r] = altre.splice(i, 1);
+    altre.splice(i + passo, 0, r);
+    cambia(altre); disegna();
+    fuoco(i + passo, `[data-passo="${passo}"]:not(:disabled)`);
+    if (document.activeElement === nuovaRiga) fuoco(i + passo, `[data-passo="${-passo}"]`); // arrivata in cima o in fondo
   };
-  mostra([]);
-  return [campo(C.mesi, h('textarea', {class: 'lungo', value: scriviMesi(attuali), oninput: e => {
-    const {mesi, dubbie} = leggiMesi(e.target.value, attuali);
-    attuali = mesi;
-    alCambio(mesi);
-    mostra(dubbie);
-  }}), C.mesiAiuto), riepilogo, avviso];
+  const cella = (r, i, {chiave, testo, numero}) => {
+    const e = h('input', {value: r[chiave] ?? '', autocomplete: 'off', inputmode: numero ? 'numeric' : null, 'aria-label': C.cella(nomeRiga(i + 1, ''), testo), 'data-chiave': chiave,
+      oninput: () => {
+        const v = numero ? leggiDurata(e.value) : e.value;
+        if (v === undefined) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid');
+        cambia(righe().map((x, n) => n === i ? {...x, [chiave]: v ?? null} : x));
+        segnala();
+      },
+      onkeydown: ev => {
+        if (ev.key !== 'Enter') return;
+        ev.preventDefault();
+        if (i + 1 < righe().length) fuoco(i + 1, `[data-chiave="${chiave}"]`); else inserisci();
+      }});
+    return h('td', {class: numero ? 'numero' : null}, e);
+  };
+  function disegna() {
+    const tutte = righe();
+    tabella.hidden = !tutte.length;
+    corpo.replaceChildren(...tutte.map((r, i) => h('tr', {}, h('th', {scope: 'row'}, i + 1), colonne.map(c => cella(r, i, c)),
+      h('td', {class: 'azioni'},
+        bottone('↑', () => sposta(i, -1), {'data-passo': -1, disabled: i === 0, 'aria-label': C.su(nome(i)), title: C.su(nome(i))}),
+        bottone('↓', () => sposta(i, 1), {'data-passo': 1, disabled: i === tutte.length - 1, 'aria-label': C.giu(nome(i)), title: C.giu(nome(i))}),
+        bottone('×', () => { togli(i); disegna(); fuoco(Math.min(i, righe().length - 1), 'input'); }, {'aria-label': C.toglie(nome(i)), title: C.toglie(nome(i))})))));
+    segnala();
+  }
+  tabella.append(h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, C.numero), colonne.map(c => h('th', {scope: 'col'}, c.testo)), h('th', {scope: 'col'}, h('span', {class: 'nascosto'}, C.azioni)))), corpo);
+  disegna();
+  return {nodi: [tabella, avviso], nuovaRiga, disegna};
+}
+
+// Mesi di un calendario: `leggi` restituisce quelli attuali, `id` è null per il calendario del mondo
+function campoMesi(id, leggi, alCambio) {
+  const C = T.calendario, riepilogo = h('p', {class: 'mut', role: 'status'});
+  const mostra = () => { riepilogo.textContent = C.riepilogo(leggi().length, giorniAnno(leggi())); };
+  const cambia = mesi => { alCambio(mesi); mostra(); };
+  const t = tabellaRighe({
+    colonne: [{chiave: 'nome', testo: C.nomeMese}, {chiave: 'giorni', testo: C.giorniMese, numero: true}],
+    righe: leggi, nuova: () => ({nome: '', giorni: leggi().at(-1)?.giorni ?? null}), aggiungi: C.aggiungiMese, nomeRiga: C.mese, cambia,
+    togli: i => { togliRiga('mesi', id, i, leggi()[i].nome); cambia(leggi()); },
+  });
+  const avviso = h('p', {class: 'avviso', role: 'status'});
+  const testo = h('textarea', {oninput: () => {
+    const {dubbie} = leggiMesi(testo.value);
+    avviso.textContent = dubbie.length ? C.dubbie(dubbie) : '';
+  }});
+  const incolla = h('details', {}, h('summary', {}, C.incolla), campo(C.mesi, testo, C.incollaAiuto), avviso, bottone(C.incollaAggiungi, () => {
+    const {mesi} = leggiMesi(testo.value);
+    if (!mesi.length) { testo.focus(); return; }
+    cambia([...leggi(), ...mesi]);
+    t.disegna();
+    testo.value = avviso.textContent = '';
+    incolla.open = false;
+    incolla.querySelector('summary').focus();
+    annuncia(C.aggiunti(mesi.length));
+  }));
+  mostra();
+  return [h('h4', {}, C.mesi), id === null && h('p', {class: 'mut'}, C.mesiAiuto), t.nodi, h('div', {class: 'row'}, t.nuovaRiga, riepilogo), incolla];
 }
 
 function riquadroCalendario(m, cambia, alCambioMesi) {
   const C = T.calendario;
   const imposta = campi => cambia('calendario', {nome: '', mesi: [], ...m.calendario, ...campi});
-  return h('div', {class: 'card'}, h('h3', {}, C.titolo), h('p', {class: 'mut'}, C.spiegazione),
+  return h('div', {class: 'card'}, h('div', {class: 'row'}, h('h3', {}, C.titolo), h('a', {href: '#calendario'}, C.vediAnno)), h('p', {class: 'mut'}, C.spiegazione),
     campo(C.nome, h('input', {value: m.calendario?.nome ?? '', oninput: e => imposta({nome: e.target.value})})),
-    campoMesi(m.calendario, mesi => { imposta({mesi}); alCambioMesi(); }));
+    campoMesi(null, () => m.calendario?.mesi ?? [], mesi => { imposta({mesi}); alCambioMesi(); }));
+}
+
+function riquadroSettimana(m, cambia) {
+  const C = T.calendario, giorni = () => m.settimana?.giorni ?? [];
+  const primo = h('select', {onchange: () => cambia('settimana', {...m.settimana, primo: Number(primo.value)})});
+  const scelta = campo(C.primo, primo), avviso = h('p', {class: 'mut', role: 'status'});
+  const mostra = () => {
+    const nomi = giorni(), n = m.settimana?.primo ?? 1;
+    scelta.hidden = !nomi.length;
+    primo.replaceChildren(...opzioni(nomi.map((g, i) => [i + 1, C.voceMese(i + 1, g.trim())])));
+    if (nomi.length) primo.value = (n - 1) % nomi.length + 1;
+    avviso.textContent = nomi.length && !giorniAnno(m.calendario?.mesi ?? []) ? C.settimanaSenzaDurate : '';
+  };
+  const t = tabellaRighe({
+    colonne: [{chiave: 'nome', testo: C.nomeGiorno}], righe: () => giorni().map(nome => ({nome})), nuova: () => ({nome: ''}), aggiungi: C.aggiungiGiorno, nomeRiga: C.giornoDi,
+    cambia: righe => { cambia('settimana', {primo: 1, ...m.settimana, giorni: righe.map(r => r.nome)}); mostra(); },
+    togli: i => { togliRiga('settimana', null, i, giorni()[i]); mostra(); },
+  });
+  mostra();
+  return {riquadro: h('div', {class: 'card'}, h('h3', {}, C.settimana), h('p', {class: 'mut'}, C.settimanaSpiegazione), t.nodi, h('div', {class: 'row'}, t.nuovaRiga), scelta, avviso), aggiorna: mostra};
 }
 
 function riquadroAltriCalendari(m) {
@@ -585,7 +676,7 @@ function riquadroAltriCalendari(m) {
         }})),
         campo(T.era, h('input', {value: c.era, oninput: e => cambia({era: e.target.value})}), T.eraAiuto)),
       campoData(C.origine, c.origine, origine => cambia({origine}), C.origineAiuto),
-      campoMesi(c, mesi => cambia({mesi})), stato, togli);
+      campoMesi(c.id, () => c.mesi, mesi => cambia({mesi})), stato, togli);
   };
   const mostra = () => elencoCalendari.replaceChildren(...(m.calendari ?? []).map(riga));
   mostra();
@@ -631,6 +722,54 @@ function schedaControlli() {
     h('p', {class: 'mut'}, T.controlli.spiegazione),
     h('p', {}, tutte.length ? T.controlli.riepilogo(certe, tutte.length - certe) : T.controlli.nessuna),
     h('ul', {class: 'rel controlli'}, tutte.map(s => h('li', {}, h('div', {}, soggetto(s), h('div', {class: 'avviso'}, etichettaControllo(s), testoControllo(s)))))));
+}
+
+/* ---------- vista annuale ---------- */
+
+let annoVisto = {anno: null}; // vale finché resta aperto lo stesso mondo
+const COLONNE = 10;           // giorni per riga quando la settimana non è definita
+const GIORNI_MASSIMI = 2000;  // oltre, le caselle rallenterebbero la pagina
+
+function grigliaGiorni(anno, mese, giorni, segnati, etichetta) {
+  const nomi = mondo.settimana?.giorni ?? [], primo = giornoSettimana({anno, mese, giorno: 1}, mondo.calendario, mondo.settimana);
+  const righe = primo === null ? grigliaMese(giorni, COLONNE) : grigliaMese(giorni, nomi.length, primo);
+  return h('div', {class: 'scorri'}, h('table', {class: 'mese', 'aria-labelledby': etichetta},
+    primo !== null && h('thead', {}, h('tr', {}, nomi.map((g, i) => h('th', {scope: 'col', abbr: g.trim() || i + 1, title: g.trim() || null}, [...g.trim()].slice(0, 3).join('') || i + 1)))),
+    h('tbody', {}, righe.map(r => h('tr', {}, r.map(g => h('td', {class: segnati.has(g) ? 'segnato' : null}, g)))))));
+}
+
+function schedaCalendario() {
+  const C = T.calendario, mesi = mondo.calendario?.mesi ?? [], corpo = h('div'), numero = h('p', {class: 'mut', role: 'status'}), avviso = h('p', {class: 'avviso', role: 'status'});
+  const testata = h('div', {class: 'row testata'}, h('a', {class: 'bottone', href: '#'}, T.tornaElenco), h('h2', {tabindex: '-1'}, mondo.calendario?.nome.trim() || C.vista));
+  if (!mesi.length) return h('div', {class: 'card'}, testata, h('p', {}, C.vistaSenzaMesi), h('a', {class: 'bottone', href: '#mondo'}, C.vistaDefinisci));
+  const conGiorni = mesi.reduce((s, m) => s + (m.giorni ?? 0), 0) <= GIORNI_MASSIMI;
+  const riga = ({voce, data, quando}) => h('li', {}, data.giorno !== null && `${data.giorno} · `, data.circa && 'circa ', collegamento(voce.id),
+    quando !== 'unico' && ` – ${T[quando](voce.tipo).toLowerCase()}`, ' ', segno(voce));
+  const mostra = () => {
+    const {data, avviso: guasto} = componiData({anno: anno.value, mese: '', giorno: '', circa: false});
+    avviso.textContent = guasto || !data ? T.calendario.avvisi[guasto || 'annoMancante'] : '';
+    if (!data) return;
+    annoVisto.anno = data.anno;
+    const [senza, ...perMese] = dateAnno(mondo.voci, data.anno, mesi);
+    numero.textContent = [C.nellAnno(senza.length + perMese.reduce((s, x) => s + x.length, 0)), !conGiorni && C.troppiGiorni, mondo.settimana?.giorni.length > 0 && !giorniAnno(mesi) && C.settimanaSenzaDurate].filter(Boolean).join(' · ');
+    corpo.replaceChildren(...[
+      senza.length > 0 && h('section', {}, h('h3', {}, C.senzaMese), h('ul', {class: 'giorni'}, senza.map(riga))),
+      h('div', {class: 'anno'}, mesi.map((m, i) => {
+        const id = `mese-${i + 1}`, date = perMese[i];
+        return h('section', {}, h('h3', {id}, C.voceMese(i + 1, m.nome.trim()), ' ', h('small', {class: 'mut'}, m.giorni === null ? C.durataIgnota : C.durata(m.giorni))),
+          m.giorni !== null && conGiorni && grigliaGiorni(data.anno, i + 1, m.giorni, new Set(date.map(x => x.data.giorno)), id),
+          date.length > 0 && h('ul', {class: 'giorni'}, date.map(riga)));
+      })),
+    ].filter(Boolean));
+  };
+  const anno = h('input', {value: annoVisto.anno ?? mondo.annoCorrente ?? 1, autocomplete: 'off', oninput: mostra});
+  const vai = n => { anno.value = n; mostra(); };
+  const passo = n => () => vai((annoVisto.anno ?? 1) + n);
+  mostra();
+  return h('div', {class: 'card'}, testata,
+    h('div', {class: 'row scelta-anno'}, bottone('←', passo(-1), {'aria-label': C.annoPrima, title: C.annoPrima}), campo(T.anno, anno), bottone('→', passo(1), {'aria-label': C.annoDopo, title: C.annoDopo}),
+      mondo.annoCorrente !== null && bottone(T.annoCorrente, () => vai(mondo.annoCorrente))),
+    avviso, numero, corpo);
 }
 
 /* ---------- cronologia ---------- */

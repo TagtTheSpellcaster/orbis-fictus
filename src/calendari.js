@@ -1,25 +1,27 @@
 // Calendari: mesi, durate, controlli e conversione delle date. Nessun accesso al browser.
 // Un calendario è {nome, mesi: [{nome, giorni}]}; `giorni` è null se la durata non è indicata.
 
-// Mesi scritti a mano, uno per riga: «Gelo, 30». → {mesi, dubbie}: `dubbie` sono i numeri delle righe con una durata non valida.
-// I campi sconosciuti di un mese restano finché resta il suo nome.
-export function leggiMesi(testo, vecchi = []) {
+// Durata scritta a mano → intero da 1 in su, null se manca, undefined se non è valida
+export function leggiDurata(testo) {
+  if (!testo.trim()) return null;
+  const n = /^\s*\d+\s*$/.test(testo) ? Number(testo) : 0;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+}
+
+// Mesi incollati, uno per riga: «Gelo, 30». → {mesi, dubbie}: `dubbie` sono i numeri delle righe con una durata non valida.
+export function leggiMesi(testo) {
   const mesi = [], dubbie = [];
   for (const [i, grezza] of testo.split('\n').entries()) {
     const riga = grezza.trim();
     if (!riga) continue;
     // senza virgola vale come durata l'ultimo numero: «Gelo 30»
     const [, nome, durata] = /^(.*),([^,]*)$/.exec(riga) ?? /^(|.*\s)(\d+)$/.exec(riga) ?? [null, riga, ''];
-    const giorni = /^\s*\d+\s*$/.test(durata) && Number.isSafeInteger(Number(durata)) && Number(durata) > 0 ? Number(durata) : null;
-    const dubbia = giorni === null && durata.trim() !== '';
-    if (dubbia) dubbie.push(i + 1);
-    const m = {nome: dubbia ? riga : nome.trim(), giorni};
-    mesi.push({...vecchi.find(x => x.nome === m.nome), ...m});
+    const giorni = leggiDurata(durata);
+    if (giorni === undefined) dubbie.push(i + 1);
+    mesi.push(giorni === undefined ? {nome: riga, giorni: null} : {nome: nome.trim(), giorni});
   }
   return {mesi, dubbie};
 }
-// La virgola finale distingue un nome che termina con un numero, come «Mese 3,», da una durata.
-export const scriviMesi = mesi => mesi.map(m => `${m.nome.replace(/\s+/g, ' ')},${m.giorni === null ? '' : ` ${m.giorni}`}`).join('\n');
 
 // Giorni di un anno, oppure null se non si possono sapere
 export const giorniAnno = mesi => mesi.length && mesi.every(m => m.giorni !== null) ? mesi.reduce((s, m) => s + m.giorni, 0) : null;
@@ -98,5 +100,37 @@ export function candidate({da, a}, mesi, massimo = 12) {
     x = x.mese === null || x.mese >= mesi.length ? {...x, anno: x.anno + 1, mese: x.mese && 1} : {...x, mese: x.mese + 1};
     esito.push(x);
   }
+  return esito;
+}
+
+/* ---------- settimana e vista annuale ---------- */
+
+// Posto nella settimana, da 0, oppure null se non si può sapere. La settimana scorre senza interruzioni
+// e il primo giorno dell'anno 1 è il giorno numero `primo`.
+export function giornoSettimana(d, calendario, settimana) {
+  const mesi = calendario?.mesi ?? [], quanti = settimana?.giorni.length;
+  if (!quanti || !giorniAnno(mesi) || fuoriCalendario(d, calendario)) return null;
+  const n = contaGiorni(d, mesi) - giorniAnno(mesi) + settimana.primo - 1;
+  return Number.isSafeInteger(n) ? (n % quanti + quanti) % quanti : null;
+}
+
+// Righe di un mese con `colonne` giorni ciascuna; le caselle prima del primo giorno e dopo l'ultimo sono null
+export function grigliaMese(giorni, colonne, primo = 0) {
+  const righe = [];
+  for (let g = 1 - primo; g <= giorni; g += colonne) righe.push(Array.from({length: colonne}, (_, i) => g + i >= 1 && g + i <= giorni ? g + i : null));
+  return righe;
+}
+
+// Inizi e fini che cadono in un anno: un elenco per mese, e al posto 0 quelli senza mese o con un mese non previsto.
+// → [[{voce, data, quando: 'inizio' | 'fine' | 'unico'}]]
+export function dateAnno(voci, anno, mesi) {
+  const esito = Array.from({length: mesi.length + 1}, () => []);
+  const metti = (voce, data, quando) => { if (data?.anno === anno) esito[data.mese <= mesi.length ? data.mese ?? 0 : 0].push({voce, data, quando}); };
+  for (const v of voci) {
+    const unico = v.inizio && v.fine && ['anno', 'mese', 'giorno'].every(k => v.inizio[k] === v.fine[k]);
+    metti(v, v.inizio, unico ? 'unico' : 'inizio');
+    if (!unico) metti(v, v.fine, 'fine');
+  }
+  for (const e of esito) e.sort((x, y) => (x.data.mese ?? 0) - (y.data.mese ?? 0) || (x.data.giorno ?? 0) - (y.data.giorno ?? 0) || x.voce.nome.localeCompare(y.voce.nome, 'it'));
   return esito;
 }

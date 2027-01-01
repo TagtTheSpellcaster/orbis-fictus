@@ -73,8 +73,28 @@ export function eliminaCalendario(mondo, id) {
   return {genere: 'calendario', mondo: mondo.id, calendario, indice, relazioni: []};
 }
 
+// Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
+const righeDi = (mondo, elenco, calendario) => elenco === 'settimana' ? mondo.settimana?.giorni
+  : (calendario === null ? mondo.calendario : (mondo.calendari ?? []).find(c => c.id === calendario))?.mesi;
+export function eliminaRiga(mondo, elenco, calendario, indice) {
+  const righe = righeDi(mondo, elenco, calendario);
+  if (!righe || !(indice in righe)) return null;
+  const tolta = {genere: 'riga', mondo: mondo.id, elenco, calendario, indice, riga: righe[indice], relazioni: []};
+  righe.splice(indice, 1);
+  if (elenco === 'settimana') {
+    tolta.primo = mondo.settimana.primo;
+    if (tolta.primo > righe.length) mondo.settimana.primo = Math.max(1, righe.length);
+  }
+  tocca(mondo);
+  return tolta;
+}
+
 export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
+  if (tolta.genere === 'riga') {
+    righeDi(mondo, tolta.elenco, tolta.calendario)?.splice(tolta.indice, 0, tolta.riga);
+    if (tolta.elenco === 'settimana') mondo.settimana.primo = tolta.primo;
+  }
   if (tolta.genere === 'voce') mondo.voci.splice(tolta.indice, 0, tolta.voce);
   for (const [i, r] of tolta.relazioni) mondo.relazioni.splice(i, 0, r);
   for (const [id, posto] of tolta.citazioni ?? []) {

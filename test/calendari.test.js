@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {leggiMesi, scriviMesi, giorniAnno, fuoriCalendario, statoConversione, converti, riconverti, candidate} from '../src/calendari.js';
+import {leggiMesi, leggiDurata, giornoSettimana, grigliaMese, dateAnno, giorniAnno, fuoriCalendario, statoConversione, converti, riconverti, candidate} from '../src/calendari.js';
 import {leggiMondo, normalizza, scriviMondo} from '../src/dati.js';
 import {controlla} from '../src/controlli.js';
-import {nuovoCalendario, aggiungiCalendario, eliminaCalendario, annullaEliminazione} from '../src/operazioni.js';
+import {nuovoCalendario, aggiungiCalendario, eliminaCalendario, eliminaRiga, annullaEliminazione} from '../src/operazioni.js';
 import {mesiAnno, disponi} from '../src/cronologia.js';
 import {apriMondo} from '../src/lettore.js';
 import {T} from '../src/testi.js';
@@ -30,13 +30,6 @@ test('durate non valide: segnalate, senza perdere il testo', () => {
   for (const x of ['0', '-3', '3.5', 'x', '99999999999999999999']) {
     assert.deepEqual(leggiMesi(`Luce, 3\n\nGelo, ${x}`), {mesi: mesi(['Luce', 3], [`Gelo, ${x}`]), dubbie: [3]}, x);
   }
-});
-
-test('mesi: andata e ritorno nel testo, campi sconosciuti conservati', () => {
-  const m = mesi(['Gelo', 30], ['Mese 3'], [''], ['', 5], ['A, b'], ['A, b', 7], ['12']);
-  assert.deepEqual(leggiMesi(scriviMesi(m)), {mesi: m, dubbie: []});
-  assert.equal(scriviMesi(mesi(['a\nb', 1])), 'a b, 1');
-  assert.deepEqual(leggiMesi('Luce, 9\nGelo, 8', [{nome: 'Gelo', giorni: 30, festa: 'x'}]).mesi, [{nome: 'Luce', giorni: 9}, {nome: 'Gelo', giorni: 8, festa: 'x'}]);
 });
 
 test('giorni dell’anno', () => {
@@ -224,4 +217,52 @@ test('date tra cui scegliere', () => {
   assert.deepEqual(candidate({da: p(1, 2), a: p(2, 1)}, uguali(3, 1)), [p(1, 2), p(1, 3), p(2, 1)]);
   assert.deepEqual(candidate({da: p(1), a: p(1e9)}, []), [p(1), p(1e9)]);
   assert.deepEqual(candidate({da: {anno: 1, mese: 2, giorno: 3}, a: {anno: 1, mese: 2, giorno: 3}}, uguali(3, 9)).length, 1);
+});
+
+test('durata scritta in una cella', () => {
+  assert.deepEqual(['30', ' 7 ', '', ' ', '0', '-3', '2,5', 'x', '9'.repeat(20)].map(leggiDurata), [30, 7, null, null, undefined, undefined, undefined, undefined, undefined]);
+});
+
+test('settimana: scorre senza interruzioni, anche prima dell’anno 1', () => {
+  const c = {nome: '', mesi: mesi(['A', 10], ['B', 13])}, s = {giorni: ['a', 'b', 'c', 'd', 'e'], primo: 3};
+  assert.equal(giornoSettimana(d(1, 1, 1), c, s), 2);
+  let atteso = giornoSettimana(d(-3, 1, 1), c, s);
+  for (let anno = -3; anno < 4; anno++) for (const [i, m] of c.mesi.entries()) for (let g = 1; g <= m.giorni; g++) {
+    assert.equal(giornoSettimana(d(anno, i + 1, g), c, s), atteso);
+    atteso = (atteso + 1) % 5;
+  }
+  assert.equal(giornoSettimana(d(1, 1, 1), c, {...s, primo: 8}), 2);
+  for (const [x, cal, sett] of [[d(1, 3, 1), c, s], [d(1, 1, 11), c, s], [d(1, 1, 1), {mesi: mesi(['A'])}, s], [d(1, 1, 1), undefined, s], [d(1, 1, 1), c, undefined],
+    [d(1, 1, 1), c, {giorni: [], primo: 1}], [d(Number.MAX_SAFE_INTEGER, 1, 1), c, s]]) assert.equal(giornoSettimana(x, cal, sett), null);
+});
+
+test('griglia di un mese', () => {
+  assert.deepEqual(grigliaMese(5, 3), [[1, 2, 3], [4, 5, null]]);
+  assert.deepEqual(grigliaMese(5, 3, 2), [[null, null, 1], [2, 3, 4], [5, null, null]]);
+  assert.deepEqual(grigliaMese(6, 3), [[1, 2, 3], [4, 5, 6]]);
+});
+
+test('date di un anno, mese per mese', () => {
+  const v = (nome, inizio, fine = null) => ({nome, inizio, fine});
+  const r = dateAnno([v('a', d(5, 2, 9), d(5, 2, 9)), v('b', d(5, 2), d(6, 1, 1)), v('c', d(4), d(5)), v('e', d(5, 2, 3)), v('f', d(5, 7, 1)), v('g', null)], 5, mesi(['A'], ['B']));
+  assert.deepEqual(r.map(x => x.map(y => `${y.voce.nome} ${y.quando}`)), [['c fine', 'f inizio'], [], ['b inizio', 'e inizio', 'a unico']]);
+});
+
+test('settimana: lettura del file', () => {
+  for (const x of [{}, {settimana: null}]) assert.equal('settimana' in normalizza(mondo(x)).mondo, false);
+  const {mondo: m, problemi} = normalizza(mondo({settimana: {giorni: ['a', null, 3, {}], primo: 0, colore: 'x'}}));
+  assert.deepEqual(m.settimana, {giorni: ['a', '', '3', ''], primo: 1, colore: 'x'});
+  assert.deepEqual(problemi.map(p => p.campo), ['nome', 'nome', 'primo']);
+  for (const x of ['x', {giorni: 'x'}]) assert.equal(normalizza(mondo({settimana: x})).problemi.length, 1);
+  assert.deepEqual(leggiMondo(scriviMondo(m)).mondo, m);
+});
+
+test('mesi e giorni della settimana: eliminazione annullabile', () => {
+  const m = normalizza(mondo({calendario: C, settimana: {giorni: ['a', 'b', 'c'], primo: 3}, calendari: [{id: 'i', mesi: mesi(['X', 3], ['Y', 4])}]})).mondo;
+  const foto = () => JSON.stringify([m.calendario, m.settimana, m.calendari]), prima = foto();
+  const tolte = [eliminaRiga(m, 'mesi', null, 1), eliminaRiga(m, 'mesi', 'i', 0), eliminaRiga(m, 'settimana', null, 0)];
+  assert.deepEqual([m.calendario.mesi.length, m.calendari[0].mesi[0].nome, m.settimana], [C.mesi.length - 1, 'Y', {giorni: ['b', 'c'], primo: 2}]);
+  assert.deepEqual([eliminaRiga(m, 'mesi', 'no', 0), eliminaRiga(m, 'settimana', null, 9)], [null, null]);
+  for (const x of tolte.reverse()) annullaEliminazione(m, x);
+  assert.equal(foto(), prima);
 });

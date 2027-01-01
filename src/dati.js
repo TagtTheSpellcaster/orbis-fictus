@@ -124,6 +124,18 @@ export function normalizza(grezzo, ora = adesso()) {
     testo(c, 'nome', 'calendario');
     mesi(c, 'calendario');
   }
+  if (mondo.settimana === null) delete mondo.settimana;
+  else if (mondo.settimana !== undefined && !oggetto(mondo.settimana)) { segnala('valore', '', 'settimana', mondo.settimana); delete mondo.settimana; }
+  if (mondo.settimana) {
+    const s = mondo.settimana = {...mondo.settimana};
+    if (!Array.isArray(s.giorni)) { if (s.giorni !== undefined && s.giorni !== null) segnala('valore', 'settimana', 'giorni', s.giorni); s.giorni = []; }
+    // come per i mesi, un giorno non valido resta al suo posto
+    s.giorni = s.giorni.map((g, i) => { const o = {nome: g}; testo(o, 'nome', `settimana.giorni[${i}]`); return o.nome; });
+    if (!Number.isSafeInteger(s.primo) || s.primo < 1) {
+      if (s.primo !== undefined && s.primo !== null) segnala('valore', 'settimana', 'primo', s.primo);
+      s.primo = 1;
+    }
+  }
   if (mondo.calendari === null) delete mondo.calendari;
   else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }
   if (mondo.calendari) {

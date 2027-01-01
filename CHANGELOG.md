@@ -1,5 +1,11 @@
 # Modifiche
 
+## 0.10.0 – 2027-01-01
+
+- I mesi si scrivono in una tabella: nome e giorni, con aggiunta, spostamento ed eliminazione annullabile. «Incolla un elenco» ne aggiunge molti insieme.
+- Settimana facoltativa, con giorni a scelta, che scorre sul calendario del mondo. Nel formato è il nuovo campo facoltativo `settimana`.
+- Pagina «Calendario»: un anno alla volta, mese per mese, con i giorni e le voci che cominciano o finiscono.
+
 ## 0.9.0 – 2027-01-01
 
 - Sei vicende nuove nei mondi generati: epidemia e isolamento, nozze tra dinastie e ripudio, rivolta servile e affrancamento, grande opera e crollo, spedizione e ritorno, territorio dato in pegno e perduto. Ognuna lascia traccia nelle schede coinvolte.

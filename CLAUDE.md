@@ -58,7 +58,11 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 0.3 | Consultazione da Arcana Narrativa (modifica da fare in quel repo) |
 | 0.4 | Importazione da Officina dei Nomi e Tutlayin |
 | 0.5 | Più calendari e conversione delle date |
-| 0.6 | Generatore di un mondo nuovo da tipo, bioma, tecnologia e dimensione |
+| 0.6–0.9 | Generatore di un mondo nuovo da tipo, bioma, tecnologia e dimensione |
+| 0.10 | Mesi in tabella, settimana, vista annuale del calendario |
+| 0.11 | Festività a data fissa o per giorno della settimana |
+| 0.12 | Da zero a tre lune, calendario lunare, festività lunari |
+| 0.13 | Secondo sole, lontano o vicino, e festività celesti |
 
 Fuori dal piano finché l'autore non lo chiede: mappe, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo delle relazioni, funzioni di IA.
 

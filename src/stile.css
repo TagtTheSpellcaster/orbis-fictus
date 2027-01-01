@@ -77,6 +77,28 @@ summary{cursor:pointer;color:var(--mut);margin-bottom:10px}
 .scelta [role=option]{padding:5px 8px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
 .scelta [role=option][aria-selected=true]{background:var(--acc);color:var(--on)}
 .scelta [role=option][aria-selected=true] .mut{color:inherit}
+/* tabelle di mesi e giorni, vista annuale */
+h4{font-size:15px;margin:0 0 6px}
+table{border-collapse:collapse}
+.righe{width:100%;max-width:520px;margin-bottom:8px}
+.righe th{font-weight:400;font-size:13px;color:var(--mut);text-align:left;padding:2px 8px 2px 0}
+.righe td{padding:2px 6px 2px 0}
+.righe .numero{width:90px}
+.righe .azioni{width:1px;white-space:nowrap;padding-right:0}
+.righe .azioni button{padding:6px 9px;margin-left:2px}
+.righe input[aria-invalid]{border-color:var(--warn);outline-color:var(--warn)}
+button:disabled{opacity:.4;cursor:default}
+.scelta-anno label{display:flex;align-items:center;gap:6px;margin:0}
+.scelta-anno input{width:110px;margin:0}
+.anno{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px 24px;margin-top:12px}
+.anno>section{min-width:0}
+.anno h3 small{font-weight:400}
+.scorri{overflow-x:auto}
+.mese{width:100%;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+.mese th{font-weight:400;color:var(--mut)}
+.mese th,.mese td{text-align:center;padding:3px 0;min-width:24px;border:1px solid var(--line)}
+.mese .segnato{background:var(--acc);color:var(--on);font-weight:600}
+.giorni{list-style:none;margin:6px 0 0;padding:0;font-size:14px;overflow-wrap:anywhere}
 /* cronologia: nome e date a sinistra, barra a destra; --nomi è la larghezza della prima colonna */
 .filtri{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr auto;gap:0 12px;align-items:end}
 .filtri>*{min-width:0}

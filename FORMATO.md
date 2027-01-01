@@ -15,6 +15,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `annoCorrente` | intero o `null` | Il «presente» del mondo |
 | `calendario` | Calendario | Facoltativo. Il calendario di riferimento di tutte le date |
 | `calendari` | elenco di calendari aggiuntivi | Facoltativo. Servono solo a leggere e inserire le date |
+| `settimana` | Settimana | Facoltativo. I giorni della settimana, sul calendario di riferimento |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
 | `relazioni` | elenco | |
@@ -84,6 +85,21 @@ Solo nei calendari aggiuntivi:
 - Se in uno dei due calendari mancano i mesi o le durate, si converte solo l'anno, supponendo anni di uguale durata.
 - L'anno che precede l'1 è lo 0.
 - I due campi non cambiano `schemaDati`: chi non li conosce mostra i mesi come numeri e deve conservarli quando salva.
+
+## Settimana
+
+```json
+"settimana": {"giorni": ["Lunedì", "Martedì", "Mercoledì"], "primo": 1}
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `giorni` | elenco di stringhe | In ordine: il primo è il giorno 1 della settimana. Se un nome è vuoto si usa il numero |
+| `primo` | intero da 1 in su | Il giorno della settimana in cui cade il primo giorno dell'anno 1. Predefinito: 1. Se supera il numero dei giorni, il conteggio ricomincia dal primo |
+
+- La settimana scorre senza interruzioni: non ricomincia con il mese né con l'anno.
+- Il giorno della settimana di una data si calcola e non si salva. Servono le durate di tutti i mesi.
+- Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
 
 ## Relazione
 
