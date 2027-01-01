@@ -1,5 +1,13 @@
 # Modifiche
 
+## 0.7.0 – 2027-01-01
+
+- Mondi generati meno ripetitivi: molte descrizioni ora nascono da ciò che è accaduto in quel mondo (una città perduta, un tradimento, uno scisma, chi governa), con i nomi di chi vi ha avuto parte.
+- Le relazioni libere tra personaggi sono spiegate nella scheda.
+- Ampliati i testi di regioni, insediamenti, popoli, lingue, stati e personaggi.
+- I semi usati con la 0.6.0 danno mondi diversi; quelli già creati non cambiano.
+- Tolto il limite di 250 KB alla pagina.
+
 ## 0.6.0 – 2026-12-31
 
 - «Genera un mondo»: crea un mondo nuovo da tipo, bioma, livello tecnologico e dimensione (circa 15, 35 o 70 voci). Ogni scelta si può lasciare al caso; gli abbinamenti insoliti sono segnalati, non impediti.

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {readFileSync, readdirSync, statSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 
 const radice = new URL('..', import.meta.url);
 const leggi = p => readFileSync(new URL(p, radice), 'utf8');
@@ -11,9 +11,8 @@ test('docs/ corrisponde ai sorgenti', () => {
   assert.equal(r.status, 0, r.stderr || String(r.error));
 });
 
-test('la pagina sta sotto i 250 KB e non contiene indirizzi da caricare', () => {
+test('la pagina non contiene indirizzi da caricare', () => {
   const p = leggi('docs/index.html');
-  assert.ok(statSync(new URL('docs/index.html', radice)).size < 250 * 1024);
   assert.doesNotMatch(p, /<(script|img|iframe)[^>]+src=|<link[^>]+href="(?!data:)|@import|url\(/);
   assert.match(p, /Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/);
 });

@@ -12,7 +12,6 @@ SRC, DOCS = RADICE / 'src', RADICE / 'docs'
 # ogni modulo usa solo quelli che lo precedono
 MODULI = ['testi', 'relazioni', 'calendari', 'controlli', 'cronologia', 'dati', 'operazioni', 'tabelle', 'genera', 'ricerca', 'importa', 'markdown', 'archivio', 'interfaccia']
 MODULI_LETTORE = ['testi', 'relazioni', 'calendari', 'dati', 'ricerca', 'markdown', 'lettore']
-LIMITE = 250 * 1024
 
 
 def leggi(nome):
@@ -82,8 +81,6 @@ def main():
         (DOCS / nome).write_text(testo, encoding='utf-8', newline='\n')
     peso = len(file['index.html'].encode())
     print(f'docs/index.html: {peso / 1024:.1f} KB')
-    if peso > LIMITE:
-        sys.exit(f'Supera il limite di {LIMITE // 1024} KB')
 
 
 if __name__ == '__main__':

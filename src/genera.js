@@ -2,7 +2,7 @@
 // Nessun accesso al browser.
 import {aggiungiCalendario, aggiungiRelazione, aggiungiVoce, nuovaRelazione, nuovaVoce, nuovoCalendario, nuovoMondo} from './operazioni.js';
 import {giorniAnno} from './calendari.js';
-import {ARTICOLI, BIOMI, CARATTERI, DEBOLEZZE, DIMENSIONI, ETNONIMI, EVENTI, FIGURE, FORZE, GENERI, INSEDIAMENTI, LEGAMI, MESI_STELLARI, MUTAMENTI, PIANETI, RADICI, RUOLI, SCRITTURE, SPAZIO, STATI, SUONI, TECNOLOGIE, TRATTI, VIETATE, VITE_MODERNE} from './tabelle.js';
+import {ARTICOLI, BIOMI, CARATTERI, DEBOLEZZE, DIMENSIONI, ETNONIMI, EVENTI, FATTI, FIGURE, FORZE, GENERI, INSEDIAMENTI, LEGAMI, MESI_STELLARI, MUTAMENTI, PIANETI, RADICI, RESTI, RUOLI, SCRITTURE, SPAZIO, STATI, SUONI, TECNOLOGIE, TRATTI, VIETATE, VITE_MODERNE} from './tabelle.js';
 
 /* ---------- caso ---------- */
 
@@ -134,7 +134,12 @@ const degli = nome => `${particolare(nome) ? 'degli' : 'dei'} ${nome}`;
 const gli = nome => `${particolare(nome) ? 'Gli' : 'I'} ${nome}`;
 // «il Regno di X», e «di il Regno» → «del Regno»
 const conArticolo = nome => (ARTICOLI[nome.split(' ')[0]] ?? 'il ') + nome;
-const articola = t => t.replace(/\b(di|a|da) (il |la |l’)/g, (_, p, art) => ({di: 'de', a: 'a', da: 'da'})[p] + ({'il ': 'l ', 'la ': 'lla ', 'l’': 'll’'})[art]);
+// Anche «ad» solo davanti ad A, e «dall’800», «nell’11»
+const articola = t => t.replace(/(?<!\p{L})ad? (?=\p{L})/gu, 'a ')
+  .replace(/(?<!\p{L})(di|a|da) (il |la |l’|gli |i )/gu, (_, p, art) => ({di: 'de', a: 'a', da: 'da'})[p] + ({'il ': 'l ', 'la ': 'lla ', 'l’': 'll’', 'gli ': 'gli ', 'i ': 'i '})[art])
+  .replace(/(?<!\p{L})(a|A) (?=[Aa])/gu, '$1d ')
+  .replace(/(?<!\p{L})(da|de|ne)l (?=8|11(?!\d))/gu, '$1ll’');
+const iniziale = t => t.replace(/^\p{Ll}/u, x => x.toUpperCase());
 const frase = (a, b) => `${a}; ${b}.`;
 
 export function genera(richieste) {
@@ -148,6 +153,7 @@ export function genera(richieste) {
 
   const mondo = nuovoMondo('');
   const voce = campi => aggiungiVoce(mondo, nuovaVoce(campi));
+  const testi = creaTesti(caso('fatti'));
   const lega = (a, rel, b, campi = {}) => aggiungiRelazione(mondo, nuovaRelazione({a: a.id, rel, b: b.id, ...campi}));
   const forma = (modello, l) => modello.replace('{n}', () => nomi.luogo(l));
 
@@ -242,10 +248,10 @@ export function genera(richieste) {
   }
 
   // schede di lingue e popoli
-  const suonoDi = l => SUONI[l.suono][4], scrittura = cl.mazzo(SCRITTURE[E.fascia]);
+  const suonoDi = l => SUONI[l.suono][4], scrittura = cl.mazzo(SCRITTURE[E.fascia]), resto = cl.mazzo(RESTI);
   const fineMadre = new Map(madri.map(m => [m, cl.intero(Math.ceil(oggi * .1), Math.floor(oggi * .5))]));
   for (const m of madri) {
-    m.voce = voce({tipo: 'lingua', sottotipo: 'lingua estinta', nome: nomi.popolo(m)[1], sintesi: `Lingua ${suonoDi(m)}; ne restano nomi di luogo e formule rituali.`, fine: circa(fineMadre.get(m))});
+    m.voce = voce({tipo: 'lingua', sottotipo: 'lingua estinta', nome: nomi.popolo(m)[1], sintesi: `Lingua ${suonoDi(m)}; ${resto()}.`, fine: circa(fineMadre.get(m))});
   }
   for (const l of vive) {
     l.voce = voce({tipo: 'lingua', nome: l.nome, sintesi: `Lingua ${suonoDi(l)}, ${scrittura()}.`});
@@ -256,8 +262,43 @@ export function genera(richieste) {
     lega(p.voce, 'vive in', regioni[i]);
     lega(p.voce, 'parla', p.l.voce);
   });
-  aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno, biomi, regioni, citta, siti, popoli});
+  aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, primoAnno, biomi, regioni, citta, siti, popoli});
+  testi.scrivi();
   return {mondo, scelte};
+}
+
+/* ---------- testi ricavati dai fatti ---------- */
+
+// Ogni voce raccoglie i fatti che la riguardano; alla fine prendono il posto delle frasi generiche.
+// Con `debole` il fatto vale per ogni mondo (una capitale, un vicino) e si usa solo in parte dei casi.
+function creaTesti(c) {
+  const raccolti = new Map(), mazzi = new Map();
+  const pesca = (tipo, chiave) => {
+    const k = `${tipo}/${chiave}`;
+    if (!mazzi.has(k)) mazzi.set(k, c.mazzo(FATTI[tipo][chiave]));
+    return mazzi.get(k)();
+  };
+  const riempi = (t, parti) => articola(t.replace(/\{(\w+)\}/g, (_, k) => parti[k]));
+  return {
+    riempi,
+    fatto(v, tipo, chiave, parti = {}, debole = false) {
+      if (!raccolti.has(v)) raccolti.set(v, []);
+      raccolti.get(v).push({tipo, chiave, parti, debole});
+    },
+    scrivi() {
+      for (const [v, fatti] of raccolti) {
+        const forti = c.mescola(fatti.filter(f => !f.debole)), deboli = c.mescola(fatti.filter(f => f.debole));
+        // la sintesi generica è «prima; seconda.» per stati, città, popoli e persone, una frase compiuta per il resto
+        const [prima, seconda] = v.sintesi.slice(0, -1).split('; ');
+        const scelti = forti.length ? forti.slice(0, seconda && c.prob(.6) ? 2 : 1) : c.prob(.6) ? deboli.slice(0, 1) : [];
+        if (!scelti.length) continue;
+        const frasi = scelti.map(f => riempi(pesca(f.tipo, f.chiave), f.parti));
+        if (!seconda) v.sintesi = `${v.sintesi} ${iniziale(frasi[0])}.`;
+        else if (frasi.length > 1 && v.tipo !== 'popolo') v.sintesi = `${iniziale(frasi[0])}; ${frasi[1]}.`;
+        else v.sintesi = `${prima}; ${frasi[0]}.`;
+      }
+    },
+  };
 }
 
 /* ---------- stati, religioni, personaggi, eventi ---------- */
@@ -268,7 +309,7 @@ const PROVOCABILI = ['guerra', 'occupazione', 'secessione', 'colpo', 'alleanza']
 
 // Le date seguono una sola linea del tempo: fondazioni entro la prima metà della durata del mondo, trame dopo i sei decimi
 // e negli ultimi due secoli e mezzo, poi chi vive oggi. Così i controlli non trovano incongruenze.
-function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno, biomi, regioni, citta, siti, popoli}) {
+function aggiungiStoria({mondo, voce, lega, caso, nomi, testi, G, E, N, oggi, primoAnno, biomi, regioni, citta, siti, popoli}) {
   const verso = quota => Math.floor(oggi * quota), grande = N.stati > 3;
   const nascite = caso('nascite'), ct = caso('storia');
   const conMese = anno => ({...esatta(anno), mese: nascite.intero(1, mondo.calendario.mesi.length)});
@@ -302,10 +343,14 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
     lega(v, 'controlla', regioni[i], i === figlio ? {inizio: esatta(anno)} : {});
     const s = {i, v, anno, carica, ereditario, p, capitale, dal, sede: lega(v, 'controlla', capitale, dal(capitale))};
     s.minori = citta.filter((_, k) => k >= regioni.length && k % regioni.length === i).map(c => ({c, legame: lega(v, 'controlla', c, dal(c))}));
-    lega(v, 'professa', (i === persecutore ? religioni[0] : cs.prob(.8) ? p.fede : cs.uno(religioni)).v);
+    s.fede = i === persecutore ? religioni[0] : cs.prob(.8) ? p.fede : cs.uno(religioni);
+    lega(v, 'professa', s.fede.v);
     return s;
   });
   const A = stati[0];
+  const {fatto} = testi, stato = s => conArticolo(s.v.nome), breve = v => v.nome.split(' ').at(-1);
+  const gente = p => gli(p.nome).toLowerCase().split(' ')[0] + ' ' + p.nome;
+  const durata = (da, a) => a - da === 1 ? 'un anno' : `${a - da} anni`;
 
   /* personaggi */
   const ce = caso('personaggi'), carattere = ce.mazzo(CARATTERI);
@@ -322,7 +367,21 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
     const eta = ce.intero(36, 52), inizio = Math.max(s.anno, oggi - ce.intero(1, Math.min(15, eta - 21)));
     s.capo = {...persona(s.p, oggi - eta, s.carica, descrivi('capo'), {casa: s.capitale}), inizio};
     lega(s.capo.v, 'guida', s.v, {inizio: esatta(inizio)});
+    const parti = {a: stato(s), x: s.capo.v.nome};
+    fatto(s.capitale, 'citta', 'capitale', parti, true);
+    for (const {c} of s.minori) fatto(c, 'citta', 'minore', parti, true);
+    if (s.ereditario && (s !== A || !N.madri)) fatto(s.v, 'stato', 'successione', parti, true);
   }
+  for (const r of religioni) {
+    const s = stati.find(s => s.fede === r);
+    if (s) fatto(r.v, 'religione', 'potente', {a: stato(s), x: s.capo.v.nome, c: breve(s.capitale)}, true);
+    else fatto(r.v, 'religione', 'senzaPotere', {}, true);
+  }
+  popoli.forEach((p, i) => {
+    const sorella = popoli.find(x => x !== p && p.l.madre && x.l.madre === p.l.madre), vicino = popoli[(i + 1) % popoli.length];
+    if (sorella) fatto(p.voce, 'popolo', 'sorelle', {p: gente(sorella)}, true);
+    if (vicino !== p) fatto(p.voce, 'popolo', 'vicini', {p: gente(vicino)}, true);
+  });
   const capo = A.capo, vivi = stati.map(s => s.capo);
 
   if (N.madri) {
@@ -331,6 +390,10 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
       const x = persona(popoli[j], oggi - ce.intero(40, 75), 'guida spirituale', descrivi('culto'), {casa: citta[j]});
       lega(x.v, 'guida', r.v, {inizio: esatta(Math.max(r.anno, oggi - ce.intero(1, 15)))});
       vivi.push(x);
+      const s = stati[j];
+      if (scisma && r === religioni.at(-1)) fatto(x.v, 'persona', 'perseguitato', {b: stato(stati[persecutore]), c: breve(stati[persecutore].capitale)});
+      else if (scisma && i === 0) fatto(x.v, 'persona', 'abbandonato');
+      if (s) fatto(x.v, 'persona', 'consigliere', {x: s.capo.v.nome}, true);
     }
     // Chi governava prima: genitore di chi governa oggi se il potere è ereditario, altrimenti una persona estranea.
     // Dopo un colpo di stato vive in esilio.
@@ -343,11 +406,14 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
     if (eredita) lega(prima.v, 'è genitore di', capo.v);
     else vivi.push(prima);
     A.prima = prima;
+    fatto(prima.v, 'persona', colpo ? 'deposto' : eredita ? 'prima' : 'uscente', {x: capo.v.nome, c: prima.casa ? breve(prima.casa) : ''});
 
     const figlioDi = i => {
       const x = persona(A.p, capo.nascita + 21 + i * ce.intero(2, 4), A.ereditario ? 'erede' : 'familiare', descrivi(A.ereditario ? 'erede' : 'familiare'), {famiglia: capo.famiglia, casa: A.capitale});
       lega(capo.v, 'è genitore di', x.v);
       if (A.ereditario) lega(x.v, 'appartiene a', A.v);
+      fatto(x.v, 'persona', A.ereditario ? 'erede' : 'familiare', {x: capo.v.nome});
+      if (A.ereditario) fatto(capo.v, 'persona', 'conErede', {x: x.v.nome}, true);
       vivi.push(x);
       return x;
     };
@@ -360,6 +426,8 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
         : persona(A.p, oggi - ce.intero(30, 60), 'rivale politico', descrivi('rivale'), {casa: A.capitale});
       if (colpo && A.ereditario) lega(prima.v, 'è genitore di', x.v);
       lega(x.v, 'contende il potere a', capo.v, {libera: true});
+      fatto(x.v, 'persona', colpo && A.ereditario ? 'pretendente' : 'rivale', {x: capo.v.nome, c: breve(x.casa)});
+      fatto(capo.v, 'persona', 'conRivale', {x: x.v.nome});
       vivi.push(x);
     }
     if (grande) {
@@ -367,18 +435,22 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
       const c = persona(stati[1].p, capo.nascita + ce.intero(-6, 1), 'consorte', descrivi('coniuge'), {casa: A.capitale});
       lega(c.v, 'è coniuge di', capo.v, {inizio: esatta(capo.nascita + 20)});
       for (const x of figli) lega(c.v, 'è genitore di', x.v);
+      fatto(c.v, 'persona', 'coniuge', {x: capo.v.nome});
       vivi.push(c);
       const morte = ce.intero(A.anno + 1, Math.max(A.anno + 1, Math.min(A.anno + 30, inizio)));
       A.fondatore = persona(A.p, A.anno - ce.intero(25, 45), A.carica, descrivi('fondatore'), {fine: esatta(morte)});
+      fatto(A.fondatore.v, 'persona', 'fondatore', {c: breve(A.capitale)}, true);
       lega(A.fondatore.v, 'guida', A.v, {inizio: esatta(A.anno), fine: esatta(morte)});
     }
   }
   const fatti = mondo.voci.filter(v => v.tipo === 'personaggio').length;
-  const figura = ce.mazzo([...FIGURE, ...G.figure]), legame = ce.mazzo(LEGAMI), bersaglio = ce.mazzo([...vivi]), dimora = ce.mazzo([...citta.keys()]);
+  const figura = ce.mazzo([...FIGURE, ...G.figure]), legame = ce.mazzo(Object.keys(LEGAMI)), bersaglio = ce.mazzo([...vivi]), dimora = ce.mazzo([...citta.keys()]);
   const altri = Array.from({length: N.personaggi - fatti}, () => {
     const k = dimora(), [sottotipo, sintesi] = figura();
     const x = persona(popoli[k % popoli.length], oggi - ce.intero(24, 65), sottotipo, sintesi, {casa: citta[k]});
-    lega(x.v, legame(), bersaglio().v, {libera: true});
+    const rel = legame(), altro = bersaglio().v;
+    lega(x.v, rel, altro, {libera: true});
+    x.v.sintesi += ` ${testi.riempi(ce.uno(LEGAMI[rel]), {x: altro.nome})}.`;
     return x;
   });
 
@@ -399,6 +471,7 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
     const v = voce({tipo: 'evento', sottotipo, nome: `${inizioNome} di ${citta[k].nome}`, sintesi, ...inAnno(circa(anno))});
     lega(v, 'si trova in', regioni[k]);
     lega(v, 'coinvolge', popoli[k].voce);
+    fatto(citta[k], 'citta', 'calamita', {anno});
     return v;
   };
 
@@ -423,10 +496,19 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
       const [chi, dove] = ct.mescola(popoli.keys()), anno = quando(250, 40), inizio = circa(anno), p = popoli[chi];
       lega(p.voce, 'vive in', regioni[dove], {inizio});
       lega(p.voce, 'parla', popoli[dove].l.voce, {inizio});
+      const c = breve(citta[chi]);
+      fatto(p.voce, 'popolo', 'partiti', {c});
+      fatto(popoli[dove].voce, 'popolo', 'ospiti', {p: gente(p)});
+      fatto(citta[chi], 'citta', 'esodo');
+      if (stati[chi]) fatto(stati[chi].v, 'stato', 'spopolamento', {c});
+      if (stati[dove]) fatto(stati[dove].v, 'stato', 'accoglienza', {c});
       return [calamita(chi, anno - ct.intero(0, 2)), evento('migrazione', citta[chi], inAnno(inizio), [p.voce, regioni[dove]], {a: gli(p.nome), luogo: regioni[chi]}), [stati[chi], stati[dove]]];
     },
     carestia() {
-      const s = ct.uno(stati), anno = quando(200, 15, s), fine = Math.min(anno + ct.intero(1, 3), oggi - 1);
+      const s = ct.uno(stati), anno = quando(200, 15, s), fine = Math.min(anno + ct.intero(1, 3), oggi - 1), c = breve(s.capitale);
+      fatto(s.v, 'stato', 'carestia', {c});
+      fatto(s.capitale, 'citta', 'carestia');
+      fatto(s.p.voce, 'popolo', 'affamati', {c});
       return [evento('carestia', s.capitale, {inizio: esatta(anno), fine: esatta(fine)}, [s.p.voce], {luogo: regioni[s.i]}), evento('tumulto', s.capitale, inAnno(conMese(fine)), [s.v], {a: conArticolo(s.v.nome)}), [s]];
     },
     // un centro minore passa da uno stato all'altro
@@ -439,12 +521,25 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
       legame.fine = esatta(fine);
       lega(b.v, 'controlla', c, {inizio: esatta(fine)});
       guerra = {v, pace, a, b, c, inizio, fine};
+      const parti = {...nomiDi(a, b), c: breve(c), anno: fine};
+      fatto(a.v, 'stato', 'guerraPersa', parti);
+      fatto(b.v, 'stato', 'guerraVinta', parti);
+      fatto(c, 'citta', 'passata', parti);
+      fatto(b.capitale, 'citta', 'pace', parti);
+      fatto(a.p.voce, 'popolo', 'divisi', parti);
+      fatto(a.capo.v, 'persona', 'rivincita', parti);
+      fatto(b.capo.v, 'persona', 'conquista', parti);
       return [v, pace, [a, b]];
     },
     // una capitale perduta e ripresa
     occupazione() {
       const [a, b] = coppia(stati), inizio = quando(150, 25, a, b), fine = Math.min(inizio + ct.intero(2, 20), oggi - 1), date = {inizio: esatta(inizio), fine: esatta(fine)};
       a.sede.fine = esatta(inizio);
+      const parti = {...nomiDi(a, b), c: breve(a.capitale), n: durata(inizio, fine)};
+      fatto(a.v, 'stato', 'occupata', parti);
+      fatto(b.v, 'stato', 'occupante', parti);
+      fatto(a.capitale, 'citta', 'occupata', parti);
+      fatto(a.p.voce, 'popolo', 'occupati', parti);
       lega(b.v, 'controlla', a.capitale, date);
       lega(a.v, 'controlla', a.capitale, {inizio: esatta(fine)});
       lega(a.v, 'è in conflitto con', b.v, date);
@@ -453,6 +548,11 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
     secessione() {
       const a = stati[figlio], b = stati[origine], anno = Math.max(a.anno - ct.intero(1, 3), b.anno);
       lega(a.v, 'deriva da', b.v);
+      const parti = {...nomiDi(a, b), c: breve(a.capitale)};
+      fatto(a.v, 'stato', 'figlio', parti);
+      fatto(b.v, 'stato', 'madre', parti);
+      fatto(a.capitale, 'citta', 'distacco', parti);
+      fatto(a.p.voce, 'popolo', 'liberi', parti);
       lega(b.v, 'controlla', regioni[figlio], {inizio: esatta(b.anno), fine: esatta(a.anno)});
       lega(b.v, 'controlla', a.capitale, {...b.dal(a.capitale), fine: esatta(a.anno)});
       return [evento('sollevazione', a.capitale, inAnno(esatta(anno)), [b.v, a.p.voce], nomiDi(a, b)), evento('secessione', a.capitale, inAnno(esatta(a.anno)), [a.v, b.v], nomiDi(a, b)), [a, b]];
@@ -462,22 +562,41 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
       const inizio = Math.min(Math.max(nuova.anno, s.anno) + ct.intero(1, 12), oggi - 1), fine = Math.min(inizio + ct.intero(1, 10), oggi - 1), date = {inizio: esatta(inizio), fine: esatta(fine)};
       lega(nuova.v, 'deriva da', vecchia.v);
       lega(s.v, 'è in conflitto con', nuova.v, date);
-      const dove = popoli.findIndex(p => p.fede === nuova);
+      const dove = popoli.findIndex(p => p.fede === nuova), c = breve(s.capitale);
+      fatto(s.v, 'stato', 'persecutore', {c});
+      fatto(s.capitale, 'citta', 'processi');
+      fatto(citta[dove], 'citta', 'scisma');
+      fatto(popoli[dove].voce, 'popolo', 'convertiti');
+      fatto(vecchia.v, 'religione', 'divisa', {c: breve(citta[dove])});
+      fatto(nuova.v, 'religione', 'nata', {c});
       return [evento('scisma', citta[dove], inAnno(esatta(nuova.anno)), [vecchia.v, nuova.v], {a: nuova.v.nome}), evento('persecuzione', s.capitale, date, [s.v, nuova.v], {a: nuova.v.nome, b: conArticolo(s.v.nome)}), [s]];
     },
     colpo() {
-      const d = inAnno(esatta(capo.inizio));
+      const d = inAnno(esatta(capo.inizio)), parti = {x: capo.v.nome, y: A.prima.v.nome};
+      fatto(A.v, 'stato', 'colpo', parti);
+      fatto(A.capitale, 'citta', 'presa', parti);
+      fatto(capo.v, 'persona', 'usurpatore', parti);
       return [evento('complotto', A.capitale, inAnno(esatta(capo.inizio - 1)), [capo.v]), evento('presa', A.capitale, d, [A.v, capo.v, A.prima.v], {a: conArticolo(A.v.nome)}), [A]];
     },
     // una contesa ancora aperta
     scoperta() {
       const {v, k} = ct.uno(siti), [a, b] = coppia([stati[k]]), anno = quando(60, 12, a, b), inizio = Math.min(anno + ct.intero(1, 5), oggi - 1);
       lega(a.v, 'è in conflitto con', b.v, {inizio: esatta(inizio)});
+      for (const [s, altro] of [[a, b], [b, a]]) {
+        const parti = {b: stato(altro), c: breve(v)};
+        fatto(s.v, 'stato', 'contesa', parti);
+        fatto(s.capo.v, 'persona', 'contesa', parti);
+      }
+      fatto(v, 'sito', 'conteso', {...nomiDi(a, b), anno});
       return [evento('scoperta', v, inAnno(conMese(anno)), []), evento('crisi', v, {inizio: esatta(inizio)}, [a.v, b.v], nomiDi(a, b)), [a, b]];
     },
     alleanza() {
       const [a, b] = coppia(stati), inizio = quando(180, 40, a, b), fine = Math.min(inizio + ct.intero(4, 40), oggi - 1);
       lega(a.v, 'è alleato di', b.v, {inizio: esatta(inizio), fine: esatta(fine)});
+      const parti = {...nomiDi(a, b), c: breve(b.capitale)};
+      fatto(a.v, 'stato', 'tradito', parti);
+      fatto(b.v, 'stato', 'traditore', parti);
+      fatto(a.capitale, 'citta', 'patto', parti);
       return [evento('patto', a.capitale, inAnno(esatta(inizio)), [a.v, b.v], nomiDi(a, b)), evento('rottura', b.capitale, inAnno(esatta(fine)), [a.v, b.v], nomiDi(a, b)), [a, b]];
     },
   };
@@ -500,10 +619,21 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
   const isolati = {
     giuramento: () => evento('giuramento', A.capitale, inAnno(conMese(A.anno)), [A.v, ...A.fondatore ? [A.fondatore.v] : []], {a: conArticolo(A.v.nome), luogo: regioni[0]}),
     // un fatto dubbio, sostenuto dallo stato che lo ha denunciato
-    congiura: () => evento('congiura', A.capitale, {...inAnno(esatta(oggi)), verita: 'incerto', secondo: [A.v.id]}, [capo.v, altri[0].v]),
+    congiura() {
+      fatto(A.v, 'stato', 'congiura', {c: breve(A.capitale)});
+      fatto(A.capitale, 'citta', 'congiura');
+      fatto(capo.v, 'persona', 'sospetto', {x: altri[0].v.nome});
+      return evento('congiura', A.capitale, {...inAnno(esatta(oggi)), verita: 'incerto', secondo: [A.v.id]}, [capo.v, altri[0].v]);
+    },
     calamita: () => calamita(0, quando(200, 15)),
-    battaglia: () => lega(evento('battaglia', guerra.a.capitale, inAnno(conMese(ct.intero(guerra.inizio, Math.max(guerra.inizio, guerra.fine - 1)))), [guerra.a.v, guerra.b.v]), 'fa parte di', guerra.v),
-    rivolta: () => lega(guerra.pace, 'ha causato', evento('rivolta', guerra.c, inAnno(esatta(Math.min(guerra.fine + ct.intero(1, 5), oggi))), [guerra.b.v])),
+    battaglia() {
+      fatto(guerra.a.capitale, 'citta', 'battaglia');
+      lega(evento('battaglia', guerra.a.capitale, inAnno(conMese(ct.intero(guerra.inizio, Math.max(guerra.inizio, guerra.fine - 1)))), [guerra.a.v, guerra.b.v]), 'fa parte di', guerra.v);
+    },
+    rivolta() {
+      fatto(guerra.c, 'citta', 'rivolta');
+      lega(guerra.pace, 'ha causato', evento('rivolta', guerra.c, inAnno(esatta(Math.min(guerra.fine + ct.intero(1, 5), oggi))), [guerra.b.v]));
+    },
   };
   const possibili = ['giuramento', ...colpo ? [] : ['congiura'], ...trame.includes('esodo') ? [] : ['calamita'], ...guerra ? ['battaglia', 'rivolta'] : []];
   for (const nome of ct.mescola(possibili).slice(0, N.eventi - N.miti - 2 * N.trame)) isolati[nome]();
@@ -512,5 +642,9 @@ function aggiungiStoria({mondo, voce, lega, caso, nomi, G, E, N, oggi, primoAnno
   if (grande && ct.prob(.6)) {
     const [a, b] = coppia(stati);
     lega(a.v, 'fa parte di', b.v, {inizio: circa(quando(200, 20, a, b))});
+    fatto(a.v, 'stato', 'dipendente', nomiDi(a, b));
+    fatto(b.v, 'stato', 'protettore', nomiDi(a, b));
+    fatto(a.capo.v, 'persona', 'vassallo', {x: b.capo.v.nome});
+    fatto(b.capo.v, 'persona', 'signore', {x: a.capo.v.nome});
   }
 }

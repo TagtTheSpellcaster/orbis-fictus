@@ -1,7 +1,7 @@
 // Uso offline. Prodotto da build.py: il nome della cache cambia a ogni versione.
 // L'origine è condivisa con altre app: qui si toccano solo le cache con il prefisso di Orbis Fictus.
 const PREFISSO = 'orbis-fictus-';
-const CACHE = PREFISSO + '0.6.0-04598a63';
+const CACHE = PREFISSO + '0.7.0-5c88e849';
 const PAGINA = new URL('index.html', self.registration.scope).href;
 
 self.addEventListener('install', e => e.waitUntil((async () => {

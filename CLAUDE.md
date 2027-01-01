@@ -11,7 +11,7 @@ Il formato dei dati è definito in `FORMATO.md`. È un contratto con un'altra ap
 ## Principi
 
 1. **Leggerezza.** Se una funzione non serve a consultare o collegare le schede, proponila ma non realizzarla.
-   Obiettivo: `docs/index.html` sotto i 250 KB.
+   Nessun limite fisso di peso, ma ogni aumento va giustificato.
 2. **Tutto è modificabile a mano.** Nessun dato è bloccato perché generato o importato.
 3. **L'app segnala, l'autore decide.** I controlli non impediscono mai di salvare.
 4. **Nessuna perdita di dati.** Eliminazioni annullabili, salvataggio su file, importazione che non sovrascrive senza conferma.

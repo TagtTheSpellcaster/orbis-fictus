@@ -240,6 +240,9 @@ export const BIOMI = {
       ['colline', 'Colli di {n}', 'Alture basse, solcate da molti fiumi.'],
       ['costa', 'Costa di {n}', 'Insenature frastagliate e pascoli battuti dal vento.'],
       ['regione', '{n}', 'Foreste di querce interrotte da brughiere.'],
+      ['collina boscosa', 'Boschi di {n}', 'Faggi e castagni, con radure coltivate da generazioni.'],
+      ['bassopiano', 'Bassa di {n}', 'Campi stretti tra siepi e canali, sotto un cielo quasi sempre coperto.'],
+      ['penisola', 'Capo di {n}', 'Lingua di terra ventosa, con il mare visibile da entrambi i lati.'],
     ],
     natura: [
       ['fiume', 'Fiume {n}', 'Navigabile per lunghi tratti; le piene di primavera ne cambiano il corso.'],
@@ -248,10 +251,12 @@ export const BIOMI = {
       ['valico', 'Passo di {n}', 'Unico passaggio tra due versanti, chiuso dalla neve per un terzo dell’anno.'],
       ['brughiera', 'Brughiera di {n}', 'Terra povera e aperta, attraversata in fretta.'],
       ['scogliera', 'Scogliere di {n}', 'Bianche e friabili: ogni anno il mare ne prende un pezzo.'],
+      ['sorgente', 'Fonte di {n}', 'Non gela e non si intorbida: chi litiga vi viene a giurare.'],
+      ['palude', 'Acque di {n}', 'Bonificata tre volte, tornata palude tre volte.'],
     ],
     calamita: ['alluvione', 'Piena', 'L’acqua coprì i campi per settimane e portò via i raccolti.'],
-    risorse: ['legname', 'caccia al cervo', 'pesca di fiume', 'miele', 'allevamento'], risorseModerne: ['agricoltura intensiva', 'legname', 'vigneti', 'allevamento'],
-    vite: ['Cacciatori dei boschi', 'Pastori di collina', 'Pescatori di fiume', 'Boscaioli e carpentieri'],
+    risorse: ['legname', 'caccia al cervo', 'pesca di fiume', 'miele', 'allevamento', 'orzo e segale', 'lana', 'sidro'], risorseModerne: ['agricoltura intensiva', 'legname', 'vigneti', 'allevamento', 'latticini', 'birra', 'legno lavorato'],
+    vite: ['Cacciatori dei boschi', 'Pastori di collina', 'Pescatori di fiume', 'Boscaioli e carpentieri', 'Allevatori di pecore', 'Coltivatori di orzo', 'Carbonai'],
     mesi: 'Gelo Neve Disgelo Gemma Pioggia Fiore Erba Luce Fieno Spiga Frutto Foglia Nebbia Brina Buio'},
   desertico: {nome: 'Desertico', pianeta: 'pianeta desertico',
     regioni: [
@@ -260,6 +265,9 @@ export const BIOMI = {
       ['oasi', 'Oasi di {n}', 'Macchie di verde vicine tra loro, separate da sabbie instabili.'],
       ['bassopiano', 'Piana di {n}', 'Distese di sale abbaglianti, senza ombra.'],
       ['regione', '{n}', 'Letti di fiumi asciutti che si riempiono in un’ora.'],
+      ['tavolato', 'Tavole di {n}', 'Rocce piatte e rosse, tagliate da gole profonde.'],
+      ['steppa arida', 'Margini di {n}', 'Arbusti e pascoli magri, dove il deserto avanza di un passo all’anno.'],
+      ['depressione', 'Conca di {n}', 'Terra più bassa del mare, rovente anche di notte.'],
     ],
     natura: [
       ['fiume stagionale', 'Letto di {n}', 'Asciutto quasi sempre; quando si riempie travolge ogni cosa.'],
@@ -268,10 +276,12 @@ export const BIOMI = {
       ['canyon', 'Gola di {n}', 'L’unica ombra in giorni di cammino.'],
       ['pozzo', 'Pozzo di {n}', 'Non si è mai prosciugato, a memoria di chi ne beve.'],
       ['altura', 'Dente di {n}', 'Roccia isolata che serve da riferimento a chi viaggia.'],
+      ['foresta pietrificata', 'Tronchi di {n}', 'Alberi diventati roccia, ancora in piedi.'],
+      ['sorgente nascosta', 'Acque di {n}', 'La posizione si tramanda a voce, e mai a una persona sola.'],
     ],
     calamita: ['siccità', 'Siccità', 'I pozzi si prosciugarono uno dopo l’altro, i più antichi per ultimi.'],
-    risorse: ['sale', 'datteri', 'allevamento di dromedari', 'pietre dure', 'incenso'], risorseModerne: ['estrazione di sale', 'energia solare', 'minerali rari', 'acqua di falda'],
-    vite: ['Nomadi delle dune', 'Custodi di pozzi', 'Allevatori di dromedari', 'Raccoglitori di sale'],
+    risorse: ['sale', 'datteri', 'allevamento di dromedari', 'pietre dure', 'incenso', 'rame', 'tinture', 'vetro del deserto'], risorseModerne: ['estrazione di sale', 'energia solare', 'minerali rari', 'acqua di falda', 'vetro e silicio', 'turismo del deserto', 'fosfati'],
+    vite: ['Nomadi delle dune', 'Custodi di pozzi', 'Allevatori di dromedari', 'Raccoglitori di sale', 'Carovanieri', 'Coltivatori delle oasi', 'Cercatori di pietre'],
     mesi: 'Brina Sorgente Germoglio Dattero Vento Polvere Fornace Miraggio Sete Cenere Ombra Nube Pozzo Stella'},
   artico: {nome: 'Artico', pianeta: 'pianeta ghiacciato',
     regioni: [
@@ -280,6 +290,9 @@ export const BIOMI = {
       ['altopiano ghiacciato', 'Ghiacci di {n}', 'Colline di neve compatta e venti che non cessano.'],
       ['banchisa abitata', 'Banchisa di {n}', 'Lastre che si aprono e si richiudono con le correnti.'],
       ['regione', '{n}', 'Ghiaccio perenne e poche settimane di fiori.'],
+      ['taiga', 'Selva di {n}', 'Conifere basse e neve per otto mesi.'],
+      ['arcipelago di ghiaccio', 'Isole di {n}', 'Scogli bianchi tra acque nere, raggiungibili solo in estate.'],
+      ['valle glaciale', 'Valle di {n}', 'Scavata dai ghiacci e riparata dal vento, quindi contesa.'],
     ],
     natura: [
       ['ghiacciaio', 'Ghiacciaio di {n}', 'Avanza lentamente e restituisce ciò che ha inghiottito secoli fa.'],
@@ -288,10 +301,12 @@ export const BIOMI = {
       ['sorgente calda', 'Fonti di {n}', 'Vapore visibile a grande distanza: il solo luogo dove il terreno non gela.'],
       ['lago ghiacciato', 'Lago {n}', 'Sotto il ghiaccio si intravedono luci in movimento.'],
       ['vulcano', 'Monte {n}', 'Fuma sotto la neve; le eruzioni sciolgono intere vallate.'],
+      ['crepaccio', 'Crepaccio di {n}', 'Se ne ignora il fondo; le voci vi tornano dopo troppo tempo.'],
+      ['distesa', 'Bianco di {n}', 'Senza riferimenti: ci si orienta ascoltando il vento.'],
     ],
     calamita: ['gelo', 'Lungo Inverno', 'Il disgelo non arrivò, e le scorte finirono prima della neve.'],
-    risorse: ['caccia alla foca', 'pellicce', 'pesca sotto il ghiaccio', 'avorio di tricheco', 'allevamento di renne'], risorseModerne: ['pesca d’altura', 'estrazione mineraria', 'gas naturale', 'energia geotermica'],
-    vite: ['Cacciatori di foche', 'Allevatori di renne', 'Pescatori dei fiordi', 'Viaggiatori della banchisa'],
+    risorse: ['caccia alla foca', 'pellicce', 'pesca sotto il ghiaccio', 'avorio di tricheco', 'allevamento di renne', 'olio di pesce', 'ossa di balena', 'legna portata dal mare'], risorseModerne: ['pesca d’altura', 'estrazione mineraria', 'gas naturale', 'energia geotermica', 'ricerca scientifica', 'pesce congelato', 'trasporti polari'],
+    vite: ['Cacciatori di foche', 'Allevatori di renne', 'Pescatori dei fiordi', 'Viaggiatori della banchisa', 'Conduttori di slitte', 'Pescatori sotto il ghiaccio', 'Cacciatori di pellicce'],
     mesi: 'Notte Aurora Bufera Ghiaccio Corvo Ritorno Crepa Disgelo Sole Renna Bacca Vento Neve Crepuscolo'},
   tropicale: {nome: 'Tropicale', pianeta: 'pianeta tropicale',
     regioni: [
@@ -300,6 +315,9 @@ export const BIOMI = {
       ['bacino fluviale', 'Bacino di {n}', 'Pianure che si allagano per mesi.'],
       ['altopiano', 'Altopiano di {n}', 'Alture coperte di nuvole e cascate.'],
       ['regione', '{n}', 'Radure circondate da alberi altissimi.'],
+      ['giungla collinare', 'Colli di {n}', 'Terrazze coltivate strappate alla foresta, che se le riprende appena può.'],
+      ['delta', 'Foci di {n}', 'Cento canali torbidi, ognuno con un nome diverso.'],
+      ['savana', 'Savana di {n}', 'Erba alta e alberi radi, in attesa delle piogge.'],
     ],
     natura: [
       ['fiume', 'Fiume {n}', 'Largo e lento: nella stagione delle piogge non se ne vede l’altra riva.'],
@@ -308,10 +326,12 @@ export const BIOMI = {
       ['mangrovieto', 'Mangrovie di {n}', 'Dedalo di canali dove solo chi vi è nato sa orientarsi.'],
       ['vulcano', 'Monte {n}', 'Le pendici sono fertilissime e nessuno vi costruisce due volte.'],
       ['radura', 'Radura di {n}', 'Nessun albero vi ricresce, e gli animali la evitano.'],
+      ['lago', 'Lago {n}', 'Coperto di ninfee così fitte da sembrare terra.'],
+      ['albero sacro', 'Albero di {n}', 'Così grande che sotto i rami si tiene un mercato.'],
     ],
     calamita: ['tempesta', 'Uragano', 'Abbatté la foresta fino all’orizzonte e riempì i pozzi di fango.'],
-    risorse: ['frutta', 'legni pregiati', 'spezie', 'piante medicinali', 'piume variopinte'], risorseModerne: ['piantagioni', 'legni pregiati', 'piante medicinali', 'gomma'],
-    vite: ['Coltivatori delle radure', 'Pescatori dei grandi fiumi', 'Raccoglitori di piante medicinali', 'Cacciatori della foresta'],
+    risorse: ['frutta', 'legni pregiati', 'spezie', 'piante medicinali', 'piume variopinte', 'cacao', 'resine', 'coloranti'], risorseModerne: ['piantagioni', 'legni pregiati', 'piante medicinali', 'gomma', 'frutta da esportazione', 'farmaceutica', 'pesca fluviale'],
+    vite: ['Coltivatori delle radure', 'Pescatori dei grandi fiumi', 'Raccoglitori di piante medicinali', 'Cacciatori della foresta', 'Costruttori di palafitte', 'Coltivatori di terrazze', 'Raccoglitori di miele'],
     mesi: 'Nube Tuono Pioggia Piena Radice Fango Orchidea Uccello Frutto Sole Resina Seme Vento Felce'},
   steppa: {nome: 'Steppa', pianeta: 'pianeta di praterie',
     regioni: [
@@ -320,6 +340,9 @@ export const BIOMI = {
       ['altopiano', 'Altopiano di {n}', 'Terre aperte dove il vento cancella le tracce.'],
       ['colline', 'Colli di {n}', 'Alture erbose segnate da antichi tumuli.'],
       ['regione', '{n}', 'Fiumi poco profondi e orizzonti lunghissimi.'],
+      ['prateria umida', 'Prati di {n}', 'Erba e acquitrini, con stormi che oscurano il sole.'],
+      ['terre erose', 'Terre di {n}', 'Argilla nuda scolpita dalle piogge, dove nulla resta a lungo.'],
+      ['margine boscoso', 'Margini di {n}', 'Ultimi alberi prima dell’erba: qui finiscono le strade.'],
     ],
     natura: [
       ['fiume', 'Fiume {n}', 'Poco profondo, si guada ovunque tranne dove servirebbe.'],
@@ -328,10 +351,12 @@ export const BIOMI = {
       ['gola', 'Gola di {n}', 'Spaccatura invisibile finché non si è sul bordo.'],
       ['prateria', 'Prateria di {n}', 'Pascolo conteso: nessuno può restarvi per più di una stagione.'],
       ['altura', 'Colle di {n}', 'Unico rilievo della zona, usato per accendervi i segnali.'],
+      ['pozza', 'Abbeverata di {n}', 'Vi si incontrano mandrie nemiche, e per tradizione non si combatte.'],
+      ['roccia incisa', 'Pietra di {n}', 'Coperta di segni che ogni popolo legge a modo suo.'],
     ],
     calamita: ['incendio', 'Grande Incendio', 'Il fuoco corse più veloce dei cavalli e non lasciò pascoli.'],
-    risorse: ['cavalli', 'lana', 'carne essiccata', 'pelli', 'latte fermentato'], risorseModerne: ['cereali', 'allevamento estensivo', 'energia eolica', 'lana'],
-    vite: ['Cavalieri nomadi', 'Allevatori di grandi mandrie', 'Pastori che si spostano con le stagioni', 'Cacciatori di branchi selvatici'],
+    risorse: ['cavalli', 'lana', 'carne essiccata', 'pelli', 'latte fermentato', 'feltro', 'formaggio secco', 'finimenti'], risorseModerne: ['cereali', 'allevamento estensivo', 'energia eolica', 'lana', 'carne in scatola', 'girasoli', 'cuoio'],
+    vite: ['Cavalieri nomadi', 'Allevatori di grandi mandrie', 'Pastori che si spostano con le stagioni', 'Cacciatori di branchi selvatici', 'Addestratori di cavalli', 'Tessitori di feltro', 'Guide delle praterie'],
     mesi: 'Gelo Lupo Vento Puledro Erba Fiore Mandria Sole Fuoco Paglia Migrazione Falco Tumulo Neve'},
   montano: {nome: 'Montano', pianeta: 'pianeta montuoso',
     regioni: [
@@ -340,6 +365,9 @@ export const BIOMI = {
       ['altopiano', 'Altopiano di {n}', 'Distese ventose circondate da pareti di roccia.'],
       ['gole', 'Gole di {n}', 'Fenditure profonde dove i fiumi non si vedono, si sentono.'],
       ['regione', '{n}', 'Cime innevate e valli strette.'],
+      ['massiccio', 'Massiccio di {n}', 'Un solo blocco di roccia, visibile da ogni terra vicina.'],
+      ['pendii boscosi', 'Pendici di {n}', 'Abeti fitti fino al limite della neve.'],
+      ['conca', 'Conca di {n}', 'Prati verdi chiusi tra le vette, con una sola strada per uscirne.'],
     ],
     natura: [
       ['cima', 'Monte {n}', 'La vetta più alta: chi l’ha raggiunta non è d’accordo su cosa si veda.'],
@@ -348,10 +376,12 @@ export const BIOMI = {
       ['ghiacciaio', 'Ghiacciaio di {n}', 'Alimenta tutti i fiumi della zona e si sta ritirando.'],
       ['lago', 'Lago {n}', 'Colmo d’acqua scura, nato da una frana.'],
       ['gola', 'Gola di {n}', 'Vi passa a stento un uomo; il vento vi suona come una voce.'],
+      ['cascata', 'Salto di {n}', 'D’inverno gela e si può scalare; non tutti tornano a raccontarlo.'],
+      ['pietraia', 'Pietraia di {n}', 'Ciò che resta di un villaggio, secondo chi vive a valle.'],
     ],
     calamita: ['frana', 'Frana', 'Una parete cedette e il fiume, sbarrato, sommerse la valle.'],
-    risorse: ['pietra da taglio', 'formaggio di capra', 'cristalli', 'allevamento di capre', 'legname d’alta quota'], risorseModerne: ['miniere', 'energia idroelettrica', 'pietra da taglio', 'legname'],
-    vite: ['Pastori d’alta quota', 'Scalpellini', 'Guide dei valichi', 'Cacciatori di stambecchi'],
+    risorse: ['pietra da taglio', 'formaggio di capra', 'cristalli', 'allevamento di capre', 'legname d’alta quota', 'argento', 'erbe d’alta quota', 'lana di capra'], risorseModerne: ['miniere', 'energia idroelettrica', 'pietra da taglio', 'legname', 'turismo di montagna', 'acque minerali', 'orologeria'],
+    vite: ['Pastori d’alta quota', 'Scalpellini', 'Guide dei valichi', 'Cacciatori di stambecchi', 'Minatori di superficie', 'Costruttori di ponti', 'Raccoglitori di erbe'],
     mesi: 'Valanga Gelo Aquila Disgelo Torrente Sentiero Pascolo Vetta Tuono Cristallo Larice Nebbia Neve Silenzio'},
   arcipelago: {nome: 'Arcipelago', pianeta: 'pianeta oceanico',
     regioni: [
@@ -360,6 +390,9 @@ export const BIOMI = {
       ['atollo', 'Atollo di {n}', 'Barriere coralline attorno ad acque calme.'],
       ['gruppo di isole', 'Scogli di {n}', 'Rocce e lagune, collegate dalla bassa marea.'],
       ['isola', '{n}', 'Coste alte, pochi approdi e correnti violente.'],
+      ['isola maggiore', 'Isola di {n}', 'Montagne all’interno, villaggi soltanto sulla costa.'],
+      ['isole basse', 'Secche di {n}', 'Sabbia e palme, a un passo dall’essere sommerse.'],
+      ['catena di isole', 'Catena di {n}', 'Cime di una montagna sommersa, in fila fino all’orizzonte.'],
     ],
     natura: [
       ['stretto', 'Stretto di {n}', 'Le correnti lo rendono praticabile due volte al giorno.'],
@@ -368,10 +401,12 @@ export const BIOMI = {
       ['barriera', 'Barriera di {n}', 'Protegge dalle tempeste e affonda chi non la conosce.'],
       ['gorgo', 'Gorgo di {n}', 'Compare senza preavviso, sempre nello stesso punto.'],
       ['grotta marina', 'Grotta di {n}', 'Accessibile solo con la marea più bassa dell’anno.'],
+      ['relitto', 'Scafo di {n}', 'Arenato da sempre; nessuno riconosce il tipo di nave.'],
+      ['isola deserta', 'Isola di {n}', 'Ha acqua e frutti in abbondanza, e nessuno ci resta.'],
     ],
     calamita: ['maremoto', 'Maremoto', 'Il mare si ritirò a lungo, poi tornò tutto insieme.'],
-    risorse: ['pesca', 'perle', 'sale marino', 'corallo', 'noci di cocco'], risorseModerne: ['pesca d’altura', 'cantieri navali', 'energia delle maree', 'alghe'],
-    vite: ['Navigatori', 'Pescatori di perle', 'Costruttori di barche', 'Pescatori di laguna'],
+    risorse: ['pesca', 'perle', 'sale marino', 'corallo', 'noci di cocco', 'tartarughe', 'legno di palma', 'spugne'], risorseModerne: ['pesca d’altura', 'cantieri navali', 'energia delle maree', 'alghe', 'turismo di mare', 'acquacoltura', 'noleggio di navi'],
+    vite: ['Navigatori', 'Pescatori di perle', 'Costruttori di barche', 'Pescatori di laguna', 'Raccoglitori di spugne', 'Traghettatori', 'Coltivatori di isole minori'],
     mesi: 'Burrasca Marea Vela Corallo Tartaruga Bonaccia Sole Perla Laguna Rete Corrente Tempesta Scoglio Faro'},
   palude: {nome: 'Palude', pianeta: 'pianeta paludoso',
     regioni: [
@@ -380,6 +415,9 @@ export const BIOMI = {
       ['pianura alluvionale', 'Bassure di {n}', 'Il corso dei fiumi cambia dopo ogni piena.'],
       ['torbiera', 'Torbe di {n}', 'Isolotti di terra scura collegati da passerelle.'],
       ['regione', '{n}', 'Boschi allagati dove la terra ferma è un lusso.'],
+      ['laguna', 'Laguna di {n}', 'Acqua salmastra, dune basse e voci che arrivano da lontano.'],
+      ['terre basse', 'Terre di {n}', 'Campi sotto il livello dei fiumi, difesi da argini malandati.'],
+      ['foresta umida', 'Ontani di {n}', 'Radici esposte e acqua nera tra un tronco e l’altro.'],
     ],
     natura: [
       ['acquitrino', 'Acquitrino di {n}', 'I fuochi che vi si vedono di notte non sono lanterne.'],
@@ -388,10 +426,12 @@ export const BIOMI = {
       ['bosco allagato', 'Bosco di {n}', 'Vi si passa soltanto in barca, e in silenzio.'],
       ['canneto', 'Canneto di {n}', 'Così fitto che vi si può scomparire a pochi passi dalla riva.'],
       ['isolotto', 'Dosso di {n}', 'Unica terra asciutta durante le piene, e quindi mai disabitata.'],
+      ['stagno', 'Stagno di {n}', 'Non riflette la luna, e nessuno ne parla volentieri.'],
+      ['argine antico', 'Argine di {n}', 'Più vecchio di ogni popolo della zona; regge ancora.'],
     ],
     calamita: ['epidemia', 'Febbre', 'Salì dalle acque ferme e svuotò interi abitati.'],
-    risorse: ['torba', 'pesca di anguille', 'vimini', 'erbe palustri', 'caccia agli uccelli d’acqua'], risorseModerne: ['torba', 'risaie', 'allevamento di pesci', 'gas di palude'],
-    vite: ['Pescatori di anguille', 'Barcaioli', 'Tagliatori di torba', 'Raccoglitori di erbe palustri'],
+    risorse: ['torba', 'pesca di anguille', 'vimini', 'erbe palustri', 'caccia agli uccelli d’acqua', 'canne', 'sanguisughe medicinali', 'ferro di palude'], risorseModerne: ['torba', 'risaie', 'allevamento di pesci', 'gas di palude', 'bonifiche', 'vivai', 'carta di canna'],
+    vite: ['Pescatori di anguille', 'Barcaioli', 'Tagliatori di torba', 'Raccoglitori di erbe palustri', 'Cacciatori di uccelli', 'Intrecciatori di vimini', 'Costruttori di argini'],
     mesi: 'Nebbia Ghiaccio Piena Fango Canna Rana Giunco Airone Afa Zanzara Loto Anguilla Torba Pioggia'},
   misto: {nome: 'Misto'},
 };
@@ -400,25 +440,25 @@ export const BIOMI = {
 
 // Uno per fascia. `attivita` completa «Vive di …», `note` lo segue dopo il punto e virgola.
 export const INSEDIAMENTI = [
-  {attivita: ['scambio di selce', 'raccolta', 'concia delle pelli', 'lavorazione dell’osso'],
-    note: ['si sposta quando la selvaggina scarseggia', 'le pareti dipinte raccontano la sua storia', 'il fuoco comune non viene mai spento', 'ogni inverno accoglie i gruppi vicini', 'un tabù vieta di dormirvi con la luna nuova', 'nessuno ricorda chi vi arrivò per primo', 'due famiglie se ne contendono la guida', 'una sepoltura recente ne ha diviso gli abitanti']},
-  {attivita: ['ceramica', 'metallo fuso', 'tributi', 'commercio per nave o carovana'],
-    note: ['le porte si chiudono al tramonto senza eccezioni', 'un magistrato corrotto ne vende le cariche', 'i magazzini sono pieni e la gente ha fame', 'il porto o il mercato vale più del palazzo', 'gli schiavi sono più dei liberi e lo sanno', 'è già stata rasa al suolo e ricostruita due volte', 'ogni quartiere venera un protettore diverso', 'le mura sono incomplete da una generazione']},
-  {attivita: ['tessitura', 'pedaggi', 'mercato settimanale', 'lavoro delle botteghe'],
-    note: ['le corporazioni contano più di chi governa', 'ospita esuli che nessun altro vuole', 'le tasse sono raddoppiate in tre anni', 'una reliquia contesa vi attira pellegrini', 'le famiglie più ricche non si parlano da decenni', 'il ponte è l’unico per molte miglia', 'gode di privilegi antichi, scritti su un documento smarrito', 'di notte comandano i contrabbandieri']},
-  {attivita: ['industria pesante', 'commercio ferroviario', 'finanza', 'manifatture'],
-    note: ['i quartieri operai sono pronti allo sciopero', 'un solo proprietario possiede metà delle case', 'il giornale locale pubblica ciò che altri tacciono', 'l’aria è irrespirabile per un mese all’anno', 'cresce più in fretta delle sue strade', 'il vecchio centro è destinato alla demolizione', 'la polizia risponde a interessi privati', 'la popolazione è dimezzata dopo la chiusura delle fabbriche']},
-  {attivita: ['servizi di rete', 'robotica', 'ricerca genetica', 'riciclo di materiali'],
-    note: ['i sistemi automatici decidono chi può entrare', 'i livelli inferiori non compaiono sulle mappe', 'l’energia viene razionata senza spiegazioni', 'un’azienda vi esercita anche la giustizia', 'la rete locale è isolata per scelta', 'i registri anagrafici sono stati alterati', 'è stata progettata per un decimo degli abitanti', 'la manutenzione è affidata a macchine non più controllate']},
+  {attivita: ['scambio di selce', 'raccolta', 'concia delle pelli', 'lavorazione dell’osso', 'scambio di conchiglie', 'intreccio di fibre', 'affumicatura della carne', 'lavorazione dell’ocra', 'allevamento di cani'],
+    note: ['si sposta quando la selvaggina scarseggia', 'le pareti dipinte raccontano la sua storia', 'il fuoco comune non viene mai spento', 'ogni inverno accoglie i gruppi vicini', 'un tabù vieta di dormirvi con la luna nuova', 'nessuno ricorda chi vi arrivò per primo', 'due famiglie se ne contendono la guida', 'una sepoltura recente ne ha diviso gli abitanti', 'chi ruba il fuoco ne viene allontanato per sempre', 'i morti riposano sotto il pavimento delle capanne', 'una pietra al centro non può essere toccata', 'vi si decidono i matrimoni di tutta la zona', 'd’estate resta quasi senza abitanti', 'il sentiero che vi arriva è segnato da teschi di animali', 'gli anziani ne cambiano il nome dopo ogni disgrazia', 'di notte qualcuno gira intorno ai ripari, e non è mai stato visto', 'chi vi nasce durante una tempesta ha diritto a parlare per primo']},
+  {attivita: ['ceramica', 'metallo fuso', 'tributi', 'commercio per nave o carovana', 'tessuti tinti', 'olio e vino', 'cantieri navali o carri', 'mercato di prigionieri', 'offerte ai templi'],
+    note: ['le porte si chiudono al tramonto senza eccezioni', 'un magistrato corrotto ne vende le cariche', 'i magazzini sono pieni e la gente ha fame', 'il porto o il mercato vale più del palazzo', 'gli schiavi sono più dei liberi e lo sanno', 'è già stata rasa al suolo e ricostruita due volte', 'ogni quartiere venera un protettore diverso', 'le mura sono incomplete da una generazione', 'un tempio riscuote più di chi governa', 'sotto le strade corre una rete di cisterne dimenticate', 'una legge incisa nella piazza non viene più applicata', 'i veterani vi hanno ricevuto terre che appartenevano ad altri', 'le statue hanno tutte il volto scalpellato', 'chi arriva deve lasciare le armi a un custode', 'un’epidemia recente ne ha svuotato un quartiere intero', 'le famiglie fondatrici votano ancora due volte', 'vi si parla più la lingua dei mercanti che quella del luogo']},
+  {attivita: ['tessitura', 'pedaggi', 'mercato settimanale', 'lavoro delle botteghe', 'tintorie', 'conio di monete', 'fiera annuale', 'locande e stalle', 'copiatura di libri'],
+    note: ['le corporazioni contano più di chi governa', 'ospita esuli che nessun altro vuole', 'le tasse sono raddoppiate in tre anni', 'una reliquia contesa vi attira pellegrini', 'le famiglie più ricche non si parlano da decenni', 'il ponte è l’unico per molte miglia', 'gode di privilegi antichi, scritti su un documento smarrito', 'di notte comandano i contrabbandieri', 'l’orologio della torre è fermo e nessuno vuole ripararlo', 'un incendio ne ha distrutto l’archivio, al momento giusto per qualcuno', 'chi vi resta un anno e un giorno non può più essere reclamato da un padrone', 'il mulino appartiene a chi nessuno osa nominare', 'le campane suonano un’ora in più, per un voto antico', 'un assedio ne ha lasciato le mura rattoppate con pietre tombali', 'la giustizia costa cara, e per questo è molto rapida', 'sotto le cantine corrono gallerie che nessuno ha mai misurato', 'due santuari vantano la stessa reliquia']},
+  {attivita: ['industria pesante', 'commercio ferroviario', 'finanza', 'manifatture', 'stamperie', 'cantieri', 'conserve alimentari', 'turismo', 'commercio all’ingrosso'],
+    note: ['i quartieri operai sono pronti allo sciopero', 'un solo proprietario possiede metà delle case', 'il giornale locale pubblica ciò che altri tacciono', 'l’aria è irrespirabile per un mese all’anno', 'cresce più in fretta delle sue strade', 'il vecchio centro è destinato alla demolizione', 'la polizia risponde a interessi privati', 'la popolazione è dimezzata dopo la chiusura delle fabbriche', 'il fiume cambia colore secondo il giorno della settimana', 'un’esplosione mai chiarita ha lasciato un vuoto al centro', 'chi può permetterselo vive sulle alture, sopra il fumo', 'la stazione è sproporzionata rispetto al numero dei passeggeri', 'il monumento principale è dedicato a una persona mai esistita', 'ogni elezione finisce con lo stesso risultato', 'gli affitti raddoppiano e le case restano vuote', 'i tunnel sotto la città sono più estesi di quanto dicano i documenti', 'ha due squadre, due giornali e due versioni di ogni fatto']},
+  {attivita: ['servizi di rete', 'robotica', 'ricerca genetica', 'riciclo di materiali', 'coltivazioni verticali', 'produzione di energia', 'assistenza medica a pagamento', 'addestramento di intelligenze artificiali', 'turismo virtuale'],
+    note: ['i sistemi automatici decidono chi può entrare', 'i livelli inferiori non compaiono sulle mappe', 'l’energia viene razionata senza spiegazioni', 'un’azienda vi esercita anche la giustizia', 'la rete locale è isolata per scelta', 'i registri anagrafici sono stati alterati', 'è stata progettata per un decimo degli abitanti', 'la manutenzione è affidata a macchine non più controllate', 'il cielo è uno schermo, e da mesi ha un difetto', 'i residenti pagano in tempo di calcolo', 'metà della popolazione è in sonno artificiale', 'un settore è in quarantena da prima che vi nascesse chi lo sorveglia', 'ogni finestra mostra un panorama diverso e falso', 'i droni delle consegne sanno più della polizia', 'la gravità o la corrente vengono ridotte per risparmiare', 'chi non ha un identificativo può vivervi, ma non risulta', 'i fondatori hanno lasciato istruzioni che nessuno sa più leggere']},
 ];
 
 // Sintesi di continenti e simili: prima e dopo le esplorazioni complete
 export const RADICI = {
-  antiche: ['Terra conosciuta solo in parte: l’interno è affidato ai racconti.', 'Il mondo noto ai suoi abitanti; oltre le coste le mappe tacciono.', 'Terra vasta e divisa, che nessun potere ha mai unito.'],
-  moderne: ['Interamente mappato, ma non altrettanto pacificato.', 'Collegato da rotte regolari e diviso da vecchi rancori.', 'Terra vasta, dove le distanze contano più dei confini.'],
-  stellari: ['Sistema stabile, colonizzato in più ondate.', 'Crocevia di rotte: chi lo controlla decide i pedaggi.', 'Sistema periferico, ricco di materie prime e povero di leggi.'],
+  antiche: ['Terra conosciuta solo in parte: l’interno è affidato ai racconti.', 'Il mondo noto ai suoi abitanti; oltre le coste le mappe tacciono.', 'Terra vasta e divisa, che nessun potere ha mai unito.', 'Terra antica, che ha già visto finire più di un mondo.', 'Grande quanto basta perché due guerre vi si combattano senza incontrarsi.', 'Terra attraversata da strade di cui nessuno ricorda i costruttori.'],
+  moderne: ['Interamente mappato, ma non altrettanto pacificato.', 'Collegato da rotte regolari e diviso da vecchi rancori.', 'Terra vasta, dove le distanze contano più dei confini.', 'Terra misurata al passo, eppure piena di luoghi che le mappe omettono.', 'Ricco al centro, dimenticato ai margini.', 'Unito dai commerci e diviso da tutto il resto.'],
+  stellari: ['Sistema stabile, colonizzato in più ondate.', 'Crocevia di rotte: chi lo controlla decide i pedaggi.', 'Sistema periferico, ricco di materie prime e povero di leggi.', 'Sistema antico, con una stella che si sta lentamente spegnendo.', 'Sistema affollato, dove le orbite migliori sono ereditarie.', 'Sistema di frontiera: le comunicazioni arrivano in ritardo, gli ordini pure.'],
 };
-export const PIANETI = ['Atmosfera respirabile.', 'Gravità leggermente ridotta.', 'Giornate lunghissime.', 'Due lune e maree violente.', 'Terraformazione incompleta.', 'Orbita eccentrica, stagioni estreme.'];
+export const PIANETI = ['Atmosfera respirabile.', 'Gravità leggermente ridotta.', 'Giornate lunghissime.', 'Due lune e maree violente.', 'Terraformazione incompleta.', 'Orbita eccentrica, stagioni estreme.', 'Anelli visibili anche di giorno.', 'Aria respirabile solo sugli altipiani.', 'Un emisfero sempre in ombra.', 'Campo magnetico instabile, comunicazioni difficili.'];
 // Corpi celesti, al posto di parte dei luoghi naturali quando si viaggia tra le stelle
 export const SPAZIO = [
   ['cintura di asteroidi', 'Cintura di {n}', 'Ricca di metalli e di equipaggi che non dichiarano la propria rotta.'],
@@ -430,17 +470,17 @@ export const SPAZIO = [
 ];
 
 export const VITE_MODERNE = [
-  ['Operai e tecnici', 'Coltivatori proprietari delle proprie terre', 'Mercanti e banchieri', 'Marinai e ferrovieri', 'Minatori', 'Artigiani di città'],
-  ['Tecnici e manutentori', 'Agricoltori di serre automatizzate', 'Piloti e corrieri', 'Programmatori', 'Minatori', 'Mercanti di dati'],
+  ['Operai e tecnici', 'Coltivatori proprietari delle proprie terre', 'Mercanti e banchieri', 'Marinai e ferrovieri', 'Minatori', 'Artigiani di città', 'Impiegati e funzionari', 'Allevatori e macellai', 'Autisti e meccanici', 'Costruttori e muratori'],
+  ['Tecnici e manutentori', 'Agricoltori di serre automatizzate', 'Piloti e corrieri', 'Programmatori', 'Minatori', 'Mercanti di dati', 'Riciclatori', 'Biologi e coltivatori', 'Operatori di droni', 'Costruttori di habitat'],
 ];
-export const TRATTI = ['non mentono mai a un ospite', 'contano la discendenza per via materna', 'eleggono chi li guida e lo depongono con facilità', 'tramandano la storia in canti lunghissimi', 'considerano sacro il lavoro manuale', 'non possiedono la terra: la prendono in prestito', 'celebrano i funerali come feste', 'si tatuano gli eventi importanti', 'affidano i figli a un’altra famiglia per alcuni anni', 'diffidano di chi parla molto', 'risolvono le liti con una gara', 'vietano di pronunciare il nome dei nemici', 'offrono sempre il primo boccone a uno straniero', 'portano il lutto per un anno intero'];
+export const TRATTI = ['non mentono mai a un ospite', 'contano la discendenza per via materna', 'eleggono chi li guida e lo depongono con facilità', 'tramandano la storia in canti lunghissimi', 'considerano sacro il lavoro manuale', 'non possiedono la terra: la prendono in prestito', 'celebrano i funerali come feste', 'si tatuano gli eventi importanti', 'affidano i figli a un’altra famiglia per alcuni anni', 'diffidano di chi parla molto', 'risolvono le liti con una gara', 'vietano di pronunciare il nome dei nemici', 'offrono sempre il primo boccone a uno straniero', 'portano il lutto per un anno intero', 'cambiano nome quando diventano adulti', 'decidono ogni cosa importante di notte', 'non vendono mai ciò che hanno ricevuto in dono', 'lasciano un posto vuoto a tavola per gli assenti', 'considerano il prestito un legame di parentela', 'puniscono la menzogna più del furto', 'non costruiscono nulla che duri più di una vita', 'fanno risolvere le dispute agli anziani dei vicini', 'portano con sé una manciata della terra dove sono nati', 'non festeggiano le vittorie, per non attirare sventure', 'giurano soltanto davanti all’acqua', 'insegnano ai figli il mestiere di un’altra famiglia', 'ricordano i debiti per sette generazioni'];
 
 export const SCRITTURE = [
-  ['tramandata soltanto a voce', 'accompagnata da segni incisi sull’osso'],
-  ['scritta con segni incisi nell’argilla', 'scritta con un alfabeto di poche lettere', 'scritta solo da sacerdoti e scribi'],
-  ['scritta con un alfabeto elegante', 'parlata da tutti e scritta da pochi', 'usata nei contratti e nei canti'],
-  ['insegnata nelle scuole', 'divisa tra uso ufficiale e dialetti', 'diffusa dai giornali'],
-  ['dal lessico molto tecnico', 'semplificata per i traduttori automatici', 'conservata nei registri di rete'],
+  ['tramandata soltanto a voce', 'accompagnata da segni incisi sull’osso', 'ricca di parole per il tempo e povera di numeri', 'in cui il silenzio cambia il senso delle frasi', 'parlata in modo diverso da cacciatori e anziani'],
+  ['scritta con segni incisi nell’argilla', 'scritta con un alfabeto di poche lettere', 'scritta solo da sacerdoti e scribi', 'usata da tutti i mercanti, anche quando mentono', 'scritta da destra a sinistra, e cantata al contrario', 'con una forma riservata alle preghiere'],
+  ['scritta con un alfabeto elegante', 'parlata da tutti e scritta da pochi', 'usata nei contratti e nei canti', 'con tre modi diversi di dare del voi', 'scritta con lettere prese in prestito dai vicini', 'in cui ogni mestiere ha il proprio gergo'],
+  ['insegnata nelle scuole', 'divisa tra uso ufficiale e dialetti', 'diffusa dai giornali', 'riformata per legge, e da allora scritta male da tutti', 'proibita a lungo negli uffici', 'piena di parole straniere'],
+  ['dal lessico molto tecnico', 'semplificata per i traduttori automatici', 'conservata nei registri di rete', 'parlata anche dalle macchine, con un accento riconoscibile', 'che perde cento parole all’anno', 'usata nei contratti perché non ammette ambiguità'],
 ];
 
 /* ---------- stati, personaggi, eventi ---------- */
@@ -455,24 +495,24 @@ export const STATI = [
 ];
 // Prima parola del nome di uno stato → articolo; per le altre è «il»
 export const ARTICOLI = {'Tribù': 'la ', Alleanza: 'l’', Banda: 'la ', Lega: 'la ', Impero: 'l’', Repubblica: 'la ', Unione: 'l’', Federazione: 'la '};
-export const FORZE = ['Controlla le vie più frequentate', 'Ha riserve che altri possono solo invidiare', 'Dispone dei combattenti più temuti', 'Deve la sua fortuna a un’alleanza ben scelta', 'Garantisce giustizia uguale per tutti, almeno in teoria', 'Accoglie chi altrove viene perseguitato', 'Conosce i segreti dei vicini'];
-export const DEBOLEZZE = ['la successione è incerta', 'chi vive lontano dal centro obbedisce solo a parole', 'promette più di quanto possa mantenere', 'chi consiglia il potere lavora anche per altri', 'non ha più amici, solo clienti', 'vive nel ricordo di una grandezza passata', 'una minoranza chiede da tempo l’indipendenza'];
+export const FORZE = ['Controlla le vie più frequentate', 'Ha riserve che altri possono solo invidiare', 'Dispone dei combattenti più temuti', 'Deve la sua fortuna a un’alleanza ben scelta', 'Garantisce giustizia uguale per tutti, almeno in teoria', 'Accoglie chi altrove viene perseguitato', 'Conosce i segreti dei vicini', 'Mantiene sempre gli accordi, e lo fa pesare', 'Ha leggi semplici che tutti conoscono', 'Può chiamare alle armi chiunque in tre giorni', 'Presta a tutti e non deve nulla a nessuno', 'Sa aspettare più a lungo dei propri nemici', 'Divide gli avversari con doni e matrimoni', 'Possiede la sola strada sicura verso le terre interne', 'Premia il merito più della nascita', 'Custodisce un sapere che i vicini vorrebbero comprare', 'Ha confini facili da difendere'];
+export const DEBOLEZZE = ['chi vive lontano dal centro obbedisce solo a parole', 'promette più di quanto possa mantenere', 'chi consiglia il potere lavora anche per altri', 'non ha più amici, solo clienti', 'vive nel ricordo di una grandezza passata', 'una minoranza chiede da tempo l’indipendenza', 'ha più debiti che entrate', 'le famiglie più potenti obbediscono solo quando conviene', 'i giovani partono e non tornano', 'ogni decisione richiede troppe voci', 'i combattenti vengono pagati in ritardo da due anni', 'nessuno osa portare cattive notizie a chi governa', 'dipende da un solo fornitore per ciò che mangia', 'le leggi cambiano secondo chi le chiede', 'le terre di confine sono quasi disabitate', 'chi sorveglia i confini si arricchisce con il contrabbando'];
 
 // Prima metà della sintesi dei personaggi, secondo il ruolo
 export const RUOLI = {
-  capo: ['Governa con il consenso di pochi', 'Ha preso il potere durante una crisi', 'Regge un equilibrio fragile', 'Rimanda da anni una decisione impopolare', 'Affida ogni scelta a una cerchia ristretta', 'Vuole passare alla storia, a qualunque costo'],
-  culto: ['Parla poco e viene interpretato molto', 'Guida i fedeli con dolcezza e gli avversari con durezza', 'Conosce un segreto che smentirebbe la dottrina', 'Predica la povertà e amministra una fortuna'],
-  erede: ['Ha davanti un comando promesso dalla nascita e mai desiderato', 'Trama per avere subito ciò che gli spetta', 'Preferisce la compagnia della gente comune'],
-  predecessore: ['Morì prima di indicare chi dovesse succedergli', 'Strinse accordi che oggi nessuno vuole rispettare', 'Lasciò ordine in casa e nemici ovunque'],
-  uscente: ['Lasciò l’incarico tra le proteste', 'Cedette il potere alla scadenza, contro ogni previsione', 'Governò con prudenza, e per questo quasi nessuno se ne ricorda'],
-  deposto: ['Perse il potere in una notte', 'Ignorò tre avvertimenti e non ebbe il quarto'],
-  rivale: ['Aspira alla carica più alta e non ne fa mistero', 'Raccoglie consensi promettendo cose opposte a persone diverse', 'Ha perso l’ultima contesa per pochissimo'],
-  pretendente: ['Rivendica un potere che spettava alla propria famiglia', 'Raccoglie in silenzio chi è rimasto fedele alla vecchia casata'],
-  familiare: ['Rifiuta ogni incarico pubblico, almeno finora', 'Amministra gli affari di famiglia all’ombra del potere', 'Porta un cognome che apre porte e ne chiude altre'],
-  fondatore: ['Unì con un giuramento famiglie che si odiavano', 'Trasformò una sconfitta in un inizio'],
-  coniuge: ['Un matrimonio deciso per calcolo, diventato un’alleanza vera', 'Difende con discrezione gli interessi della propria gente'],
+  capo: ['Governa con il consenso di pochi', 'Decide in fretta e raramente torna indietro', 'Regge un equilibrio fragile', 'Rimanda da anni una decisione impopolare', 'Affida ogni scelta a una cerchia ristretta', 'Vuole passare alla storia, a qualunque costo', 'Ascolta tutti e non dice a nessuno che cosa farà', 'Ha promesso riforme che spaventano gli alleati', 'Conosce per nome chi lavora nelle cucine e chi sorveglia le porte', 'Preferisce comprare la pace che vincere una guerra', 'Governa per abitudine, da quando ha perso la fiducia negli altri', 'Vede complotti ovunque, e qualche volta ha ragione'],
+  culto: ['Parla poco e viene interpretato molto', 'Guida i fedeli con dolcezza e gli avversari con durezza', 'Conosce un segreto che smentirebbe la dottrina', 'Predica la povertà e amministra una fortuna', 'È alla guida dei fedeli contro la propria volontà', 'Ha una fede incrollabile e pochissima pazienza', 'Cambia una parola dei riti ogni anno, e nessuno se ne accorge', 'Accoglie chi dubita meglio di chi obbedisce'],
+  erede: ['Ha davanti un comando promesso dalla nascita e mai desiderato', 'Trama per avere subito ciò che gli spetta', 'Preferisce la compagnia della gente comune', 'Studia ogni errore di chi governa', 'Ha un’idea di governo che non osa dire ad alta voce', 'Scompare per giorni, e nessuno ammette di cercarne le tracce'],
+  predecessore: ['Morì prima di indicare chi dovesse succedergli', 'Strinse accordi che oggi nessuno vuole rispettare', 'Lasciò ordine in casa e nemici ovunque', 'Governò più a lungo di quanto chiunque avesse previsto', 'Vinse ogni contesa tranne quella con la propria famiglia'],
+  uscente: ['Lasciò l’incarico tra le proteste', 'Cedette il potere alla scadenza, contro ogni previsione', 'Governò con prudenza, e per questo quasi nessuno se ne ricorda', 'Rinunciò al potere in cambio di una promessa', 'Accettò l’incarico per un anno e lo tenne molto di più'],
+  deposto: ['Perse il potere in una notte', 'Ignorò tre avvertimenti e non ebbe il quarto', 'Governava da lontano, e da lontano seppe di aver perso tutto', 'Ebbe il tempo di portare via una sola cosa', 'Credeva di avere il sostegno di chi ne organizzò la caduta'],
+  rivale: ['Aspira alla carica più alta e non ne fa mistero', 'Raccoglie consensi promettendo cose opposte a persone diverse', 'Ha perso l’ultima contesa per pochissimo', 'Parla a nome di chi non viene mai ascoltato', 'Conosce le leggi meglio di chi le applica', 'Possiede abbastanza ricchezze da poter aspettare'],
+  pretendente: ['Rivendica un potere che spettava alla propria famiglia', 'Raccoglie in silenzio chi è rimasto fedele alla vecchia casata', 'Ha imparato a comandare in una casa non propria', 'Porta al collo il solo oggetto salvato dalla caduta'],
+  familiare: ['Rifiuta ogni incarico pubblico, almeno finora', 'Amministra gli affari di famiglia all’ombra del potere', 'Porta un cognome che apre porte e ne chiude altre', 'Ha un talento che in famiglia nessuno prende sul serio', 'Cambia argomento quando si parla di successione', 'Passa più tempo con le guardie che con i parenti'],
+  fondatore: ['Unì con un giuramento famiglie che si odiavano', 'Trasformò una sconfitta in un inizio', 'Arrivò con pochi seguaci e una promessa impossibile', 'Scelse le prime leggi dopo una notte senza sonno', 'Fece giurare fedeltà prima ai vicini che ai parenti'],
+  coniuge: ['Un matrimonio deciso per calcolo, diventato un’alleanza vera', 'Difende con discrezione gli interessi della propria gente', 'Ha imparato la lingua del luogo meglio di chi vi è nato', 'Tiene i conti che nessun altro vuole guardare', 'Non ha mai smesso di scambiare messaggi con la propria famiglia'],
 };
-export const CARATTERI = ['non dimentica un torto', 'mantiene sempre la parola, anche quando non conviene', 'ha una memoria prodigiosa per i volti', 'teme di somigliare ai propri genitori', 'dorme poco e cammina di notte', 'ride di tutto tranne che di sé', 'nasconde una malattia', 'si fida soltanto di chi lo contraddice', 'colleziona oggetti senza valore', 'non sopporta il silenzio', 'ha un passato di cui circolano tre versioni', 'perdona in pubblico e punisce in privato', 'cambia idea all’ultimo momento'];
+export const CARATTERI = ['non dimentica un torto', 'mantiene sempre la parola, anche quando non conviene', 'ha una memoria prodigiosa per i volti', 'teme di somigliare ai propri genitori', 'dorme poco e cammina di notte', 'ride di tutto tranne che di sé', 'nasconde una malattia', 'si fida soltanto di chi lo contraddice', 'colleziona oggetti senza valore', 'non sopporta il silenzio', 'ha un passato di cui circolano tre versioni', 'perdona in pubblico e punisce in privato', 'cambia idea all’ultimo momento', 'parla con gli animali più volentieri che con le persone', 'conta tutto, anche i silenzi', 'non mangia mai in presenza di estranei', 'ammette gli errori soltanto quando è tardi', 'ricorda ogni promessa, soprattutto quelle degli altri', 'mente male e lo sa', 'ha paura dell’acqua e non lo confessa', 'tratta tutti allo stesso modo, e molti si offendono', 'sa imitare qualsiasi voce', 'porta sempre qualcosa di rosso', 'non siede mai dando le spalle a una porta', 'si commuove per le canzoni e mai per le persone', 'chiede consiglio a tutti e non ne segue nessuno', 'ha una cicatrice di cui racconta ogni volta un’origine diversa', 'ama le scommesse, purché piccole', 'impara in fretta e si annoia ancora più in fretta', 'detesta i complimenti', 'non torna mai due volte sulla stessa strada', 'regala ciò che ha e chiede ciò che gli altri nascondono', 'dice la verità nel momento meno adatto'];
 export const FIGURE = [
   ['spia', 'Lavora per due padroni e ne ha avvertito un terzo.'],
   ['interprete', 'Traduce fedelmente quasi tutto.'],
@@ -480,9 +520,125 @@ export const FIGURE = [
   ['ostaggio', 'Vive dall’infanzia presso chi un tempo era il nemico, e non sa più da che parte stare.'],
   ['mercante', 'Fa credito a tutti e in cambio chiede favori.'],
   ['cantastorie', 'Racconta storie vere cambiandone i nomi, non sempre abbastanza.'],
+  ['sentinella', 'Ha visto passare qualcosa una notte, e da allora chiede turni di giorno.'],
+  ['erborista itinerante', 'Accetta qualunque pagamento, tranne la gratitudine.'],
+  ['artista', 'Lascia in ogni lavoro un difetto voluto, come firma.'],
+  ['staffetta', 'Conosce a memoria notizie che non ha mai consegnato.'],
+  ['reduce', 'Si è allontanato da una battaglia già vinta, e non sa spiegarne il motivo.'],
+  ['custode di tombe', 'Parla bene di tutti, perché tutti prima o poi arrivano lì.'],
+  ['collezionista', 'Compra soltanto oggetti che sono già stati rubati una volta.'],
+  ['confidente', 'Conosce i veri padri di metà del luogo, e tace.'],
+  ['complice', 'Ha fabbricato una prova falsa che si è rivelata vera.'],
+  ['insegnante', 'Insegna tutto ciò che sa, tranne dove l’ha imparato.'],
+  ['guardia del corpo', 'Ha salvato la persona sbagliata, e ne riceve ancora la paga.'],
+  ['giramondo', 'Ha vinto una casa, un nome e un nemico nella stessa notte.'],
+  ['mendicante', 'Siede sempre nello stesso punto e non chiede mai nulla.'],
+  ['segugio', 'Cerca da anni una sola persona e spera di non trovarla.'],
+  ['testimone', 'Ha visto tutto, ha detto metà, e per il resto attende un’offerta.'],
+  ['oste', 'Assaggia ogni piatto due volte, da quando qualcuno non lo fece.'],
 ];
-// Relazioni libere tra personaggi
-export const LEGAMI = ['deve la vita a', 'ricatta', 'protegge in segreto', 'ha tradito la fiducia di', 'cerca vendetta contro', 'incontra in segreto', 'conosce il segreto di'];
+// Che cosa resta di una lingua estinta, dopo il punto e virgola
+export const RESTI = ['ne restano nomi di luogo e formule rituali', 'sopravvive in poche ninne nanne', 'chi dice di saperla leggere ne dà sempre traduzioni diverse', 'la si usa ancora per giurare e per maledire', 'ne sono rimaste parole per cose che non esistono più', 'gli ultimi a parlarla furono due fratelli che avevano litigato'];
+
+// Relazioni libere tra personaggi, con le frasi che le spiegano: {x} è l'altra persona
+export const LEGAMI = {
+  'deve la vita a': ['Da quando {x} intervenne in suo favore, non sa dire di no', 'Ogni anno manda un dono a {x}, senza dire da chi viene', '{x} non ricorda il salvataggio, e questo brucia più del debito'],
+  ricatta: ['Possiede una prova che rovinerebbe {x}', 'Chiede a {x} un favore al mese, sempre più grande', 'Sa dove {x} passava le notti, e ne ha fatto un mestiere'],
+  'protegge in segreto': ['{x} non sa di avere un’ombra amica', 'Ha già sventato due agguati contro {x}, in silenzio', 'Sorveglia {x} per mantenere una promessa fatta ad altri'],
+  'ha tradito la fiducia di': ['Rivelò un segreto che {x} aveva affidato a pochi', 'Vendette il nome di {x} per salvare il proprio', 'Aspetta ancora che {x} chieda spiegazioni'],
+  'cerca vendetta contro': ['Accusa {x} della morte di una persona cara', 'Ha perso tutto per una decisione di {x}', 'Ha già avuto {x} a portata di mano, e ha esitato'],
+  'incontra in segreto': ['Vede {x} a ogni luna nuova, sempre in un luogo diverso', 'Con {x} parla soltanto di notte', 'Nega di conoscere {x}, con troppa prontezza'],
+  'conosce il segreto di': ['Era presente quando {x} commise l’errore che oggi nega', 'Ha trovato ciò che {x} credeva di aver distrutto', 'Sa perché {x} evita sempre lo stesso luogo'],
+  'deve una fortuna a': ['Ha perso una scommessa con {x} e rimanda il pagamento', '{x} finanziò la sua impresa peggiore', 'Evita le strade in cui potrebbe incontrare {x}'],
+  'ammira e invidia': ['Ripete le parole di {x} come se fossero sue', 'Voleva il posto di {x}, e a volte lo vuole ancora', 'Conserva ogni oggetto che {x} ha dimenticato'],
+  'raccoglie informazioni su': ['Conosce ogni spostamento di {x}', 'Qualcuno paga bene per sapere con chi parla {x}', 'Di {x} conosce le abitudini meglio dei familiari'],
+};
+
+// Frasi ricavate da ciò che è accaduto. Valgono sia dopo il punto e virgola sia da sole, quindi non dipendono dal genere della voce.
+// {a} e {b} sono stati o parti, con l'articolo; {c} un luogo; {x} e {y} persone; {p} un altro popolo, con l'articolo; {n} una durata; {anno} una data.
+export const FATTI = {
+  stato: {
+    guerraPersa: ['rivendica ancora {c}', 'ogni nuova guida giura di riprendere {c}', 'ricorda ogni anno il giorno in cui perse {c}', 'chiama tregua la pace con {b}', 'fa ancora pregare per {c}, come per chi è in viaggio'],
+    guerraVinta: ['tiene {c} con la forza più che con le leggi', 'spende per controllare {c} più di quanto ne ricavi', 'con {c} ha ottenuto anche l’odio di {a}', 'teme che {c} torni in mano nemica', 'ha vinto una guerra contro {a} e non sa come finirla'],
+    occupata: ['non perdona a {b} l’occupazione di {c}', 'ricorda uno per uno i nomi di chi aiutò {b} a prendere {c}', 'da quando {b} entrò a {c}, sospetta di ogni vicino', 'tiene a {c} metà dei propri combattenti'],
+    occupante: ['ha tenuto {c} per {n} e ne parla come di cosa propria', 'nega ogni abuso commesso a {c}', 'la ritirata da {c} è un argomento proibito', 'aspetta l’occasione per tornare a {c}'],
+    figlio: ['misura ogni scelta su quella che farebbe {b}, e fa il contrario', 'teme più di tutto di tornare sotto {b}', 'festeggia il distacco da {b} più di ogni altra ricorrenza', 'ha copiato le leggi di {b} e lo nega'],
+    madre: ['considera {a} una parte di sé che prima o poi tornerà', 'dopo il distacco di {c} sorveglia ogni altra regione', 'tace il nome di {a} in ogni cerimonia', 'non riconosce i confini tracciati a {c}'],
+    persecutore: ['nega che i processi di {c} siano mai avvenuti', 'tollera la nuova fede solo da quando non può più vietarla', 'ha ancora una legge contro la nuova fede, e qualcuno chiede di applicarla'],
+    colpo: ['metà di chi conta obbedisce a {x}, l’altra metà rimpiange {y}', 'nessuno parla apertamente della notte in cui cadde {y}', 'il potere di {x} poggia su chi tradì {y}', 'gli alleati di un tempo aspettano di capire quanto durerà {x}'],
+    contesa: ['rischia una guerra con {b} per {c}', 'ha impegnato a {c} più di quanto possa perdere', 'tratta con {b} di giorno e rinforza {c} di notte', 'su {c} non può cedere senza perdere la faccia'],
+    carestia: ['dopo la carestia di {c} teme i magazzini vuoti più dei nemici', 'le scorte sono sorvegliate come un tesoro, dal tempo della carestia', 'deve ancora spiegare chi mangiava durante la carestia di {c}'],
+    tradito: ['non si fida più della parola di {b}', 'aspetta da una generazione le scuse di {b}', 'dopo il tradimento di {c} pretende ostaggi da ogni alleato'],
+    traditore: ['giura di non aver mai tradito {a}', 'dopo il tradimento di {c} fatica a trovare alleati', 'sostiene che fu {a} a rompere il patto per primo'],
+    dipendente: ['paga a {b} un tributo che cresce ogni anno', 'obbedisce a {b} in pubblico e tratta con altri in segreto', 'deve chiedere il permesso a {b} anche per le feste'],
+    protettore: ['lascia ad {a} ogni libertà tranne quella che conta', 'vive anche dei tributi di {a}', 'usa {a} come scudo contro i nemici'],
+    accoglienza: ['deve a chi fuggì da {c} metà dei propri mestieri', 'non ha ancora deciso se chi arrivò da {c} sia ospite o suddito'],
+    spopolamento: ['le terre intorno a {c} non sono mai state ripopolate', 'chiede da anni il ritorno di chi partì da {c}'],
+    congiura: ['la congiura di {c} ha reso tutti sospetti', 'dopo la congiura le porte di {c} hanno guardie nuove'],
+    successione: ['la successione è incerta', 'non c’è accordo su chi verrà dopo {x}'],
+  },
+  citta: {
+    passata: ['dal {anno} obbedisce a {b}, ma molti aspettano il ritorno di {a}', 'metà delle famiglie ha parenti oltre il confine, sotto {a}', 'i segni di {a} sono nascosti in più di una casa', '{b} vi manda solo chi vuole punire'],
+    rivolta: ['il nome di chi guidò la rivolta è proibito, e tutti lo conoscono', 'dopo la rivolta è vietato riunirsi dopo il tramonto', 'ogni anno qualcuno lascia fiori dove finì la rivolta'],
+    occupata: ['porta ancora i segni dell’occupazione di {b}', 'ricorda ogni anno il giorno in cui {b} se ne andò', 'vi si sa ancora quali famiglie aiutarono {b}', 'chi nacque durante l’occupazione di {b} non ne parla volentieri'],
+    distacco: ['vi si celebra ogni anno il distacco da {b}', 'alcune famiglie si dicono ancora fedeli a {b}', 'vi è conservata l’insegna strappata a {b}'],
+    scisma: ['la nuova fede vi conta ancora più della vecchia', 'vi si prega in due luoghi diversi, a pochi passi l’uno dall’altro', 'è il luogo in cui la vecchia fede perse metà dei fedeli'],
+    processi: ['nessuno vuole costruire dove si tennero i processi', 'i nomi dei condannati vengono ancora ripetuti ad alta voce, una volta l’anno', 'chi discende dai condannati vi abita ancora, e anche chi discende dai giudici'],
+    presa: ['si abbassa la voce quando si nomina la notte in cui {x} prese il potere', 'le guardie fedeli a {y} sono state sostituite una per una', 'chi aprì le porte a {x} vive oggi nelle case migliori'],
+    carestia: ['dal tempo della carestia sprecare il cibo vi è considerato un crimine', 'i depositi hanno tre custodi che non si parlano', 'vi si racconta che durante la carestia qualcuno ingrassò'],
+    esodo: ['una casa su tre è vuota dal tempo dell’esodo', 'chi restò al tempo dell’esodo non perdona chi partì', 'vi arrivano ancora doni da chi partì con l’esodo'],
+    battaglia: ['i campi vicini restituiscono ancora armi spezzate', 'chi sopravvisse alla battaglia ebbe terre, chi la perse una fossa comune', 'la battaglia combattuta qui vale più di ogni raccolto, per chi vende ricordi'],
+    pace: ['vi si decise la sorte di {c} senza invitarne gli abitanti', 'vi si mostra ancora il luogo in cui {a} e {b} fecero la pace'],
+    patto: ['vi si giurò un’alleanza con {b} che oggi nessuno ama ricordare', 'i doni portati da {b} per il patto sono ancora lì, e nessuno li tocca'],
+    calamita: ['la disgrazia del {anno} divide ancora ogni racconto in un prima e un dopo', 'fu ricostruita in parte dopo il {anno}, e si vede dove finirono i mezzi'],
+    congiura: ['vi si arresta ancora chi è sospettato della congiura', 'dopo la congiura nessuno vi cena più con estranei'],
+    capitale: ['chi vuole qualcosa da {a} deve passare di qui', 'vi risiede {x}, e ogni cosa ne risente', 'resta all’ombra di {a} e ne paga i difetti', '{x} vi è più temuto che amato, o forse il contrario'],
+    minore: ['paga i tributi a {a} e per il resto si governa da sé', '{x} vi ha messo piede una volta sola', 'fornisce ad {a} più combattenti di quanti ne veda tornare'],
+  },
+  popolo: {
+    partiti: ['cantano ancora l’esodo da {c}', 'una parte di loro vive lontano, e dà poche notizie di sé', 'si dividono tra chi partì e chi restò'],
+    ospiti: ['chiamano ancora ospiti {p}, arrivati con l’esodo', 'convivono con {p} senza mai mescolarsi', 'hanno imparato da {p} metà delle proprie ricette'],
+    divisi: ['hanno parenti a {c} che non possono più visitare', 'considerano {c} una ferita aperta'],
+    liberi: ['insegnano ai figli come si liberarono di {b}', 'si dicono diversi da chi vive sotto {b}, e nessuno straniero vede la differenza'],
+    convertiti: ['hanno abbandonato la vecchia fede e non ne parlano volentieri', 'nascondono agli stranieri i riti della nuova fede'],
+    affamati: ['contano gli anni a partire dalla carestia di {c}', 'non lasciano mai un piatto a metà, dal tempo della carestia'],
+    occupati: ['hanno un proverbio per ogni offesa subita da {b}', 'non comprano nulla che arrivi da {b}'],
+    sorelle: ['parlano una lingua simile a quella di {p}, e la cosa non piace a nessuno', 'litigano con {p} su chi parli la lingua più antica', 'capiscono ogni parola di {p} e fingono il contrario'],
+    vicini: ['si fidano di {p} solo per gli affari', 'raccontano storie poco gentili su {p}', 'scambiano doni con {p} una volta l’anno, contandoli', 'sposano volentieri {p}, e lo rimpiangono ad alta voce'],
+  },
+  persona: {
+    rivincita: ['ha promesso di riprendere {c}', 'tiene accanto al letto un sacchetto di terra di {c}'],
+    conquista: ['non ha mai visitato {c}, per paura di chi vi abita', 'vorrebbe restituire {c} e non può dirlo'],
+    contesa: ['vuole {c} a ogni costo, anche contro {b}', 'cerca un accordo su {c} prima che lo cerchino le armi', 'ha mentito su ciò che è stato trovato a {c}'],
+    usurpatore: ['sa di poter fare la stessa fine di {y}', 'tiene {y} lontano e chi lo rimpiange vicino', 'ha conservato ogni messaggio ricevuto da {y}'],
+    vassallo: ['deve l’incarico a {x} e non lo dimentica mai', 'sogna di presentarsi davanti a {x} senza inchinarsi'],
+    signore: ['considera {x} poco più di un servo, e sbaglia', 'riceve da {x} tributi e adulazioni in parti uguali'],
+    sospetto: ['è certo che {x} abbia tramato contro il suo governo', 'non sa se {x} sia una minaccia o un capro espiatorio'],
+    conRivale: ['finge di non temere {x}', 'ha offerto un incarico a {x}, due volte, senza risposta'],
+    conErede: ['non trova in {x} la durezza che vorrebbe', 'prepara {x} a un compito di cui non dice tutto'],
+    deposto: ['attende a {c} che {x} commetta un errore', 'da {c} manda messaggi a chi è rimasto fedele', 'parla di {x} senza rancore, e questo spaventa tutti'],
+    pretendente: ['conta i giorni di {x}', 'vuole indietro da {x} tutto, anche ciò che non è mai esistito', 'a {c} tutti fingono di non sapere chi sia'],
+    rivale: ['ha un solo argomento: gli errori di {x}', 'un tempo era la voce più ascoltata da {x}', 'vincerebbe, se {x} commettesse un passo falso'],
+    erede: ['teme {x} più di ogni nemico', 'ha promesso a {x} di non cambiare nulla, e mente', 'imita {x} senza accorgersene'],
+    familiare: ['difende {x} in pubblico e tace in casa', 'evita {x} quanto può', 'è la sola persona che faccia ridere {x}'],
+    coniuge: ['è la sola persona a cui {x} dà ascolto', 'sa quando {x} mente, e non lo dice mai', 'guarda {x} invecchiare e prende le decisioni'],
+    prima: ['lasciò a {x} più debiti che alleati', 'non capì mai fino in fondo {x}', 'non vide in {x} ciò che tutti vedevano'],
+    uscente: ['critica {x} in ogni occasione', 'rivede in {x} i propri errori', 'aspetta che {x} chieda consiglio'],
+    fondatore: ['volle {c} come sede, contro il parere di tutti', 'dicono che sia ancora sepolto sotto {c}'],
+    perseguitato: ['non perdona a {b} i processi di {c}', 'chiede ad {b} delle scuse che non arriveranno'],
+    abbandonato: ['considera un furto la nascita della nuova fede', 'prega in pubblico per il ritorno di chi scelse la nuova fede'],
+    consigliere: ['consiglia {x} anche quando nessuno lo chiede', 'rifiuta di benedire {x}, e non spiega perché', 'conosce i peccati di {x} uno per uno'],
+  },
+  religione: {
+    divisa: ['dallo scisma di {c} discute più della nuova fede che del divino', 'dopo lo scisma ha vietato ogni domanda su {c}'],
+    nata: ['ogni anno ricorda a bassa voce i processi di {c}', 'i fedeli si riconoscono ancora con un gesto nato al tempo dei processi'],
+    potente: ['la professa {x}, e chi vuole salire la segue', 'riceve doni da {a} e in cambio tace', 'a {c} ha più ricchezze di chi governa', 'nomina {x} nelle preghiere, non sempre con affetto'],
+    senzaPotere: ['nessuno che governi la professa, e i fedeli ne vanno fieri', 'cresce tra chi non ha nulla da perdere'],
+  },
+  sito: {
+    conteso: ['dal {anno} ne discutono {a} e {b}', 'vi si trovano guardie di {a} e spie di {b}', 'ciò che vi fu trovato nel {anno} non è mai stato mostrato'],
+  },
+};
 
 // [sottotipo, nome, sintesi possibili]: {c} è un luogo, {a} e {b} sono le parti, con l’articolo se sono stati
 export const EVENTI = {

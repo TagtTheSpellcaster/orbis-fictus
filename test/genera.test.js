@@ -7,7 +7,7 @@ import {compatibile} from '../src/relazioni.js';
 import {controlla} from '../src/controlli.js';
 import {fuoriCalendario, giorniAnno, statoConversione} from '../src/calendari.js';
 
-const {BIOMI, DIMENSIONI, GENERI, STATI, SUONI, TECNOLOGIE, VIETATE} = tabelle;
+const {BIOMI, DIMENSIONI, FATTI, GENERI, STATI, SUONI, TECNOLOGIE, VIETATE} = tabelle;
 // parole scritte nelle tabelle, da non confondere con quelle inventate
 const PAROLE = new Set(JSON.stringify(tabelle).toLowerCase().match(/\p{L}+/gu));
 
@@ -175,9 +175,9 @@ test('potere: ereditario solo dove la forma di governo lo prevede', () => {
   for (const [k, n] of Object.entries(visti)) assert.ok(n > 20, `${k}: ${n}`);
 });
 
-test('testi degli eventi: articoli e preposizioni', () => {
-  const frasi = mondi.flatMap(({mondo}) => mondo.voci.filter(v => v.tipo === 'evento').map(v => v.sintesi)).join('\n');
-  assert.doesNotMatch(frasi, /\b(di|a|da) (il|la) |\b(di|a|da) l’|\{|\. \p{Ll}|^\p{Ll}/mu);
+test('testi: articoli e preposizioni', () => {
+  const frasi = mondi.flatMap(({mondo}) => mondo.voci.map(v => v.sintesi)).join('\n');
+  assert.doesNotMatch(frasi, /(?<!\p{L})(di|a|da) (il|la|gli|i) |(?<!\p{L})(di|a|da) l’|\{|\. \p{Ll}|^\p{Ll}|[.;] *[.;]|(?<!\p{L})(ad [^Aa]|a [Aa])|(da|de|ne)l 8/mu);
   // uno stato citato dentro una frase ha sempre l’articolo davanti
   assert.doesNotMatch(frasi, /(?<!\b(il|la|l|del|della|dell|al|alla|all|dal|dalla|dall)[ ’])\b(Regno|Lega|Repubblica|Impero|Ducato|Federazione|Consorzio) (di|dei|degli) /i);
   for (const x of ['del Regno di', 'della Repubblica di', 'dell’Impero di', 'La Lega', 'L’Impero']) assert.ok(frasi.includes(x), x);
@@ -193,6 +193,36 @@ test('varietà: trame e culti cambiano con il seme', () => {
   assert.ok(trame.get('medio').size >= 30, `medio: ${trame.get('medio').size}`);
   assert.ok(trame.get('grande').size >= 100, `grande: ${trame.get('grande').size}`);
   assert.equal(culti.size, 20);
+});
+
+// Quota media delle frasi che due mondi con le stesse scelte hanno in comune, senza contare i nomi inventati
+test('varietà: due mondi con le stesse scelte hanno poche frasi uguali', () => {
+  for (const [dimensione, massimo] of [['medio', .22], ['grande', .32]]) {
+    const frasi = Array.from({length: 25}, (_, i) => {
+      const {mondo: m} = genera({seme: `f${i}`, genere: 'high', bioma: 'temperato', tecnologia: 'medioevo', dimensione});
+      const nomi = new Set(m.voci.flatMap(v => v.nome.split(' ')).filter(x => /^\p{Lu}/u.test(x)));
+      return m.voci.flatMap(v => v.sintesi.slice(0, -1).split(/; |\. /)).map(t => t.replace(/\p{L}+/gu, x => nomi.has(x) ? '_' : x).toLowerCase());
+    });
+    const quote = frasi.flatMap((a, i) => frasi.filter((_, j) => j !== i).map(b => a.filter(x => b.includes(x)).length / a.length));
+    const media = quote.reduce((x, y) => x + y) / quote.length;
+    assert.ok(media < massimo, `${dimensione}: ${media}`);
+  }
+});
+
+test('testi ricavati dai fatti: tutti usati, e solo dove il fatto è accaduto', () => {
+  const modelli = Object.entries(FATTI).flatMap(([tipo, x]) => Object.entries(x).map(([chiave, frasi]) => ({tipo, chiave, n: 0,
+    // {nome} nel modello diventa «qualsiasi testo», le preposizioni possono unirsi all'articolo
+    re: new RegExp(frasi.map(f => f.replace(/[.?()]/g, '\\$&').replace(/(?<!\p{L})(di|ad?|da|dal|del|nel) (?=\{)/gu, '(?:di|ad?|da|d[aei]l|nel|all|ad)?\\S* ?').replace(/\{\w+\}/g, '.+')).join('|'), 'i')})));
+  const causa = {guerraPersa: 'guerra', guerraVinta: 'guerra', passata: 'guerra', rivincita: 'guerra', occupante: 'occupazione', tradito: 'tradimento', traditore: 'tradimento', figlio: 'secessione', madre: 'secessione', persecutore: 'persecuzione', processi: 'persecuzione', usurpatore: 'presa di potere', battaglia: 'battaglia', rivolta: 'rivolta', affamati: 'carestia', partiti: 'migrazione'};
+  ognuno((m, s, dove) => {
+    const sottotipi = new Set(m.voci.map(v => v.sottotipo));
+    for (const v of m.voci) for (const x of modelli) {
+      if ((x.tipo === 'citta' || x.tipo === 'sito' ? 'luogo' : x.tipo === 'persona' ? 'personaggio' : x.tipo) !== v.tipo || !x.re.test(v.sintesi)) continue;
+      x.n++;
+      if (causa[x.chiave]) assert.ok(sottotipi.has(causa[x.chiave]), `${dove}: ${x.chiave}: ${v.sintesi}`);
+    }
+  });
+  assert.deepEqual(modelli.filter(x => !x.n).map(x => `${x.tipo}/${x.chiave}`), []);
 });
 
 test('tabelle complete', () => {
