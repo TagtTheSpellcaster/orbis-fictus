@@ -25,11 +25,17 @@ export function nuovoCalendario(campi = {}) {
   return {id: nuovoId(), nome: '', era: '', mesi: [], origine: null, ...campi};
 }
 
+export function nuovaFesta(campi = {}) {
+  return {id: nuovoId(), nome: '', descrizione: '', regola: {tipo: 'data', mese: null, giorno: null}, durata: 1, ogni: 1, dal: null, voci: [], ...campi};
+}
+
 const tocca = mondo => { mondo.modificato = adesso(); };
 
 export function modificaMondo(mondo, campi) { Object.assign(mondo, campi); tocca(mondo); }
 export function aggiungiCalendario(mondo, c) { (mondo.calendari ??= []).push(c); tocca(mondo); return c; }
 export function modificaCalendario(mondo, c, campi) { Object.assign(c, campi); tocca(mondo); }
+export function aggiungiFesta(mondo, f) { (mondo.festivita ??= []).push(f); tocca(mondo); return f; }
+export function modificaFesta(mondo, f, campi) { Object.assign(f, campi); tocca(mondo); }
 export function aggiungiVoce(mondo, voce) { mondo.voci.push(voce); tocca(mondo); return voce; }
 export function modificaVoce(mondo, voce, campi) { Object.assign(voce, campi, {modificato: adesso()}); tocca(mondo); }
 export function aggiungiRelazione(mondo, r) { mondo.relazioni.push(r); tocca(mondo); return r; }
@@ -39,7 +45,7 @@ export function modificaRelazione(mondo, r, campi) { Object.assign(r, campi); to
 export function eliminaVoce(mondo, id) {
   const indice = mondo.voci.findIndex(v => v.id === id);
   if (indice < 0) return null;
-  const tolta = {genere: 'voce', mondo: mondo.id, voce: mondo.voci[indice], indice, relazioni: [], citazioni: []};
+  const tolta = {genere: 'voce', mondo: mondo.id, voce: mondo.voci[indice], indice, relazioni: [], citazioni: [], feste: []};
   mondo.voci.splice(indice, 1);
   mondo.relazioni = mondo.relazioni.filter((r, i) => {
     if (r.a !== id && r.b !== id) return true;
@@ -51,6 +57,12 @@ export function eliminaVoce(mondo, id) {
     if (posto < 0) continue;
     tolta.citazioni.push([o.id, posto]);
     o.secondo = o.secondo.filter(x => x !== id);
+  }
+  for (const f of mondo.festivita ?? []) {
+    const posto = f.voci.indexOf(id);
+    if (posto < 0) continue;
+    tolta.feste.push([f.id, posto]);
+    f.voci = f.voci.filter(x => x !== id);
   }
   tocca(mondo);
   return tolta;
@@ -73,6 +85,14 @@ export function eliminaCalendario(mondo, id) {
   return {genere: 'calendario', mondo: mondo.id, calendario, indice, relazioni: []};
 }
 
+export function eliminaFesta(mondo, id) {
+  const indice = (mondo.festivita ?? []).findIndex(f => f.id === id);
+  if (indice < 0) return null;
+  const [festa] = mondo.festivita.splice(indice, 1);
+  tocca(mondo);
+  return {genere: 'festa', mondo: mondo.id, festa, indice, relazioni: []};
+}
+
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
 const righeDi = (mondo, elenco, calendario) => elenco === 'settimana' ? mondo.settimana?.giorni
   : (calendario === null ? mondo.calendario : (mondo.calendari ?? []).find(c => c.id === calendario))?.mesi;
@@ -91,6 +111,7 @@ export function eliminaRiga(mondo, elenco, calendario, indice) {
 
 export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
+  if (tolta.genere === 'festa') (mondo.festivita ??= []).splice(tolta.indice, 0, tolta.festa);
   if (tolta.genere === 'riga') {
     righeDi(mondo, tolta.elenco, tolta.calendario)?.splice(tolta.indice, 0, tolta.riga);
     if (tolta.elenco === 'settimana') mondo.settimana.primo = tolta.primo;
@@ -101,6 +122,10 @@ export function annullaEliminazione(mondo, tolta) {
     for (const o of [...mondo.voci, ...mondo.relazioni]) {
       if (o.id === id && !o.secondo.includes(tolta.voce.id)) o.secondo = o.secondo.toSpliced(posto, 0, tolta.voce.id);
     }
+  }
+  for (const [id, posto] of tolta.feste ?? []) {
+    const f = mondo.festivita?.find(x => x.id === id);
+    if (f && !f.voci.includes(tolta.voce.id)) f.voci = f.voci.toSpliced(posto, 0, tolta.voce.id);
   }
   tocca(mondo);
 }
@@ -118,12 +143,14 @@ export function importa(mondo, voci, relazioni) {
 export function importazioneModificata(mondo, x) {
   return mondo.voci.some(v => x.voci.has(v.id) ? x.voci.get(v.id) !== JSON.stringify(v) : v.secondo.some(id => x.voci.has(id)))
     || mondo.relazioni.some(r => x.relazioni.has(r.id) ? x.relazioni.get(r.id) !== JSON.stringify(r)
-      : [r.a, r.b, ...r.secondo].some(id => x.voci.has(id)));
+      : [r.a, r.b, ...r.secondo].some(id => x.voci.has(id)))
+    || (mondo.festivita ?? []).some(f => f.voci.some(id => x.voci.has(id)));
 }
 
 export function annullaImportazione(mondo, x) {
   mondo.voci = mondo.voci.filter(v => !x.voci.has(v.id));
   mondo.relazioni = mondo.relazioni.filter(r => !x.relazioni.has(r.id) && !x.voci.has(r.a) && !x.voci.has(r.b));
   for (const o of [...mondo.voci, ...mondo.relazioni]) if (o.secondo.some(id => x.voci.has(id))) o.secondo = o.secondo.filter(id => !x.voci.has(id));
+  for (const f of mondo.festivita ?? []) f.voci = f.voci.filter(id => !x.voci.has(id));
   tocca(mondo);
 }

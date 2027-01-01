@@ -47,8 +47,8 @@ export function statoConversione(altro, riferimento) {
 }
 
 // Giorni trascorsi dal primo giorno dell'anno 0; se mancano mese o giorno vale l'inizio del periodo
-const contaGiorni = (d, mesi) => d.anno * giorniAnno(mesi) + mesi.slice(0, (d.mese ?? 1) - 1).reduce((s, m) => s + m.giorni, 0) + (d.giorno ?? 1) - 1;
-function dataDaGiorni(n, mesi) {
+export const contaGiorni = (d, mesi) => d.anno * giorniAnno(mesi) + mesi.slice(0, (d.mese ?? 1) - 1).reduce((s, m) => s + m.giorni, 0) + (d.giorno ?? 1) - 1;
+export function dataDaGiorni(n, mesi) {
   const anno = Math.floor(n / giorniAnno(mesi));
   let resto = n - anno * giorniAnno(mesi), mese = 0;
   while (resto >= mesi[mese].giorni) resto -= mesi[mese++].giorni;

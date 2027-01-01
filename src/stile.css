@@ -86,7 +86,7 @@ table{border-collapse:collapse}
 .righe .numero{width:90px}
 .righe .azioni{width:1px;white-space:nowrap;padding-right:0}
 .righe .azioni button{padding:6px 9px;margin-left:2px}
-.righe input[aria-invalid]{border-color:var(--warn);outline-color:var(--warn)}
+.righe input[aria-invalid],.g3 input[aria-invalid]{border-color:var(--warn);outline-color:var(--warn)}
 button:disabled{opacity:.4;cursor:default}
 .scelta-anno label{display:flex;align-items:center;gap:6px;margin:0}
 .scelta-anno input{width:110px;margin:0}
@@ -98,6 +98,9 @@ button:disabled{opacity:.4;cursor:default}
 .mese th{font-weight:400;color:var(--mut)}
 .mese th,.mese td{text-align:center;padding:3px 0;min-width:24px;border:1px solid var(--line)}
 .mese .segnato{background:var(--acc);color:var(--on);font-weight:600}
+.mese .festa{box-shadow:inset 0 0 0 2px var(--warn);font-weight:600}
+.feste{list-style:none;margin:6px 0 0;padding:0;font-size:14px;overflow-wrap:anywhere}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:start}
 .giorni{list-style:none;margin:6px 0 0;padding:0;font-size:14px;overflow-wrap:anywhere}
 /* cronologia: nome e date a sinistra, barra a destra; --nomi è la larghezza della prima colonna */
 .filtri{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr auto;gap:0 12px;align-items:end}
@@ -142,7 +145,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
   #elenco{position:static;max-height:none}
   .indietro{display:inline-block}
   .row>h2{order:1;flex-basis:100%}
-  .g2{grid-template-columns:minmax(0,1fr)}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
   .filtri{grid-template-columns:1fr 1fr}
   .crono{--nomi:0px}
   .crono li{grid-template-columns:minmax(0,1fr);padding-bottom:6px;contain-intrinsic-size:auto 72px}

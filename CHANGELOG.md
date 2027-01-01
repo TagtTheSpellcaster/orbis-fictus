@@ -1,5 +1,12 @@
 # Modifiche
 
+## 0.11.0 – 2027-01-01
+
+- Festività, da «Dati del mondo»: in un giorno fisso o in un giorno della settimana (una certa volta, l'ultima o tutte, in un mese o nell'anno), con durata, frequenza in anni, primo anno e descrizione. L'eliminazione si annulla.
+- Ogni festività si collega a religioni, popoli, stati, eventi o altre voci, e compare nelle loro schede.
+- La pagina «Calendario» le mostra nella griglia e sotto ogni mese. I controlli segnalano quelle che non possono cadere.
+- Il formato ha il nuovo campo facoltativo `festivita`; lo schema resta 1. Il lettore per Arcana Narrativa non le mostra ancora.
+
 ## 0.10.0 – 2027-01-01
 
 - I mesi si scrivono in una tabella: nome e giorni, con aggiunta, spostamento ed eliminazione annullabile. «Incolla un elenco» ne aggiunge molti insieme.

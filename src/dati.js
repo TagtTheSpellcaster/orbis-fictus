@@ -4,6 +4,7 @@ import {TABELLA, cicli} from './relazioni.js';
 export const FORMATO = 'orbis-fictus';
 export const SCHEMA = 1;
 export const TIPI = ['luogo', 'popolo', 'stato', 'religione', 'lingua', 'personaggio', 'evento', 'altro'];
+export const REGOLE = ['data', 'settimana']; // delle festività
 export const VERITA = ['vero', 'falso', 'incerto'];
 
 export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -93,6 +94,25 @@ export function normalizza(grezzo, ora = adesso()) {
       return m;
     });
   };
+  const intero = (o, k, dove, base, minimo = 1) => {
+    const v = o[k];
+    if (Number.isSafeInteger(v) && v >= minimo) return;
+    o[k] = base;
+    if (v !== undefined && v !== null) segnala('valore', dove, k, v);
+  };
+  const regola = (f, dove) => {
+    if (f.regola !== undefined && f.regola !== null && !oggetto(f.regola)) { segnala('valore', dove, 'regola', f.regola); f.regola = null; }
+    const r = f.regola = {...f.regola};
+    testo(r, 'tipo', dove, 'data');
+    // una regola di una versione più recente resta com'è
+    if (!REGOLE.includes(r.tipo)) { segnala('regolaSconosciuta', dove, 'regola', r.tipo); return; }
+    intero(r, 'mese', dove, null);
+    if (r.tipo === 'data') { intero(r, 'giorno', dove, null); return; }
+    intero(r, 'giornoSettimana', dove, null);
+    // null vuol dire «tutte»: un numero guasto non deve moltiplicare la festività
+    if (r.numero === undefined) r.numero = null;
+    if (r.numero !== null && r.numero !== -1) intero(r, 'numero', dove, 1);
+  };
   // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa; vale solo per le voci
   const cambiati = new Map();
   const identifica = (o, usati, dove) => {
@@ -153,6 +173,26 @@ export function normalizza(grezzo, ora = adesso()) {
     });
   }
 
+  if (mondo.festivita === null) delete mondo.festivita;
+  else if (mondo.festivita !== undefined && !Array.isArray(mondo.festivita)) { segnala('valore', '', 'festivita', mondo.festivita); delete mondo.festivita; }
+  if (mondo.festivita) {
+    const usati = new Set();
+    mondo.festivita = mondo.festivita.flatMap((g, i) => {
+      if (!oggetto(g)) { segnala('festaScartata', `festivita[${i}]`, '', g); return []; }
+      const f = {...g};
+      testo(f, 'nome', `festivita[${i}]`);
+      const dove = f.nome || `festivita[${i}]`;
+      identifica(f, usati, dove);
+      testo(f, 'descrizione', dove);
+      regola(f, dove);
+      intero(f, 'durata', dove, 1);
+      intero(f, 'ogni', dove, 1);
+      intero(f, 'dal', dove, null, -Infinity);
+      elenco(f, 'voci', dove);
+      return [f];
+    });
+  }
+
   mondo.voci = [];
   for (const [i, g] of (grezzo.voci ?? []).entries()) {
     if (!oggetto(g)) { segnala('elementoScartato', `voci[${i}]`, '', g); continue; }
@@ -205,6 +245,10 @@ export function normalizza(grezzo, ora = adesso()) {
     o.secondo = o.secondo.map(id => cambiati.get(id) ?? id);
     for (const id of o.secondo) if (!nomi.has(id)) segnala('secondoAssente', o.nome ?? `${nomi.get(o.a) ?? o.a} ${o.rel} ${nomi.get(o.b) ?? o.b}`, 'secondo', id);
   }
+  for (const f of mondo.festivita ?? []) {
+    f.voci = [...new Set(f.voci.map(id => cambiati.get(id) ?? id))];
+    for (const id of f.voci) if (!nomi.has(id)) segnala('festaVoceAssente', f.nome || f.id, 'voci', id);
+  }
   return {mondo, problemi, orfane, cicli: cicli(mondo)};
 }
 
@@ -217,10 +261,10 @@ const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
   : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
   : JSON.stringify(v ?? null);
 
-// Una voce, relazione o calendario per riga: le differenze tra due versioni del file restano leggibili.
+// Una voce, relazione, festività o calendario per riga: le differenze tra due versioni del file restano leggibili.
 export function scriviMondo(mondo) {
   const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
-    const righe = ['calendari', 'voci', 'relazioni'].includes(k) && v.length;
+    const righe = ['calendari', 'festivita', 'voci', 'relazioni'].includes(k) && v.length;
     return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
   });
   return `{\n${campi.join(',\n')}\n}\n`;

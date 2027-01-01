@@ -16,6 +16,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `calendario` | Calendario | Facoltativo. Il calendario di riferimento di tutte le date |
 | `calendari` | elenco di calendari aggiuntivi | Facoltativo. Servono solo a leggere e inserire le date |
 | `settimana` | Settimana | Facoltativo. I giorni della settimana, sul calendario di riferimento |
+| `festivita` | elenco di Festività | Facoltativo. Le ricorrenze, sul calendario di riferimento |
 | `creato`, `modificato` | data ISO 8601 | Date reali, non del mondo |
 | `voci` | elenco | |
 | `relazioni` | elenco | |
@@ -101,6 +102,47 @@ Solo nei calendari aggiuntivi:
 - Il giorno della settimana di una data si calcola e non si salva. Servono le durate di tutti i mesi.
 - Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
 
+## Festività
+
+```json
+"festivita": [
+  {"id": "f-acque", "nome": "Festa delle acque", "descrizione": "", "regola": {"tipo": "data", "mese": 3, "giorno": 10},
+   "durata": 3, "ogni": 1, "dal": null, "voci": ["r-fiume"]},
+  {"id": "f-mercato", "nome": "Mercato grande", "descrizione": "", "regola": {"tipo": "settimana", "giornoSettimana": 6, "numero": 3, "mese": 8},
+   "durata": 1, "ogni": 4, "dal": 312, "voci": []}
+]
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `id` | stringa | Vedi «Identificatori» |
+| `nome` | stringa | |
+| `descrizione` | stringa | Markdown |
+| `regola` | Regola | Quando comincia |
+| `durata` | intero da 1 in su | In giorni. Predefinita: 1 |
+| `ogni` | intero da 1 in su | Si celebra ogni quanti anni. Predefinito: 1 |
+| `dal` | intero o `null` | Il primo anno in cui si celebra, da cui si conta `ogni`. Se è `null` non c'è un inizio e si conta dall'anno 1 |
+| `voci` | elenco di id | Le voci collegate: religioni, popoli, stati, eventi o altro |
+
+Regola con `tipo: "data"`, un giorno fisso:
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `mese`, `giorno` | intero da 1 in su o `null` | Se ne manca uno la festività non cade mai |
+
+Regola con `tipo: "settimana"`, un giorno della settimana:
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `giornoSettimana` | intero da 1 in su o `null` | Il posto nell'elenco `settimana.giorni` |
+| `numero` | intero da 1 in su, `-1` o `null` | Quale volta nel periodo; `-1` è l'ultima, `null` tutte |
+| `mese` | intero da 1 in su o `null` | Il periodo: un mese, oppure tutto l'anno se è `null` |
+
+- Le date in cui cade si calcolano e non si salvano. Una festività può finire nel mese o nell'anno seguente.
+- Una regola che non può cadere, per esempio in un mese non previsto, viene segnalata e conservata.
+- Una regola con un `tipo` sconosciuto va conservata così com'è: le versioni successive ne aggiungeranno altri.
+- Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
+
 ## Relazione
 
 | Campo | Tipo | Note |
@@ -144,7 +186,7 @@ All'apertura di un file:
 3. segnalare le relazioni che puntano a voci inesistenti ed escluderle solo dopo conferma;
 4. segnalare i cicli in `si trova in`, `fa parte di`, `deriva da` e `è genitore di`, senza correggerli da soli.
 
-Eliminando una voce si eliminano le sue relazioni e i riferimenti in `secondo`. L'annullamento ripristina tutto insieme.
+Eliminando una voce si eliminano le sue relazioni e i riferimenti in `secondo` e nelle festività. L'annullamento ripristina tutto insieme.
 
 **Identificatori:** da 1 a 40 caratteri tra lettere non accentate, cifre, `_` e `-` (stessa regola di Arcana Narrativa). Le voci nuove usano `crypto.randomUUID()`. Un id non cambia mai, neppure se cambia il nome.
 

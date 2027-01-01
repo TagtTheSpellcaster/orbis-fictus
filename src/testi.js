@@ -157,6 +157,53 @@ export const T = {
     const testo = uguali ? T.data(da, m) : `tra ${senzaEra(da, m)} e ${T.data(a, m)}`;
     return [(circa ? 'circa ' : '') + testo, c.nome.trim()].filter(Boolean).join(' · ');
   },
+  festivita: {
+    titolo: 'Festività',
+    spiegazione: 'Ricorrenze sul calendario del mondo. Compaiono nella pagina «Calendario» e nelle schede delle voci collegate.',
+    avvertenza: 'Una festività ricorda il numero del mese e del giorno della settimana, non il nome: spostandoli, passa a quello che ne prende il posto.',
+    aggiungi: 'Aggiungi festività',
+    senzaNome: '(festività senza nome)',
+    elimina: nome => `Elimina ${nome}`,
+    nome: 'Nome', descrizione: 'Descrizione',
+    tipo: 'Cade', tipi: {data: 'In un giorno fisso', settimana: 'In un giorno della settimana'},
+    tipoIgnoto: t => `Regola non prevista da questa versione (${t})`,
+    giornoSettimana: 'Giorno della settimana', giornoAssente: n => `${n} (non previsto)`,
+    numero: 'Quale volta', volta: n => n === null ? 'tutte le volte' : n === -1 ? 'l’ultima volta' : `la ${n}ª volta`,
+    periodo: 'Nel periodo', tuttoAnno: 'tutto l’anno',
+    durata: 'Durata in giorni', ogni: 'Ogni quanti anni', dal: 'Primo anno',
+    dalAiuto: 'Facoltativo. Da qui si contano gli anni; se manca, si contano dall’anno 1.',
+    nonValidi: 'Durata e frequenza devono essere numeri interi da 1 in su, il primo anno un numero intero: finché non lo sono, non vengono salvati.',
+    voci: 'Voci collegate', vociAiuto: 'Chi la celebra o che cosa ricorda: religioni, popoli, stati, eventi.', aggiungiVoce: 'Collega una voce',
+    // «10 Gelo · 3 giorni · ogni 4 anni · dal 312 d.F.»
+    regola(f, mondo) {
+      const r = f.regola, nomeMese = n => mondo.calendario?.mesi[n - 1]?.nome.trim();
+      const quando = () => {
+        if (r.tipo === 'data') {
+          if (r.mese === null || r.giorno === null) return '';
+          return nomeMese(r.mese) ? `${r.giorno} ${nomeMese(r.mese)}` : `${r.giorno}/${r.mese}`;
+        }
+        if (r.tipo !== 'settimana' || r.giornoSettimana === null) return '';
+        const giorno = mondo.settimana?.giorni[r.giornoSettimana - 1]?.trim() || `giorno ${r.giornoSettimana} della settimana`;
+        const dove = r.mese === null ? 'nell’anno' : nomeMese(r.mese) ? `in ${nomeMese(r.mese)}` : `nel mese ${r.mese}`;
+        return r.numero === null ? `ogni ${giorno}${r.mese === null ? '' : ` ${dove}`}` : `${giorno}, ${r.numero === -1 ? 'ultima' : `${r.numero}ª`} volta ${dove}`;
+      };
+      return [quando(), f.durata > 1 && plurale(f.durata, 'giorno', 'giorni'), f.ogni > 1 && `ogni ${f.ogni} anni`, f.dal !== null && `dal ${conEra(String(f.dal), mondo.era)}`]
+        .filter(Boolean).join(' · ');
+    },
+    stato: {
+      incompleta: 'non è ancora indicato quando cade',
+      meseFuori: 'indica un mese che il calendario non prevede',
+      giornoFuori: 'indica un giorno che il calendario non prevede',
+      senzaSettimana: 'serve una settimana, che il mondo non ha',
+      senzaDurate: 'per i giorni della settimana servono le durate di tutti i mesi',
+      giornoSettimanaFuori: 'indica un giorno che la settimana non prevede',
+      numeroFuori: 'in quel periodo il giorno non cade mai così tante volte',
+      troppoLunga: 'dura più di un anno: nel calendario si ferma a un anno',
+      sconosciuta: 'usa una regola non prevista da questa versione: resta nel file, ma non compare nel calendario',
+    },
+    tratti: x => x.map(({da, a}) => da === a ? da : `${da}–${a}`).join(', '),
+    nellAnno: n => plurale(n, 'festività', 'festività'),
+  },
   periodo(inizio, fine, mondo) {
     if (inizio && fine) return conEra(`${senzaEra(inizio, mondo)} – ${senzaEra(fine, mondo)}`, mondo.era);
     if (inizio) return `${T.data(inizio, mondo)} – …`;
@@ -234,6 +281,7 @@ export const T = {
   cosaVoce: nome => `«${nome}»`,
   cosaCalendario: nome => `calendario «${nome}»`,
   cosaRiga: (elenco, nome) => `${elenco === 'settimana' ? 'giorno' : 'mese'} «${nome}»`,
+  cosaFesta: nome => `festività «${nome}»`,
   cosaRelazione: 'relazione',
   cosaMondo: nome => `mondo «${nome}»`,
   eliminata: (cosa, n) => `Eliminata: ${cosa}${n ? `, con ${plurale(n, 'relazione', 'relazioni')}` : ''}. Si può annullare.`,
@@ -368,6 +416,9 @@ export const T = {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
     calendarioScartato: p => `${p.dove}: non è un calendario (${p.valore}), escluso`,
+    festaScartata: p => `${p.dove}: non è una festività (${p.valore}), esclusa`,
+    festaVoceAssente: p => `${p.dove}: la festività cita una voce inesistente (${p.valore}), conservata`,
+    regolaSconosciuta: p => `${p.dove}: regola non prevista da questa versione (${p.valore}), conservata`,
     mese: p => `${p.dove}: mese non valido (${p.valore}), resta senza nome e senza durata`,
     tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
     idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,
