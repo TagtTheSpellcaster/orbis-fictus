@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.8.0 – 2027-01-01
+
+- Il cursore «Dimensione» rimpicciolisce fino alla metà o ingrandisce fino al doppio ogni nome sulla mappa, compresi i luoghi collocati a mano; resta fuori solo il titolo. Il simbolo non cambia: quello di una città dipende da «Importanza».
+- «Forma originale» riporta anche la dimensione a quella normale.
+- Il motore è quello di Theatrum Orbis 1.2.0. Le mappe esistenti non cambiano e `generatore` resta 2.
+- Nel formato c'è il campo facoltativo `dimensione`, in `mappa.modifiche` e nelle voci; lo schema resta 1. Il lettore per Arcana Narrativa non va rigenerato.
+
 ## 1.7.2 – 2027-01-01
 
 - I nomi dei luoghi collocati a mano avevano caratteri più grandi di quelli inventati. Ora hanno la misura delle città medie; quelli che contengono altri luoghi, la misura dei monti. Vale anche nel planisfero e nei file SVG e PNG.

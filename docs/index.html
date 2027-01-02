@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JomWBwA2oupZgRndN0YSQ0hnO4eUb6xQPEPO7uH/1FU='; style-src 'sha256-5rjJM2eAp67aKrUEBIQKTbKdSjjJhCZCc95ADMg/YxM='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FZtZ9b11K8juH9w15eLOlZDP/3cWsfqlkps6IlrBdCQ='; style-src 'sha256-5rjJM2eAp67aKrUEBIQKTbKdSjjJhCZCc95ADMg/YxM='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -682,7 +682,7 @@ const T = {
       scelto: nome => `Scelto: ${nome}.`,
       sposta: 'Che cosa spostare', parti: {punto: 'La città', scritta: 'Il suo nome'},
       aiutoSposta: 'Trascinalo, oppure usa Maiusc e frecce con la mappa attiva.',
-      angolo: 'Inclinazione', curva: 'Curvatura', misure: {angolo: v => `${v}°`, curva: v => `${v}%`}, formaOriginale: 'Forma originale',
+      angolo: 'Inclinazione', curva: 'Curvatura', dimensione: 'Dimensione', misure: {angolo: v => `${v}°`, curva: v => `${v}%`, dimensione: v => `${v}%`}, formaOriginale: 'Forma originale',
       importanza: 'Importanza', ranghi: ['Grande', 'Media', 'Piccola'],
       scheda: 'Scheda', nessunaScheda: 'Nessuna', creaScheda: 'Crea la scheda', stacca: 'Stacca la scheda', nomeScheda: 'Nome della scheda', sottotipoCitta: 'città',
       usaSchede: n => n === 1 ? 'Metti sulla mappa la scheda libera' : `Metti sulla mappa ${n} schede libere`,
@@ -1694,8 +1694,11 @@ function leggiMondo(testo) {
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
 // Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
 const ANGOLO_MASSIMO = 90, CURVA_MASSIMA = 50;
+// Limiti di `dimensione`, in centesimi della misura normale: vale per i nomi del disegno e per i luoghi collocati a mano
+const DIMENSIONE_MINIMA = 50, DIMENSIONE_MASSIMA = 200;
+const dimensioneValida = v => Number.isFinite(v) && v >= DIMENSIONE_MINIMA && v <= DIMENSIONE_MASSIMA;
 const finoA = limite => v => Number.isFinite(v) && Math.abs(v) <= limite;
-const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), voce: idValido};
+const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), dimensione: dimensioneValida, voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
 function modificheMappa(dati, scarta) {
   if (dati === undefined || dati === null) return {};
@@ -1963,6 +1966,8 @@ function normalizza(grezzo, ora = adesso()) {
       segnala('valore', dove, 'posizione', v.posizione);
       delete v.posizione;
     }
+    if (v.dimensione === null) delete v.dimensione;
+    else if (v.dimensione !== undefined && !dimensioneValida(v.dimensione)) { segnala('valore', dove, 'dimensione', v.dimensione); delete v.dimensione; }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
     mondo.voci.push(v);
   }
@@ -2161,9 +2166,12 @@ function eliminaSole(mondo) {
 }
 
 // La posizione di un luogo sulla mappa; null la toglie. Come le eliminazioni, restituisce quanto serve ad annullare.
-function collocaVoce(mondo, voce, posizione) {
-  const fatta = {genere: 'posizione', mondo: mondo.id, idVoce: voce.id, prima: voce.posizione ?? null, relazioni: []};
-  imponi(voce, 'posizione', posizione);
+const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 'posizione', posizione);
+// La dimensione del suo nome sulla mappa; null torna a quella normale
+const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
+function cambiaLuogo(mondo, voce, campo, valore) {
+  const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
+  imponi(voce, campo, valore);
   modificaVoce(mondo, voce, {});
   return fatta;
 }
@@ -2217,7 +2225,7 @@ function annullaEliminazione(mondo, tolta) {
   }
   if (tolta.genere === 'posizione') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
-    if (voce) { imponi(voce, 'posizione', tolta.prima); modificaVoce(mondo, voce, {}); }
+    if (voce) { imponi(voce, tolta.campo, tolta.prima); modificaVoce(mondo, voce, {}); }
   }
   if (tolta.genere === 'festa') (mondo.festivita ??= []).splice(tolta.indice, 0, tolta.festa);
   if (tolta.genere === 'riga') {
@@ -3236,6 +3244,17 @@ const Disegno = (() => {
     return !s.g && !nuova.angolo && !nuova.curva ? s : {...s, righe: null, dritta: !s.g, g: arco(...capi(centroScritta(s), nuova))};
   }
 
+  /** Porta una scritta a `dimensione` centesimi della misura del disegno. Il centro resta fermo; il nome accanto a una città cresce
+      dalla parte opposta al segno. `crescita` è di quanto si sposta il centro a ogni raddoppio. */
+  function ingrandisci(s, dimensione = 100) {
+    const f = dimensione / 100, crescita = s.tipo === 'citta' && !s.g ? [({inizio: .5, fine: -.5}[s.allinea] ?? 0) * s.w, (s.sale ?? 0) * s.corpo * .75] : [0, 0];
+    if (f === 1) return {...s, dimensione, crescita};
+    const c = centroScritta(s), w = s.w * f, nuova = {...s, dimensione, crescita, corpo: Math.round(s.corpo * f * 100) / 100, spazio: s.spazio * f};
+    if (s.g) nuova.g = s.g.map(p => [c[0] + (p[0] - c[0]) * f, c[1] + (p[1] - c[1]) * f]);
+    else Object.assign(nuova, {w, x: s.righe ? s.x : c[0] - w / 2});
+    return porta(nuova, [c[0] + crescita[0] * (f - 1), c[1] + crescita[1] * (f - 1)]);
+  }
+
   /** Cerca il posto migliore attorno a una città; null se non c'è. */
   function scriviCitta(c, posti, antica, mondo) {
     const corpo = corpoCitta(c, mondo), w = larghezza(c.nome, corpo), h = corpo * .75, d = antica && c.rango < 2 ? 11 : 7, su = antica && c.rango < 2 ? 20 : 8;
@@ -3243,7 +3262,8 @@ const Disegno = (() => {
       .map(([x, y], i) => ({x, y, i, k: posti.costo(posti.riquadro(x, y - h, w, h + 2)) + i * .06})).sort((a, b) => a.k - b.k)[0];
     if (p.k === Infinity) return null;
     posti.occupa(posti.riquadro(p.x, p.y - h, w, h + 2));
-    return {chiave: c.chiave, tipo: c.tipo, rango: c.rango, testo: c.nome, x: p.x, y: p.y, w, corpo, spazio: 0, allinea: p.i === 2 || p.i === 3 ? 'centro' : p.i === 1 || p.i > 5 ? 'fine' : 'inizio'};
+    return {chiave: c.chiave, tipo: c.tipo, rango: c.rango, testo: c.nome, x: p.x, y: p.y, w, corpo, spazio: 0, allinea: p.i === 2 || p.i === 3 ? 'centro' : p.i === 1 || p.i > 5 ? 'fine' : 'inizio',
+      sale: [.5, .5, 0, 1, 0, 1, 0, 1][p.i]}; // quanta parte dell'altezza sta sotto il punto da cui il nome cresce
   }
 
   /** Scritta senza un posto trovato dal programma: la colloca l'autore, e parte da un punto vicino all'elemento. */
@@ -3424,8 +3444,8 @@ const Disegno = (() => {
       if (!di && !dove) continue;
       let s = di && di.rango === e.rango ? di : scrittaLibera(e, t, antica);
       if (testo !== s.testo) s = rinomina(s, testo);
-      s = piega(s, e.modifica);
-      if (dove) s = porta(s, e.tipo === 'citta' ? [e.x + dove[0], e.y + dove[1]] : dove);
+      s = piega(ingrandisci(s, e.modifica?.dimensione), e.modifica);
+      if (dove) s = {...porta(s, e.tipo === 'citta' ? [e.x + dove[0], e.y + dove[1]] : dove), crescita: [0, 0]};
       scritte.push(s);
       posti.occupa(areaScritta(s, posti));
     }
@@ -3433,7 +3453,10 @@ const Disegno = (() => {
     for (const c of cerca) {
       // una città spostata a mano tiene il suo nome anche dove non c'è spazio
       const s = scriviCitta(c, posti, antica, t.mondo) ?? (c.spostata ? scrittaLibera(c, t, antica) : null);
-      if (s) scritte.push(piega(s.x || s.y ? s : porta(s, [c.x + 11 + s.w / 2, c.y + 4]), c.modifica));
+      if (!s) continue;
+      const messa = piega(ingrandisci(s.x || s.y ? s : {...porta(s, [c.x + 11 + s.w / 2, c.y + 4]), allinea: 'inizio', sale: .5}, c.modifica?.dimensione), c.modifica);
+      scritte.push(messa);
+      if (messa.dimensione !== 100) posti.occupa(areaScritta(messa, posti));
     }
     return scritte;
   }
@@ -3567,7 +3590,7 @@ const Disegno = (() => {
     const poste = new Map(scritte.filter(s => s.chiave).map(s => [s.chiave, s]));
     const elementi = T.TIPI.flatMap(tipo => t[tipo]).filter(e => e.chiave).map(e => {
       const i = e.tipo === 'citta' ? e.i : -1, s = poste.get(e.chiave);
-      return {chiave: e.chiave, tipo: e.tipo, nome: e.nome, originale: e.originale, centro: s ? centroScritta(s) : null, forma: s ? {...formaDi(s), dritta: s.dritta ?? !s.g} : null, vicino: vicino(e, t), rango: e.rango, aggiunta: e.aggiunta === true,
+      return {chiave: e.chiave, tipo: e.tipo, nome: e.nome, originale: e.originale, centro: s ? centroScritta(s) : null, forma: s ? {...formaDi(s), dritta: s.dritta ?? !s.g, dimensione: s.dimensione, crescita: s.crescita} : null, vicino: vicino(e, t), rango: e.rango, aggiunta: e.aggiunta === true,
         punto: i < 0 ? null : [e.x, e.y], avviso: i < 0 ? null : !t.terra(i) ? 'mare' : t.lago[i] ? 'lago' : null};
     });
     elementi.unshift({chiave: `titolo/${t.titoloOriginale}`, tipo: 'titolo', nome: t.titolo, originale: t.titoloOriginale, centro: null, forma: null, vicino: null, punto: null, avviso: null});
@@ -3764,7 +3787,7 @@ function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo, schede = new Ma
   return {...d, stile: stileDi(stile), tolte: carta.tolte ?? []};
 }
 
-// Cambia `nome`, `punto`, `scritta`, `angolo`, `curva`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
+// Cambia `nome`, `punto`, `scritta`, `angolo`, `curva`, `dimensione`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
 function conModifica(p, chiave, cambi) {
   const {[chiave]: prima, ...altre} = p.modifiche, resto = Object.entries({...prima, ...cambi}).filter(([, v]) => v !== null);
   return {...p, modifiche: resto.length ? {...altre, [chiave]: Object.fromEntries(resto)} : altre};
@@ -3887,7 +3910,7 @@ function luoghiMappa(mondo, schede = schedeMappa(mondo)) {
 
 // Un luogo collocato a mano, descritto come le città del disegno: si sceglie e si sposta allo stesso modo
 const elementoLuogo = voce => ({chiave: `luoghi/${voce.id}`, tipo: 'luoghi', nome: voce.nome, originale: voce.nome.trim(), voce, luogo: true,
-  punto: [voce.posizione.x * FOGLIO.l, voce.posizione.y * FOGLIO.a], centro: null, vicino: null, forma: null, avviso: null, aggiunta: false});
+  punto: [voce.posizione.x * FOGLIO.l, voce.posizione.y * FOGLIO.a], centro: null, vicino: null, forma: null, avviso: null, aggiunta: false, dimensione: voce.dimensione ?? 100});
 
 // Frazioni del foglio, arrotondate: un decimillesimo è meno di un pixel
 const frazione = (v, lato) => Math.round(Math.max(0, Math.min(1, v / lato)) * 1e4) / 1e4;
@@ -3899,11 +3922,11 @@ const spostata = (p, dx, dy) => posizioneDa(p.x * FOGLIO.l + dx, p.y * FOGLIO.a 
 const CORPI = {regione: {area: 17, punto: 12.5}, planisfero: {area: 12, punto: 10}};
 const SPAZIATURA = 1.5;
 const ampiezza = testo => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0);
-const larghezzaNome = (testo, area, corpo) => ampiezza(testo) * corpo + (area ? SPAZIATURA * testo.length : 0);
+const larghezzaNome = (testo, area, corpo, f) => ampiezza(testo) * corpo + (area ? SPAZIATURA * f * testo.length : 0);
 
-// Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y}] in frazioni del foglio.
+// Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y, dimensione}] in frazioni del foglio.
 // `scritte`: i riquadri {x, y, l, a} già occupati dal disegno.
-// → [{px, py, x, y, l, a}]: il luogo, poi il riquadro del nome, in unità della mappa; `a` è anche il corpo del carattere.
+// → [{px, py, x, y, l, a, f}]: il luogo, poi il riquadro del nome, in unità della mappa; `a` è anche il corpo del carattere, `f` il suo ingrandimento.
 function disponiNomi(posti, scritte = [], forma = 'costa') {
   const corpi = CORPI[forma === 'planisfero' ? 'planisfero' : 'regione'];
   const punti = posti.map(p => ({px: p.x * FOGLIO.l, py: p.y * FOGLIO.a}));
@@ -3912,7 +3935,7 @@ function disponiNomi(posti, scritte = [], forma = 'costa') {
   const esito = [];
   // prima i punti: il loro nome deve restare accanto, quello di un'area può scostarsi
   for (const i of [...posti.keys()].sort((m, n) => posti[m].area - posti[n].area)) {
-    const {px, py} = punti[i], {area, nome} = posti[i], a = corpi[area ? 'area' : 'punto'], l = larghezzaNome(nome, area, a);
+    const {px, py} = punti[i], {area, nome} = posti[i], f = (posti[i].dimensione ?? 100) / 100, a = corpi[area ? 'area' : 'punto'] * f, l = larghezzaNome(nome, area, a, f);
     const scelte = area ? [0, -1, 1, -2, 2].map(k => [px - l / 2, py - a / 2 + k * a])
       : [[px + 9, py - a / 2], [px - 9 - l, py - a / 2], [px - l / 2, py - 8 - a], [px - l / 2, py + 8], [px + 7, py - a - 3], [px + 7, py + 3], [px - 7 - l, py - a - 3], [px - 7 - l, py + 3]];
     let meglio = null;
@@ -3923,16 +3946,16 @@ function disponiNomi(posti, scritte = [], forma = 'costa') {
       if (!meglio || peso < meglio.peso) meglio = {peso, r};
     });
     occupati.push(meglio.r);
-    esito[i] = {px, py, ...meglio.r};
+    esito[i] = {px, py, ...meglio.r, f};
   }
   return esito;
 }
 
 // Il segno e il nome di un luogo, nel posto scelto da disponiNomi
 const nodo = (nome, attributi, ...figli) => ({nome, attributi, figli: figli.flat()});
-function segnoLuogo(stile, testo, area, {px, py, x, y, a}) {
+function segnoLuogo(stile, testo, area, {px, py, x, y, a, f = 1}) {
   const st = Disegno.STILI[stileDi(stile)], n1 = v => Math.round(v * 10) / 10;
-  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': a, ...area && {'letter-spacing': SPAZIATURA, 'font-style': 'italic'},
+  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': Math.round(a * 100) / 100, ...area && {'letter-spacing': Math.round(SPAZIATURA * f * 100) / 100, 'font-style': 'italic'},
     fill: area ? st.rosso : st.inchiostro, stroke: st.carta, 'stroke-opacity': .85, 'stroke-width': n1(2 + a * .09), 'stroke-linejoin': 'round', 'paint-order': 'stroke'}, testo);
   return area ? [scritta] : [nodo('circle', {cx: n1(px), cy: n1(py), r: 4, fill: st.rosso, stroke: st.carta, 'stroke-width': 1.5}), scritta];
 }
@@ -5955,7 +5978,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '1.7.2';
+const VERSIONE = '1.8.0';
 
 /* ---------- elementi ---------- */
 
@@ -7350,7 +7373,7 @@ function segniLuoghi(posti, {stile, forma}, scritte, attributi = null) {
     .map(n => costruisci({...n, attributi: {...n.attributi, 'data-k': elementoLuogo(voce).chiave, ...n.nome === 'circle' && {'data-punto': 'si'}}}))));
 }
 function conNomi(posti, scritte, forma) {
-  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, ...voce.posizione})), scritte, forma);
+  const luoghi = posti.map(({voce, area}) => ({voce, area, nome: nomeDi(voce)})), nomi = disponiNomi(luoghi.map(({voce, area, nome}) => ({nome, area, dimensione: voce.dimensione, ...voce.posizione})), scritte, forma);
   return luoghi.map((l, i) => ({...l, posto: nomi[i]}));
 }
 
@@ -7369,8 +7392,8 @@ async function esportaMappa({disegno, scritte}, png) {
 
 // Città e nomi del mondo inventato: si scelgono, si trascinano, si rinominano, si aggiungono e si tolgono.
 // Ogni modifica è annullabile dal pulsante in alto. L'elemento scelto è copiato in un secondo SVG: mentre si sposta, la mappa non si ridisegna.
-// Anche i luoghi collocati a mano sono elementi: `colloca` ne cambia o toglie la posizione.
-function ritoccoMappa(vista, {occupata, libera, colloca, ridisegna}) {
+// Anche i luoghi collocati a mano sono elementi: `colloca` ne cambia o toglie la posizione, `dimensiona` ne cambia la dimensione del nome.
+function ritoccoMappa(vista, {occupata, libera, colloca, dimensiona, ridisegna}) {
   const R = T.mappa.ritocchi, m = mondo, {riquadro, foglio, fondo} = vista;
   let scelto = null;       // {chiave, parte}: `parte` è ciò che si sposta, 'punto' (la città) o 'scritta'
   let strato = null, spostamento = null, attesaTasti = 0, posa = false, scrittura = null, daScrivere = false;
@@ -7433,6 +7456,25 @@ function ritoccoMappa(vista, {occupata, libera, colloca, ridisegna}) {
     strato.replaceChildren(svg('g', {}, svg('path', {id: 'via-prova', fill: 'none', d: lineaNome(e, cambi)}), copia));
     for (const x of segni(e.chiave)) x.classList.toggle('via', x === testo);
   }
+  // Lo stesso per la dimensione. Un luogo collocato a mano cresce dal punto del nome più vicino al suo segno.
+  function provaDimensione(v) {
+    const e = elemento(), testo = e && segni(e.chiave).find(x => x.localName === 'text');
+    if (!strato || !testo) return;
+    let da, a;
+    if (e.luogo) {
+      const b = testo.getBBox();
+      da = a = [Math.max(b.x, Math.min(b.x + b.width, e.punto[0])), Math.max(b.y, Math.min(b.y + b.height, e.punto[1]))];
+    } else {
+      da = e.centro;
+      a = da.map((p, i) => p + e.forma.crescita[i] * (v - e.forma.dimensione) / 100);
+    }
+    const copia = testo.cloneNode(true);
+    copia.removeAttribute('data-k');
+    copia.classList.remove('via');
+    strato.replaceChildren(svg('g', {transform: `translate(${a.join(' ')}) scale(${v / dimensioneDi(e)}) translate(${-da[0]} ${-da[1]})`}, copia));
+    for (const x of segni(e.chiave)) x.classList.toggle('via', x === testo);
+  }
+  const dimensioneDi = e => e.luogo ? e.dimensione : e.forma.dimensione;
   function muovi(dx, dy) {
     const e = elemento();
     if (!strato || !e || !(scelto.parte === 'punto' ? e.punto : e.centro)) return;
@@ -7618,12 +7660,18 @@ function ritoccoMappa(vista, {occupata, libera, colloca, ridisegna}) {
       esegui(conScheda(mappa(), e.chiave, v.id), R.cosa.creata(nomeDi(v)), 0, v);
     })];
   }
-  // Un cursore per `angolo` o `curva`: muovendolo si vede subito il nome, lasciandolo la modifica entra nella mappa
+  // Un cursore per `angolo`, `curva` o `dimensione`: muovendolo si vede subito il nome, lasciandolo la modifica entra nella mappa
   function forma(e, k, limite) {
-    const ora = Math.max(-limite, Math.min(limite, Math.round(e.forma[k]))) || 0, valore = h('span', {'aria-hidden': 'true'});
+    return cursore(k, e.forma[k], -limite, limite, v => provaForma({[k]: v}), v => modifica({[k]: v || !e.forma.dritta ? v : null}, R.cosa.forma(nomeE(e))));
+  }
+  const dimensione = e => cursore('dimensione', dimensioneDi(e), DIMENSIONE_MINIMA, DIMENSIONE_MASSIMA, provaDimensione, v => {
+    if (v === 100) v = null;
+    if (e.luogo) dimensiona(e.voce, v); else modifica({dimensione: v}, R.cosa.forma(nomeE(e)));
+  });
+  function cursore(k, valoreOra, min, max, prova, fatto) {
+    const ora = Math.max(min, Math.min(max, Math.round(valoreOra))) || 0, valore = h('span', {'aria-hidden': 'true'});
     const mostra = v => { valore.textContent = R.misure[k](v); barra.setAttribute('aria-valuetext', valore.textContent); };
-    const barra = h('input', {type: 'range', min: -limite, max: limite, value: ora, 'data-f': k, oninput: () => { mostra(barra.value); provaForma({[k]: Number(barra.value)}); },
-      onchange: () => { fissa(); const v = Number(barra.value); modifica({[k]: v || !e.forma.dritta ? v : null}, R.cosa.forma(nomeE(e))); }});
+    const barra = h('input', {type: 'range', min, max, value: ora, 'data-f': k, oninput: () => { mostra(barra.value); prova(Number(barra.value)); }, onchange: () => { fissa(); fatto(Number(barra.value)); }});
     mostra(ora);
     return h('label', {}, h('span', {class: 'misura'}, R[k], valore), barra);
   }
@@ -7644,11 +7692,15 @@ function ritoccoMappa(vista, {occupata, libera, colloca, ridisegna}) {
         modifica({rango: v === vista.terreno.citta.find(c => c.chiave === e.chiave)?.rango ? null : v}, R.cosa.importanza(nomeE(e)));
       }}, opzioni(R.ranghi.slice(0, vista.terreno.mondo ? 2 : 3).map((t, k) => [k, t]), e.rango))),
       e.forma && [forma(e, 'angolo', ANGOLO_MASSIMO), forma(e, 'curva', CURVA_MASSIMA)],
+      (e.forma || e.luogo) && dimensione(e),
       (e.punto || e.centro) && h('p', {class: 'mut'}, R.aiutoSposta),
       h('div', {class: 'row'}, azione(R.rinomina, scrivi),
         sue.nome !== undefined && !senzaOriginale(e) && azione(e.voce ? R.nomeScheda : R.nomeOriginale, () => { fissa(); modifica({nome: null}, R.cosa.nome(e.originale)); }),
         (sue.scritta || sue.punto && !e.aggiunta) && azione(e.aggiunta ? R.nomeVicino : R.postoOriginale, () => { mostraScelta(); modifica({scritta: null, ...!e.aggiunta && {punto: null}}, R.cosa.posto(nomeE(e))); }),
-        (sue.angolo !== undefined || sue.curva !== undefined) && azione(R.formaOriginale, () => { fissa(); modifica({angolo: null, curva: null}, R.cosa.forma(nomeE(e))); }),
+        (e.luogo ? e.dimensione !== 100 : ['angolo', 'curva', 'dimensione'].some(k => sue[k] !== undefined)) && azione(R.formaOriginale, () => {
+          fissa();
+          if (e.luogo) dimensiona(e.voce, null); else modifica({angolo: null, curva: null, dimensione: null}, R.cosa.forma(nomeE(e)));
+        }),
         e.nome.trim() && !e.luogo && azione(R.togliNome, togliNome), e.punto && azione(e.luogo ? R.togliLuogo : R.togliCitta, togliCitta)),
     ].flat().filter(Boolean);
   }
@@ -7704,7 +7756,7 @@ function schedaMappa(v) {
     await new Promise(ok => setTimeout(ok, 30)); // il tempo di mostrare il messaggio
     try { await esportaMappa(vista, tipo === 'PNG'); vista.stato.textContent = M.scaricata(tipo); } catch (e) { console.error(e); vista.stato.textContent = M.nonCreata(tipo); }
   }, {disabled: true}));
-  const luoghi = h('div'), ritocchi = ritoccoMappa(vista, {occupata: () => !!mossa, libera: () => { if (mossa) { finisci(); mostra(); } }, colloca: (voce, posizione) => cambia(voce, posizione, true), ridisegna: () => { mostra(); ritocchi.aggiorna(); }});
+  const luoghi = h('div'), ritocchi = ritoccoMappa(vista, {occupata: () => !!mossa, libera: () => { if (mossa) { finisci(); mostra(); } }, colloca: (voce, posizione) => cambia(voce, posizione, true), dimensiona, ridisegna: () => { mostra(); ritocchi.aggiorna(); }});
   lato.append(ritocchi.pannello, luoghi);
   let daMostrare = v ? chiaveScheda(v) ?? (v.posizione && v.tipo === 'luogo' ? elementoLuogo(v).chiave : null) : null;
   let mossa = null; // mossa: {voce, posizione} mentre si colloca
@@ -7758,6 +7810,14 @@ function schedaMappa(v) {
     // collocando più luoghi di seguito si passa al prossimo
     (posizione && !x.prima && lato.querySelector('[data-libero]') || {focus: () => fuoco(voce.id)}).focus({preventScroll: true});
   };
+  function dimensiona(voce, valore) {
+    if (valore === (voce.dimensione ?? null)) return;
+    const x = dimensionaVoce(mondo, voce, valore);
+    x.cosa = T.mappa.ritocchi.cosa.forma(nomeDi(voce));
+    pila.push(x);
+    cambiato(); mostraPila(); mostra(); ritocchi.aggiorna();
+    annuncia(T.mappa.ritocchi.fatto(x.cosa));
+  }
   const metti = posizione => cambia(mossa.voce, posizione);
   function tasti(e) {
     const passo = e.shiftKey ? 40 : 4, verso = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];

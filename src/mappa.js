@@ -44,7 +44,7 @@ export function disegnaMappa(terreno, {stile, nomi, modifiche}, titolo, schede =
   return {...d, stile: stileDi(stile), tolte: carta.tolte ?? []};
 }
 
-// Cambia `nome`, `punto`, `scritta`, `angolo`, `curva`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
+// Cambia `nome`, `punto`, `scritta`, `angolo`, `curva`, `dimensione`, `rango` o `tolta` di un elemento; null toglie la modifica e riporta l'originale.
 export function conModifica(p, chiave, cambi) {
   const {[chiave]: prima, ...altre} = p.modifiche, resto = Object.entries({...prima, ...cambi}).filter(([, v]) => v !== null);
   return {...p, modifiche: resto.length ? {...altre, [chiave]: Object.fromEntries(resto)} : altre};
@@ -167,7 +167,7 @@ export function luoghiMappa(mondo, schede = schedeMappa(mondo)) {
 
 // Un luogo collocato a mano, descritto come le città del disegno: si sceglie e si sposta allo stesso modo
 export const elementoLuogo = voce => ({chiave: `luoghi/${voce.id}`, tipo: 'luoghi', nome: voce.nome, originale: voce.nome.trim(), voce, luogo: true,
-  punto: [voce.posizione.x * FOGLIO.l, voce.posizione.y * FOGLIO.a], centro: null, vicino: null, forma: null, avviso: null, aggiunta: false});
+  punto: [voce.posizione.x * FOGLIO.l, voce.posizione.y * FOGLIO.a], centro: null, vicino: null, forma: null, avviso: null, aggiunta: false, dimensione: voce.dimensione ?? 100});
 
 // Frazioni del foglio, arrotondate: un decimillesimo è meno di un pixel
 const frazione = (v, lato) => Math.round(Math.max(0, Math.min(1, v / lato)) * 1e4) / 1e4;
@@ -179,11 +179,11 @@ export const spostata = (p, dx, dy) => posizioneDa(p.x * FOGLIO.l + dx, p.y * FO
 export const CORPI = {regione: {area: 17, punto: 12.5}, planisfero: {area: 12, punto: 10}};
 const SPAZIATURA = 1.5;
 const ampiezza = testo => [...testo].reduce((s, c) => s + (c === ' ' ? .28 : /[mwMW]/.test(c) ? .9 : /\p{Lu}/u.test(c) ? .72 : /[iljtfr]/.test(c) ? .36 : .55), 0);
-const larghezzaNome = (testo, area, corpo) => ampiezza(testo) * corpo + (area ? SPAZIATURA * testo.length : 0);
+const larghezzaNome = (testo, area, corpo, f) => ampiezza(testo) * corpo + (area ? SPAZIATURA * f * testo.length : 0);
 
-// Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y}] in frazioni del foglio.
+// Sceglie per ogni nome il posto con meno sovrapposizioni. posti: [{nome, area, x, y, dimensione}] in frazioni del foglio.
 // `scritte`: i riquadri {x, y, l, a} già occupati dal disegno.
-// → [{px, py, x, y, l, a}]: il luogo, poi il riquadro del nome, in unità della mappa; `a` è anche il corpo del carattere.
+// → [{px, py, x, y, l, a, f}]: il luogo, poi il riquadro del nome, in unità della mappa; `a` è anche il corpo del carattere, `f` il suo ingrandimento.
 export function disponiNomi(posti, scritte = [], forma = 'costa') {
   const corpi = CORPI[forma === 'planisfero' ? 'planisfero' : 'regione'];
   const punti = posti.map(p => ({px: p.x * FOGLIO.l, py: p.y * FOGLIO.a}));
@@ -192,7 +192,7 @@ export function disponiNomi(posti, scritte = [], forma = 'costa') {
   const esito = [];
   // prima i punti: il loro nome deve restare accanto, quello di un'area può scostarsi
   for (const i of [...posti.keys()].sort((m, n) => posti[m].area - posti[n].area)) {
-    const {px, py} = punti[i], {area, nome} = posti[i], a = corpi[area ? 'area' : 'punto'], l = larghezzaNome(nome, area, a);
+    const {px, py} = punti[i], {area, nome} = posti[i], f = (posti[i].dimensione ?? 100) / 100, a = corpi[area ? 'area' : 'punto'] * f, l = larghezzaNome(nome, area, a, f);
     const scelte = area ? [0, -1, 1, -2, 2].map(k => [px - l / 2, py - a / 2 + k * a])
       : [[px + 9, py - a / 2], [px - 9 - l, py - a / 2], [px - l / 2, py - 8 - a], [px - l / 2, py + 8], [px + 7, py - a - 3], [px + 7, py + 3], [px - 7 - l, py - a - 3], [px - 7 - l, py + 3]];
     let meglio = null;
@@ -203,16 +203,16 @@ export function disponiNomi(posti, scritte = [], forma = 'costa') {
       if (!meglio || peso < meglio.peso) meglio = {peso, r};
     });
     occupati.push(meglio.r);
-    esito[i] = {px, py, ...meglio.r};
+    esito[i] = {px, py, ...meglio.r, f};
   }
   return esito;
 }
 
 // Il segno e il nome di un luogo, nel posto scelto da disponiNomi
 const nodo = (nome, attributi, ...figli) => ({nome, attributi, figli: figli.flat()});
-export function segnoLuogo(stile, testo, area, {px, py, x, y, a}) {
+export function segnoLuogo(stile, testo, area, {px, py, x, y, a, f = 1}) {
   const st = Disegno.STILI[stileDi(stile)], n1 = v => Math.round(v * 10) / 10;
-  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': a, ...area && {'letter-spacing': SPAZIATURA, 'font-style': 'italic'},
+  const scritta = nodo('text', {x: n1(x), y: n1(y + a * .8), 'font-family': st.font, 'font-size': Math.round(a * 100) / 100, ...area && {'letter-spacing': Math.round(SPAZIATURA * f * 100) / 100, 'font-style': 'italic'},
     fill: area ? st.rosso : st.inchiostro, stroke: st.carta, 'stroke-opacity': .85, 'stroke-width': n1(2 + a * .09), 'stroke-linejoin': 'round', 'paint-order': 'stroke'}, testo);
   return area ? [scritta] : [nodo('circle', {cx: n1(px), cy: n1(py), r: 4, fill: st.rosso, stroke: st.carta, 'stroke-width': 1.5}), scritta];
 }

@@ -123,9 +123,12 @@ export function eliminaSole(mondo) {
 }
 
 // La posizione di un luogo sulla mappa; null la toglie. Come le eliminazioni, restituisce quanto serve ad annullare.
-export function collocaVoce(mondo, voce, posizione) {
-  const fatta = {genere: 'posizione', mondo: mondo.id, idVoce: voce.id, prima: voce.posizione ?? null, relazioni: []};
-  imponi(voce, 'posizione', posizione);
+export const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 'posizione', posizione);
+// La dimensione del suo nome sulla mappa; null torna a quella normale
+export const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
+function cambiaLuogo(mondo, voce, campo, valore) {
+  const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
+  imponi(voce, campo, valore);
   modificaVoce(mondo, voce, {});
   return fatta;
 }
@@ -179,7 +182,7 @@ export function annullaEliminazione(mondo, tolta) {
   }
   if (tolta.genere === 'posizione') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
-    if (voce) { imponi(voce, 'posizione', tolta.prima); modificaVoce(mondo, voce, {}); }
+    if (voce) { imponi(voce, tolta.campo, tolta.prima); modificaVoce(mondo, voce, {}); }
   }
   if (tolta.genere === 'festa') (mondo.festivita ??= []).splice(tolta.indice, 0, tolta.festa);
   if (tolta.genere === 'riga') {

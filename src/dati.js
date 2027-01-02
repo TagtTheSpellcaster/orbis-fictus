@@ -31,8 +31,11 @@ export function leggiMondo(testo) {
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
 // Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
 export const ANGOLO_MASSIMO = 90, CURVA_MASSIMA = 50;
+// Limiti di `dimensione`, in centesimi della misura normale: vale per i nomi del disegno e per i luoghi collocati a mano
+export const DIMENSIONE_MINIMA = 50, DIMENSIONE_MASSIMA = 200;
+const dimensioneValida = v => Number.isFinite(v) && v >= DIMENSIONE_MINIMA && v <= DIMENSIONE_MASSIMA;
 const finoA = limite => v => Number.isFinite(v) && Math.abs(v) <= limite;
-const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), voce: idValido};
+const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), dimensione: dimensioneValida, voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
 function modificheMappa(dati, scarta) {
   if (dati === undefined || dati === null) return {};
@@ -300,6 +303,8 @@ export function normalizza(grezzo, ora = adesso()) {
       segnala('valore', dove, 'posizione', v.posizione);
       delete v.posizione;
     }
+    if (v.dimensione === null) delete v.dimensione;
+    else if (v.dimensione !== undefined && !dimensioneValida(v.dimensione)) { segnala('valore', dove, 'dimensione', v.dimensione); delete v.dimensione; }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
     mondo.voci.push(v);
   }

@@ -7,7 +7,7 @@ import {Terreno, MOTORE} from '../src/terreno.js';
 import {Disegno} from '../src/disegno.js';
 import {adatta, limita, ingrandisci, spostaVista, ZOOM_MASSIMO} from '../src/vista.js';
 import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, daAssegnare, assegnaSchede, elementoLuogo, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from '../src/mappa.js';
-import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, cambiaMappa, creaDaMappa, rinominaVoce, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
+import {nuovoMondo, nuovaVoce, nuovaRelazione, collocaVoce, dimensionaVoce, cambiaMappa, creaDaMappa, rinominaVoce, modificaVoce, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
 import {genera} from '../src/genera.js';
 
 const STILI = Object.keys(Disegno.STILI);
@@ -16,13 +16,13 @@ const grezzo = (altro, voce = {}) => ({formato: 'orbis-fictus', schemaDati: 1, i
 const codici = r => r.problemi.map(p => p.campo);
 
 // Il motore si modifica solo nel repository theatrum-orbis. Se cambia la geografia serve un nuovo `generatore` (FORMATO.md);
-// altrimenti basta ricopiare i file e aggiornare le impronte. Copia attuale: Theatrum Orbis 1.1.0.
+// altrimenti basta ricopiare i file e aggiornare le impronte. Copia attuale: Theatrum Orbis 1.2.0.
 test('il motore è la copia esatta di quello di Theatrum Orbis', () => {
   const attese = {
     calcolo: 'fec67ec6e78710ab',
     terreno: 'c1ff4c29fd4407f6',
     futuro: 'f34e2b3616ecedcb',
-    disegno: '33e3c070b39615c7',
+    disegno: '6365d673e8a25be6',
   };
   const impronte = Object.fromEntries(Object.keys(attese).map(f => [f, createHash('sha256').update(readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 16)]));
   assert.deepEqual(impronte, attese);
@@ -379,4 +379,26 @@ test('i luoghi collocati a mano hanno i caratteri delle città medie', () => {
     const posto = disponiNomi([{nome: 'Borgo', area: false, x: .5, y: .5}], [], forma)[0];
     assert.equal(segnoLuogo('tolkien', 'Borgo', false, posto)[1].attributi['font-size'], corpo(media.chiave), forma);
   }
+});
+
+test('dimensione dei nomi: sulla mappa e per i luoghi collocati a mano', () => {
+  const t = terreni.get('costa'), p = nuovaMappa(), mare = disegnaMappa(t, p, 'M').elementi.find(e => e.tipo === 'mari' && e.centro).chiave;
+  assert.equal(disegnaMappa(t, conModifica(p, mare, {dimensione: 150}), 'M').elementi.find(e => e.chiave === mare).forma.dimensione, 150);
+  for (const area of [false, true]) {
+    const posto = {nome: 'Borgo', area, x: .5, y: .5}, [a] = disponiNomi([posto]), [b] = disponiNomi([{...posto, dimensione: 200}]);
+    assert.ok(Math.abs(b.a - a.a * 2) < .01 && Math.abs(b.l - a.l * 2) < .01);
+    assert.equal(segnoLuogo('tolkien', 'Borgo', area, b).at(-1).attributi['font-size'], a.a * 2);
+  }
+});
+
+test('dimensione: letta, controllata e annullabile', () => {
+  const voci = [50, 200, 49, '100', null].map((dimensione, i) => ({...nuovaVoce({id: `v${i}`, tipo: 'luogo', nome: 'A', posizione: {x: .1, y: .1}}), dimensione}));
+  const r = normalizza(grezzo({voci, mappa: {...nuovaMappa(), modifiche: {'mari/A': {dimensione: 200}, 'mari/B': {dimensione: 201, nome: 'B'}}}}));
+  assert.deepEqual(r.mondo.voci.map(v => v.dimensione), [50, 200, undefined, undefined, undefined]);
+  assert.deepEqual(r.mondo.mappa.modifiche, {'mari/A': {dimensione: 200}, 'mari/B': {nome: 'B'}});
+  assert.deepEqual(codici(r).toSorted(), ['dimensione', 'dimensione', 'modifiche.mari/B.dimensione']);
+  const v = r.mondo.voci[0], x = dimensionaVoce(r.mondo, v, null);
+  assert.ok(!('dimensione' in v) && v.posizione);
+  annullaEliminazione(r.mondo, x);
+  assert.deepEqual([v.dimensione, v.posizione], [50, {x: .1, y: .1}]);
 });
