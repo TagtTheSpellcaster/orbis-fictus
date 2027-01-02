@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.11.0 – 2027-01-02
+
+- Tre impianti nuovi per le piante. «Industriale»: isolati con cortili, case operaie a schiera, ferrovia con stazione, fabbriche, gasometro e, nei villaggi, la miniera. «Futuribile»: avamposto a cupole, piccola città ad anelli con la monorotaia, grande città con lo spazioporto. «In rovina»: una città antica, medievale o industriale, scelta dal seme, con edifici crollati, mura aperte e vegetazione.
+- Nei mondi generati l'impianto proposto segue l'epoca anche per quelli moderni e futuri. Se il sottotipo dice che il luogo è in rovina, abbandonato o distrutto, l'app propone «In rovina»; la pianta si può creare anche per «rovine» e «ruderi».
+- Le piante già salvate non cambiano e `generatore` resta 1. Nel formato il campo `impianto` ammette tre valori in più; lo schema resta 1. La 1.10 conserva le piante con i nuovi impianti, ma non le disegna.
+- L'app pesa circa 32 KB in più: geometria e disegno dei nuovi impianti.
+
 ## 1.10.0 – 2027-01-02
 
 - «Crea la pianta», nella scheda di una città, di un borgo, di un villaggio o di un accampamento, disegna strade, edifici, mura, campi e boschi. Si scelgono grandezza, impianto (accampamento, antico, medievale), acqua (nessuna, fiume, mare) e seme. Nulla cambia prima di «Usa questa pianta», e ogni modifica si annulla.

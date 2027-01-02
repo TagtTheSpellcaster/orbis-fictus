@@ -2013,7 +2013,7 @@ function schedaPianta(v) {
   const conferma = bottone(P.usa, () => usa({...p}), {class: 'pri'}), grandezza = h('select', {onchange: e => prova({grandezza: e.target.value})});
   const disegna = () => {
     if (!vista.elemento.isConnected) return;
-    const m = Pianta.crea(p), luoghi = {...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && p.impianto !== 'accampamento' && P.nomiVillaggio};
+    const m = Pianta.crea(p), luoghi = {...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && P.nomiVillaggio[p.impianto]};
     const testo = DisegnoPianta.disegna(m, {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi}, {nomi: scrittePianta, numeri: scrittePianta});
     vista.mostraDisegno(document.importNode(new DOMParser().parseFromString(testo, 'image/svg+xml').documentElement, true));
     elenco.replaceChildren(...Pianta.numerati(m).map(({o}) => h('li', {}, luoghi[o.t])));
@@ -2022,7 +2022,7 @@ function schedaPianta(v) {
   const aggiorna = (ritardo = 30) => {
     const uguale = salvata && ['seme', 'grandezza', 'impianto', 'acqua'].every(k => salvata[k] === p[k]);
     conferma.disabled = !!uguale;
-    stato.textContent = uguale ? '' : [salvata ? P.cambiata : P.nuova, fascia > 2 && P.epoca].filter(Boolean).join(' ');
+    stato.textContent = uguale ? '' : salvata ? P.cambiata : P.nuova;
     grandezza.replaceChildren(...opzioni(GRANDEZZE.map(k => [k, P[p.impianto === 'accampamento' ? 'grandezzeCampo' : 'grandezze'][k]]), p.grandezza));
     vista.stato.textContent = P.attesa;
     clearTimeout(attesa);

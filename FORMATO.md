@@ -289,7 +289,7 @@ Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una citt
 | `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava la pianta. Predefinita: 1 |
 | `seme` | stringa | Con lo stesso seme e le stesse scelte la pianta è la stessa |
 | `grandezza` | `"villaggio"`, `"piccola"`, `"grande"` | Predefinita: `"piccola"` |
-| `impianto` | `"accampamento"`, `"antico"`, `"medievale"` | Predefinito: `"medievale"` |
+| `impianto` | `"accampamento"`, `"antico"`, `"medievale"`, `"industriale"`, `"futuribile"`, `"rovina"` | Predefinito: `"medievale"`. Per `"rovina"` il seme decide se la città era antica, medievale o industriale |
 | `acqua` | `"nessuna"`, `"fiume"`, `"mare"` | Predefinita: `"nessuna"` |
 
 - Strade, edifici e nomi dei quartieri si calcolano e non si salvano. Una modifica che li sposti richiede un nuovo numero di `generatore`.

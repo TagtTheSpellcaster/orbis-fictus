@@ -79,8 +79,9 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 1.8 | Dimensione dei nomi sulla mappa |
 | 1.9 | Generatore di locali (senza piante); i centri abitati restano punti sulla mappa |
 | 1.10 | Piante di villaggi, città e accampamenti nella scheda del luogo: impianti accampamento, antico e medievale |
+| 1.11 | Impianti industriale, futuribile e in rovina |
 
-Proposte, da confermare una per volta: 1.11 impianti industriale, futuribile e in rovina (il futuribile è in `prototipo-citta/`, da togliere a lavoro finito), 1.12 edifici collegati alle schede ed esportazione delle piante in SVG e PNG, 1.13 piante dei templi.
+Proposte, da confermare una per volta: 1.12 edifici collegati alle schede ed esportazione delle piante in SVG e PNG, 1.13 piante dei templi.
 
 Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, distanze sulla mappa, coste, rilievi e confini modificabili a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 

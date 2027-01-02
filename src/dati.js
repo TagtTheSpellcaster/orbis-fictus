@@ -11,7 +11,7 @@ export const GENERATORE = 2; // il motore 1 di Theatrum Orbis: vedi «Mappa» in
 export const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago', 'planisfero'];
 export const GENERATORE_PIANTA = 1; // vedi «Pianta» in FORMATO.md
 export const GRANDEZZE = ['villaggio', 'piccola', 'grande'];
-export const IMPIANTI = ['accampamento', 'antico', 'medievale'];
+export const IMPIANTI = ['accampamento', 'antico', 'medievale', 'industriale', 'futuribile', 'rovina'];
 export const ACQUE = ['nessuna', 'fiume', 'mare'];
 export const VERITA = ['vero', 'falso', 'incerto'];
 
