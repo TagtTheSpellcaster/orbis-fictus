@@ -1,0 +1,153 @@
+// Disegna in SVG la pianta di pianta.js. Restituisce testo, senza stili in linea; i nomi che riceve sono trattati con escape.
+import {Calcolo} from './calcolo.js';
+import {Pianta} from './pianta.js';
+
+export const DisegnoPianta = (() => {
+  const {W, H, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare, numerati} = Pianta, {PI, min, max, abs, round} = Math;
+  const BASE = {carta: '#f3ead2', prato: '#e9e2c0', via: '#f8f1de', bordoVia: '#a8946d', acqua: '#bccfcb', riva: '#6d8580', segno: '#221d18', case: ['#dcc398', '#cfae7f', '#e4cfa6'], isolato: '#e6d8b6', notevole: '#b4533c', giardino: '#c9d1a0', piazza: '#f8f1de', albero: '#a9b683', campi: ['#e6dca9', '#dcd59b', '#e9d9a6'], titolo: '#a3271b'};
+  const TINTE = {medievale: BASE, antico: {...BASE, case: ['#e2b491', '#d6a27b', '#ecc9a8'], isolato: '#ead9bd', notevole: '#f2e7d3', marmo: true}, accampamento: {...BASE, case: ['#dccba6', '#c8b083', '#e9dfc4'], piazza: '#e6d6ae', via: '#eadcb8', notevole: '#b4533c'}};
+  const FONT = "'Palatino Linotype','Book Antiqua',Palatino,'URW Palladio L',serif";
+
+  const n1 = x => (round(x * 10) / 10).toString();
+  // anche i caratteri che XML non ammette: renderebbero illeggibile tutto il disegno
+  const esc = s => String(s).toWellFormed().replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const linea = l => 'M' + l.map(p => `${n1(p[0])} ${n1(p[1])}`).join('L'), chiusa = l => linea(l) + 'Z';
+  const tondo = ([x, y], r) => `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0`;
+  const via = (d, a) => d ? `<path d="${d}" ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>` : '';
+  // Il segmento di una retta dentro un poligono convesso
+  function corda(poli, p, u) {
+    const t = [];
+    for (let i = 0; i < poli.length; i++) { const a = poli[i], b = poli[(i + 1) % poli.length], x = (a[0] - p[0]) * u[1] - (a[1] - p[1]) * u[0], y = (b[0] - p[0]) * u[1] - (b[1] - p[1]) * u[0]; if (x < 0 !== y < 0) { const q = mezzo(a, b, x / (x - y)); t.push((q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1]); } }
+    return t.length < 2 ? null : [min(...t), max(...t)].map(k => [p[0] + u[0] * k, p[1] + u[1] * k]);
+  }
+  const latoLungo = p => p.reduce((m, a, i) => { const b = p[(i + 1) % p.length]; return dist(a, b) > dist(...m) ? [a, b] : m; }, [p[0], p[1]]);
+  function solchi(p, passo) {
+    const [a, b] = latoLungo(p), u = verso(a, b), n = [-u[1], u[0]], m = centro(p), e = [];
+    for (let k = -40; k <= 40; k++) { const s = corda(p, [m[0] + n[0] * k * passo, m[1] + n[1] * k * passo], u); if (s && dist(...s) > 4) e.push(linea(s)); }
+    return e.join('');
+  }
+  const sposta = (c, ang, punti) => { const k = Calcolo.cos(ang), s = Calcolo.sin(ang); return punti.map(([x, y]) => [c[0] + x * k - y * s, c[1] + x * s + y * k]); };
+  const ellisse = (c, a, b, ang, da = 0, fino = 2 * PI, n = 36) => sposta(c, ang, Array.from({length: n + 1}, (_, i) => { const t = da + (fino - da) * i / n; return [a * Calcolo.cos(t), b * Calcolo.sin(t)]; }));
+
+  /* ---------- luoghi notevoli ---------- */
+
+  function tempioMedievale({c, r, ang}, t, tratto) {
+    const u = min(r * .9, 30) / 30, q = l => l.map(([x, y]) => [x * u, y * u]), abside = Array.from({length: 7}, (_, i) => [20 + 7 * Calcolo.cos(-PI / 2 + i * PI / 6), 7 * Calcolo.sin(-PI / 2 + i * PI / 6)]);
+    const pianta = sposta(c, ang, q([[-26, -7], [4, -7], [4, -16], [14, -16], [14, -7], ...abside, [14, 7], [14, 16], [4, 16], [4, 7], [-26, 7]]));
+    return via(chiusa(pianta), tratto) + via(linea(sposta(c, ang, q([[-26, 0], [26, 0]]))) + linea(sposta(c, ang, q([[9, -16], [9, 16]]))), {stroke: t.segno, 'stroke-width': .6, fill: 'none'}) + via(chiusa(sposta(c, ang, q([[-30, -12], [-20, -12], [-20, -3], [-30, -3]]))), tratto);
+  }
+  // Un tempio cinto di colonne, con la cella all'interno
+  function tempioAntico({c, r, ang}, t, tratto) {
+    const a = r * .95, b = r * .56, colonne = [];
+    for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) colonne.push([-a * .88 + a * 1.76 * i / 8, s * b * .78]);
+    for (const s of [-1, 1]) for (const k of [-.3, .3]) colonne.push([s * a * .88, k * b]);
+    return via(chiusa(rettangolo(c, a * 2, b * 2, ang)), tratto) + via(chiusa(sposta(c, ang, [[-a * .6, -b * .42], [a * .5, -b * .42], [a * .5, b * .42], [-a * .6, b * .42]])), {...tratto, fill: '#c0634a'}) + via(sposta(c, ang, colonne).map(p => tondo(p, max(.9, r * .055))).join(''), {fill: t.segno});
+  }
+  function notevole(o, impianto, t) {
+    const {c} = o, tratto = {fill: t.notevole, stroke: t.segno, 'stroke-width': 1, 'stroke-linejoin': 'round'}, sottile = {fill: 'none', stroke: t.segno, 'stroke-width': .7};
+    if (impianto === 'accampamento') {
+      if (o.t === 'tempio') return via(tondo(c, o.r), {fill: t.prato, stroke: t.bordoVia, 'stroke-width': .8, 'stroke-dasharray': '3 2'}) + via(cerchio(c, o.r * .74, 11, o.ang).map((p, i) => chiusa(rettangolo(p, 5.5, 3.5, o.ang + i * 2 * PI / 11 + PI / 2))).join(''), {...tratto, fill: '#b9b4a6'}) + via(chiusa(rettangolo(c, 8, 5, o.ang)), {...tratto, fill: '#b9b4a6'});
+      if (o.t === 'recinto') {
+        const p = cerchio(c, o.r, 12, o.ang), r = creaCaso(`${c}`), bestie = Array.from({length: 14}, () => polare(c, r.tra(2, o.r * .75), r.tra(0, 2 * PI)));
+        return via(chiusa(p), {fill: t.prato, stroke: t.segno, 'stroke-width': 1}) + via(p.map(q => tondo(q, 1.5)).join(''), {fill: t.segno}) + via(bestie.map(q => chiusa(rettangolo(q, 4.5, 2.2, r.tra(0, 3)))).join(''), {fill: t.segno, 'fill-opacity': .65});
+      }
+      if (o.t === 'mercato') return via(tondo(c, o.r), {fill: t.piazza, stroke: t.bordoVia, 'stroke-width': .8}) + via(cerchio(c, o.r * .62, 7, o.ang).map((p, i) => chiusa(rettangolo(p, 8, 5, o.ang + i * 2 * PI / 7 + PI / 2))).join(''), tratto);
+      return tenda({...o, p: o.forma === 'tenda' ? rettangolo(c, o.r * 2, o.r * 1.4, o.ang + PI / 2) : cerchio(c, o.r, 18, o.ang)}, tratto, sottile);
+    }
+    if (o.t === 'tempio') return impianto === 'antico' ? tempioAntico(o, t, tratto) : tempioMedievale(o, t, tratto);
+    if (o.t === 'castello') {
+      const r = min(22, daBordo(c, o.p) * .55), [a, b] = latoLungo(o.p), ang = giro(verso(a, b));
+      return via(chiusa(o.p), {fill: t.prato, stroke: t.segno, 'stroke-width': 3, 'stroke-linejoin': 'round'}) + via(o.p.map(p => tondo(p, 4.5)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.6})
+        + via(chiusa(rettangolo(c, r * 2, r * 1.7, ang)), tratto) + via(chiusa(rettangolo(c, r * .9, r * .7, ang)), {...tratto, fill: t.prato}) + via(rettangolo(c, r * 2, r * 1.7, ang).map(p => tondo(p, r * .24)).join(''), tratto);
+    }
+    if (o.t === 'mulino') return via(chiusa(o.p), {...tratto, fill: BASE.notevole}) + via(tondo(c, 5) + [0, 1, 2, 3].map(k => linea([polare(c, 5, k * PI / 4), polare(c, 5, k * PI / 4 + PI)])).join(''), {fill: 'none', stroke: t.carta, 'stroke-width': .9});
+    if (o.t === 'foro') return via(chiusa(rettangolo(c, 11, 7, 0)), {...tratto, 'fill-opacity': 0, 'stroke-opacity': 0});
+    if (o.t === 'anfiteatro') {
+      const a = o.r * .95, b = o.r * .74, raggi = Array.from({length: 28}, (_, i) => i * PI / 14);
+      return via(chiusa(ellisse(c, a, b, o.ang)), tratto) + via([.84, .68].map(k => chiusa(ellisse(c, a * k, b * k, o.ang))).join('') + raggi.map(k => linea(sposta(c, o.ang, [[a * .52 * Calcolo.cos(k), b * .48 * Calcolo.sin(k)], [a * Calcolo.cos(k), b * Calcolo.sin(k)]]))).join(''), sottile) + via(chiusa(ellisse(c, a * .52, b * .48, o.ang)), {...tratto, fill: '#e3cf9c'});
+    }
+    if (o.t === 'teatro') {
+      const r = o.r * .95, p = polare(c, r * .45, o.ang + PI / 2), semi = k => ellisse(p, r * k, r * k, o.ang, PI, 2 * PI, 20);
+      return via(chiusa(semi(1)), tratto) + via([.8, .6].map(k => linea(semi(k))).join('') + Array.from({length: 9}, (_, i) => PI + i * PI / 8).map(k => linea(sposta(p, o.ang, [[r * .4 * Calcolo.cos(k), r * .4 * Calcolo.sin(k)], [r * Calcolo.cos(k), r * Calcolo.sin(k)]]))).join(''), sottile) + via(chiusa(semi(.4)), {...tratto, fill: '#e3cf9c'}) + via(chiusa(sposta(p, o.ang, [[-r, 2], [r, 2], [r, 9], [-r, 9]])), {...tratto, fill: '#c0634a'});
+    }
+    if (o.t === 'terme') {
+      const s = o.ang, vasca = {...tratto, fill: t.acqua};
+      return via(chiusa(o.p), tratto) + via(linea(sposta(c, s, [[-5, -15], [-5, 15]])) + linea(sposta(c, s, [[-5, 0], [19, 0]])), sottile) + via(chiusa(rettangolo(sposta(c, s, [[-13, 0]])[0], 9, 20, s)), vasca) + via(tondo(sposta(c, s, [[7, -8]])[0], 5) + tondo(sposta(c, s, [[7, 8]])[0], 5), vasca);
+    }
+    if (o.t === 'mercato' && impianto === 'antico') return via(chiusa(o.p), tratto) + via(chiusa(rettangolo(c, 28, 20, o.ang)), {...tratto, fill: t.piazza}) + via(tondo(c, 5.5), {...tratto, fill: '#c0634a'});
+    if (o.t === 'mercato') return via([-1, 0, 1].map(k => chiusa(sposta(c, o.ang, [[-o.r * .6, k * o.r * .38 - o.r * .12], [o.r * .6, k * o.r * .38 - o.r * .12], [o.r * .6, k * o.r * .38 + o.r * .12], [-o.r * .6, k * o.r * .38 + o.r * .12]]))).join(''), tratto);
+    if (o.t === 'palazzo' && o.ang !== undefined) return via(chiusa(o.p), tratto) + via(linea(sposta(c, o.ang, [[-17, -6], [15, -6]])) + linea(sposta(c, o.ang, [[-17, 6], [15, 6]])), {...sottile, 'stroke-dasharray': '1.5 3', 'stroke-width': 2}) + via(chiusa(ellisse(sposta(c, o.ang, [[17, 0]])[0], 5, 6, o.ang, PI / 2, 1.5 * PI, 10)), {...tratto, fill: '#c0634a'});
+    return via(chiusa(o.p), {...tratto, fill: BASE.notevole});
+  }
+  // Una tenda grande: la pianta con il colmo, l'anello o i pali
+  function tenda(o, tratto, sottile) {
+    return via(chiusa(o.p), tratto) + via(dettaglio(o), sottile);
+  }
+  function dettaglio(o) {
+    if (o.forma === 'tenda') { const [a, b, c, d] = o.p, x = mezzo(a, d), y = mezzo(b, c), m = mezzo(x, y, .16), n = mezzo(x, y, .84); return linea([m, n]) + [[a, m], [d, m], [b, n], [c, n]].map(linea).join(''); }
+    const q = o.c, k = dist(q, o.p[0]);
+    return o.forma === 'tonda' ? tondo(q, k * .28) + [0, 1, 2, 3].map(i => linea([polare(q, k * .28, i * PI / 2), polare(q, k, i * PI / 2)])).join('') : [0, 1, 2, 3].map(i => linea([polare(q, k, i * PI / 4), polare(q, k, i * PI / 4 + PI)])).join('');
+  }
+
+  /* ---------- pianta ---------- */
+
+  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}}. → testo SVG */
+  function disegna(m, {titolo, sotto, etichetta, luoghi}, {nomi = true, numeri = true} = {}) {
+    const {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`];
+
+    // campagna
+    for (const [k, tinta] of t.campi.entries()) e.push(via(m.campi.filter(c => c.t === k).map(c => chiusa(c.p)).join(''), {fill: tinta, stroke: t.bordoVia, 'stroke-width': .7, 'stroke-opacity': .7}));
+    e.push(via(m.campi.map(c => solchi(c.p, 5)).join(''), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .5, 'stroke-opacity': .55}));
+    e.push(via(m.orti.map(c => chiusa(c.p)).join(''), {fill: t.giardino, 'fill-opacity': .6, stroke: t.bordoVia, 'stroke-width': .6, 'stroke-dasharray': '2 1.5'}), via(m.orti.map(c => solchi(c.p, 4)).join(''), {stroke: t.albero, 'stroke-width': 1, fill: 'none'}));
+
+    // mare, strade, fiume e ponti
+    if (m.acqua.mare) { const d = m.acqua.mare.map(chiusa).join(''); e.push(`<clipPath id="mare-pianta"><path d="${d}"/></clipPath>`, via(d, {fill: t.acqua}), `<g clip-path="url(#mare-pianta)" fill="none" stroke="${t.riva}" stroke-linejoin="round">${[22, 13, 5].map((w, i) => via(d, {'stroke-width': w * 2, 'stroke-opacity': .1 + i * .07})).join('')}</g>`, via(d, {fill: 'none', stroke: t.riva, 'stroke-width': 1.5, 'stroke-linejoin': 'round'})); }
+    for (const p of m.prati) if (p.t !== 'piazza') e.push(via(chiusa(p.p), {fill: t[p.t], stroke: t.bordoVia, 'stroke-width': .6}));
+    e.push(via(m.isolati.map(chiusa).join(''), {fill: t.isolato}));
+    for (const [tinta, oltre] of [[t.bordoVia, 1.4], [t.via, 0]]) for (const v of m.vie) e.push(via(linea(v.l), {fill: 'none', stroke: tinta, 'stroke-width': v.largo + oltre, 'stroke-linejoin': 'round'}));
+    for (const p of m.prati) if (p.t === 'piazza') e.push(via(chiusa(p.p), {fill: t.piazza, stroke: t.bordoVia, 'stroke-width': .6}));
+    if (m.acqua.tipo === 'fiume') for (const [tinta, oltre] of [[t.riva, 2.4], [t.acqua, 0]]) e.push(via(linea(m.acqua.linea), {fill: 'none', stroke: tinta, 'stroke-width': n1(m.acqua.largo + oltre), 'stroke-linejoin': 'round'}));
+    for (const p of m.ponti) { const q = rettangolo(p.p, p.lungo, p.largo, p.ang); e.push(via(chiusa(q), {fill: t.via}), via(linea([q[0], q[1]]) + linea([q[3], q[2]]), {stroke: t.segno, 'stroke-width': 1.2, fill: 'none'})); }
+    e.push(via(m.moli.filter(x => !x.nave).map(x => chiusa(rettangolo(x.c, x.l, x.a, x.ang))).join(''), {fill: t.via, stroke: t.segno, 'stroke-width': .6}));
+    e.push(via(m.moli.filter(x => x.nave).map(x => chiusa(sposta(x.c, x.ang, [[-x.l / 2, -x.a / 2], [x.l * .2, -x.a / 2], [x.l / 2, 0], [x.l * .2, x.a / 2], [-x.l / 2, x.a / 2]]))).join(''), {fill: t.case[1], stroke: t.segno, 'stroke-width': .7}));
+
+    // alberi, anche dei giardini
+    const alberi = [...m.boschi];
+    for (const p of m.prati) if (p.t === 'giardino') { const q = centro(p.p), suoi = []; for (let i = 0; i < 70; i++) { const k = mezzo(mezzo(q, r.uno(p.p), r.tra(0, .9)), r.uno(p.p), r.tra(0, .5)); if (dentro(k, p.p) && daBordo(k, p.p) > 5 && !(m.acqua.linea && m.acqua.vicino(k, 6)) && !suoi.some(a => dist(a.c, k) < 8)) suoi.push({c: k, r: r.tra(3, 5)}); } alberi.push(...suoi); }
+    e.push(via(alberi.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
+
+    // case e tende, con i colmi dei tetti e i cortili
+    for (const [k, tinta] of t.case.entries()) e.push(via(m.case.filter(o => o.k === k).map(o => chiusa(o.p)).join(''), {fill: tinta, stroke: t.segno, 'stroke-width': .7, 'stroke-linejoin': 'round'}));
+    if (impianto === 'accampamento') e.push(via(m.case.map(dettaglio).join(''), {fill: 'none', stroke: t.segno, 'stroke-width': .45, 'stroke-opacity': .8}));
+    else e.push(via(m.case.filter(o => !o.atrio && o.p.length === 4 && abs(area(o.p)) > 70).map(o => { const k = dist(o.p[0], o.p[1]) > dist(o.p[1], o.p[2]) ? 1 : 0; return linea([mezzo(o.p[k], o.p[k + 1]), mezzo(o.p[k + 2], o.p[(k + 3) % 4])]); }).join(''), {stroke: t.segno, 'stroke-width': .35, 'stroke-opacity': .7}));
+    e.push(via(m.case.filter(o => o.atrio).map(o => chiusa(o.p.map(p => mezzo(o.c, p, .36)))).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': .5}));
+
+    // mura, torri, porte; dove passa il fiume la grata
+    for (const d of m.mura) {
+      const s = linea(d.l);
+      if (d.palizzata) e.push(via(s, {fill: 'none', stroke: '#7d5f3c', 'stroke-width': 3}), via(s, {fill: 'none', stroke: t.segno, 'stroke-width': 4.4, 'stroke-dasharray': '1.2 3.4'}));
+      else e.push(via(s, {fill: 'none', stroke: t.segno, 'stroke-width': d.doppia ? 3 : 5.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}), d.doppia ? '' : via(s, {fill: 'none', stroke: t.carta, 'stroke-width': 1.6, 'stroke-linejoin': 'round'}));
+    }
+    for (const o of m.chiuse) { const q = rettangolo(o.p, o.lungo, 9, o.ang), [a, b] = [mezzo(q[0], q[3]), mezzo(q[1], q[2])]; e.push(via(chiusa(q), {fill: t.acqua}), via(linea([a, b]), {fill: 'none', stroke: t.segno, 'stroke-width': 5, 'stroke-dasharray': '1.2 2.4'}), via(tondo(a, 4.2) + tondo(b, 4.2), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5})); }
+    e.push(via(m.torri.map(o => o.quadra !== undefined ? chiusa(rettangolo(o.p, 8.5, 8.5, o.quadra)) : tondo(o.p, o.vecchia ? 2.6 : impianto === 'accampamento' ? 3.4 : 4.6)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5}));
+    for (const p of m.porte) e.push(p.vecchia ? via(tondo(p.p, 4.6), {fill: t.via, stroke: t.segno, 'stroke-width': 1}) : via(chiusa(rettangolo(p.p, 20, 10, p.ang)), {fill: t.segno}) + via(chiusa(rettangolo(p.p, 8, 11, p.ang)), {fill: t.via}));
+
+    const voci = numerati(m);
+    for (const {n, o} of voci) e.push(`<g data-n="${n}"><title>${esc(luoghi[o.t])}</title>${notevole(o, impianto, t)}</g>`);
+
+    // fontane, banchi, colonne, fuochi
+    const arredi = k => m.arredi.filter(a => a.t === k);
+    e.push(via(arredi('banco').map(a => chiusa(a.p)).join(''), {fill: '#c77b58', stroke: t.segno, 'stroke-width': .6}), via(arredi('colonna').map(a => tondo(a.c, 1.1)).join(''), {fill: t.segno}), via(arredi('statua').map(a => chiusa(rettangolo(a.c, 3.6, 3.6, 0))).join(''), {fill: t.notevole, stroke: t.segno, 'stroke-width': .6}));
+    for (const a of arredi('fontana')) e.push(via(tondo(a.c, 5), {fill: t.acqua, stroke: t.segno, 'stroke-width': 1.3}), via(tondo(a.c, 1.4), {fill: t.segno}));
+    for (const a of arredi('fuoco')) e.push(via(tondo(a.c, a.r), {fill: '#cfc6b2', stroke: t.segno, 'stroke-width': 1.2, 'stroke-dasharray': '3 1.6'}), via(chiusa(Array.from({length: 10}, (_, i) => polare(a.c, a.r * (i % 2 ? .3 : .68), i * PI / 5))), {fill: '#d9682f'}));
+
+    // scritte
+    if (nomi) for (const q of m.etichette) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
+    if (numeri) for (const {n, o} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && impianto === 'medievale' ? 24 : min(36, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text>`); }
+    // un nome lungo si scrive più piccolo; da un certo punto si stringe
+    const lettere = [...titolo].length, corpo = max(13, min(26, 620 / max(1, lettere))), largo = round(min(440, max(150, lettere * corpo * .58 + 40)));
+    e.push(`<rect x="24" y="24" width="${largo}" height="58" fill="${t.carta}" stroke="${t.segno}" stroke-width="1.4"/><rect x="28" y="28" width="${largo - 8}" height="50" fill="none" stroke="${t.segno}" stroke-width=".6"/><text x="${24 + largo / 2}" y="54" font-size="${n1(corpo)}" text-anchor="middle" fill="${t.titolo}"${lettere * corpo * .58 > largo - 24 ? ` textLength="${largo - 24}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(titolo)}</text><text x="${24 + largo / 2}" y="71" font-size="11.5" text-anchor="middle" fill="${t.segno}">${esc(sotto)}</text>`);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(etichetta)}" font-family="${FONT}">${e.join('')}</svg>`;
+  }
+  return {disegna};
+})();

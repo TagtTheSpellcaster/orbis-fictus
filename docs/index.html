@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s5K2zTMJqNQU4HKpLt0lT+UAGLvN6P5kD3gbvqqod4A='; style-src 'sha256-PFYcGTBXnJVY9O5iqVF5QzIncaydxI8XcntS4TAurhM='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OfGJUeqOyX9b4/XMUraiPVrvK5ir0M8EjOyN+FMf55Y='; style-src 'sha256-cO7tkc81XDcAs/u+wwTdHeggm8dkqWd2CG76+nxNKRI='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -247,12 +247,16 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
   .filtri,.filtri.terra{grid-template-columns:1fr 1fr}
   .mappa{grid-template-columns:minmax(0,1fr)}
   .mappa .tavola{grid-area:auto;margin-bottom:12px}
+  .pianta .notevoli{columns:2}
   .riquadro{aspect-ratio:auto;height:min(70vh,110vw)}
   .crono{--nomi:0px}
   .crono li{grid-template-columns:minmax(0,1fr);padding-bottom:6px;contain-intrinsic-size:auto 72px}
   .rel>li{flex-wrap:wrap}
   .rel>li>div:first-child{flex-basis:100%}
 }
+/* pianta di un luogo: l'elenco porta gli stessi numeri del disegno */
+.lato .notevoli{margin:0 0 16px;padding-left:28px}
+.lato .notevoli li{display:list-item}
 </style>
 </head>
 <body>
@@ -882,6 +886,35 @@ const T = {
     gruppo: (tipo, n) => `${tipo} (${n})`,
     crea: 'Crea questo mondo',
     creato: t => `Mondo creato: ${t}.`,
+  },
+  pianta: {
+    di: nome => `Pianta di ${nome}`,
+    mostra: 'Pianta', crea: 'Crea la pianta',
+    spiegazione: 'Dal seme e da queste scelte nasce la pianta: strade, edifici, campagna. Si salvano solo le scelte, e la pianta resta la stessa.',
+    grandezza: 'Grandezza', impianto: 'Impianto', acqua: 'Acqua', seme: 'Seme', aCaso: 'A caso',
+    grandezze: {villaggio: 'Villaggio', piccola: 'Piccola città', grande: 'Grande città'},
+    grandezzeCampo: {villaggio: 'Piccolo', piccola: 'Medio', grande: 'Grande'},
+    impianti: {accampamento: 'Accampamento', antico: 'Antico', medievale: 'Medievale'},
+    acque: {nessuna: 'Nessuna', fiume: 'Fiume', mare: 'Mare'},
+    scritte: 'Mostra nomi e numeri',
+    sotto: p => p.impianto === 'accampamento' ? {villaggio: 'Piccolo accampamento', piccola: 'Accampamento', grande: 'Grande accampamento'}[p.grandezza] : T.pianta.grandezze[p.grandezza],
+    comandi: 'Pianta. Più e meno per lo zoom, frecce per spostarsi, zero per vederla intera.',
+    intera: 'Pianta intera',
+    attesa: 'Disegno la pianta…',
+    epoca: 'Per i mondi moderni e futuri non c’è ancora un impianto adatto: questo è il più vicino.',
+    sconosciuta: 'Questa pianta viene da una versione più recente dell’app: resta nel file, ma qui non si può disegnare.',
+    nuova: 'Anteprima: la pianta non è ancora salvata.', cambiata: 'Anteprima: le nuove scelte non sono ancora salvate.',
+    usa: 'Usa questa pianta', elimina: 'Togli la pianta',
+    usata: nome => `La pianta di ${nome} è salvata. Si può annullare.`,
+    eliminata: nome => `La pianta di ${nome} è stata tolta. Si può annullare.`,
+    cosa: nome => `pianta di «${nome}»`,
+    luoghi: 'Luoghi notevoli',
+    nomi: {
+      accampamento: {castello: 'Tenda del capo', tempio: 'Cerchio sacro', palazzo: 'Tenda del consiglio', mercato: 'Luogo degli scambi', recinto: 'Recinto degli animali'},
+      antico: {foro: 'Foro', tempio: 'Tempio', palazzo: 'Basilica', mercato: 'Mercato', terme: 'Terme', teatro: 'Teatro', anfiteatro: 'Anfiteatro', mulino: 'Mulino', locale: 'Taverna'},
+      medievale: {castello: 'Castello', tempio: 'Tempio', palazzo: 'Palazzo del governo', mercato: 'Mercato coperto', mulino: 'Mulino', locale: 'Locanda'},
+    },
+    nomiVillaggio: {palazzo: 'Casa del capo'},
   },
   locali: {
     bottone: 'Genera locali',
@@ -1694,6 +1727,10 @@ const REGOLE = ['data', 'settimana', 'luna', 'sole']; // delle festività
 const LUNE_MASSIME = 3;
 const GENERATORE = 2; // il motore 1 di Theatrum Orbis: vedi «Mappa» in FORMATO.md
 const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago', 'planisfero'];
+const GENERATORE_PIANTA = 1; // vedi «Pianta» in FORMATO.md
+const GRANDEZZE = ['villaggio', 'piccola', 'grande'];
+const IMPIANTI = ['accampamento', 'antico', 'medievale'];
+const ACQUE = ['nessuna', 'fiume', 'mare'];
 const VERITA = ['vero', 'falso', 'incerto'];
 
 const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -1712,6 +1749,9 @@ function leggiMondo(testo) {
   try { grezzo = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
   return normalizza(grezzo);
 }
+
+// Falso se viene da una versione più recente: si conserva, ma non si disegna
+const piantaNota = p => p.generatore <= GENERATORE_PIANTA && IMPIANTI.includes(p.impianto);
 
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
 // Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
@@ -1990,6 +2030,21 @@ function normalizza(grezzo, ora = adesso()) {
     }
     if (v.dimensione === null) delete v.dimensione;
     else if (v.dimensione !== undefined && !dimensioneValida(v.dimensione)) { segnala('valore', dove, 'dimensione', v.dimensione); delete v.dimensione; }
+    if (v.pianta === null) delete v.pianta;
+    else if (v.pianta !== undefined && !oggetto(v.pianta)) { segnala('valore', dove, 'pianta', v.pianta); delete v.pianta; }
+    if (v.pianta) {
+      const p = v.pianta = {...v.pianta}, sua = `${dove}, pianta`;
+      intero(p, 'generatore', sua, GENERATORE_PIANTA);
+      if (typeof p.impianto !== 'string' && p.generatore <= GENERATORE_PIANTA) { if (p.impianto !== undefined && p.impianto !== null) segnala('valore', sua, 'impianto', p.impianto); p.impianto = 'medievale'; }
+      // quella di una versione più recente resta com'è
+      if (piantaNota(p)) {
+        testo(p, 'seme', sua);
+        for (const [k, valori, base] of [['grandezza', GRANDEZZE, 'piccola'], ['acqua', ACQUE, 'nessuna']]) if (!valori.includes(p[k])) {
+          if (p[k] !== undefined && p[k] !== null) segnala('valore', sua, k, p[k]);
+          p[k] = base;
+        }
+      }
+    }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
     mondo.voci.push(v);
   }
@@ -2191,6 +2246,8 @@ function eliminaSole(mondo) {
 const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 'posizione', posizione);
 // La dimensione del suo nome sulla mappa; null torna a quella normale
 const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
+// Le scelte della sua pianta; null la toglie
+const cambiaPianta = (mondo, voce, pianta) => cambiaLuogo(mondo, voce, 'pianta', pianta);
 function cambiaLuogo(mondo, voce, campo, valore) {
   const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
   imponi(voce, campo, valore);
@@ -3743,6 +3800,729 @@ const Disegno = (() => {
   return {disegna, STILI, /** La linea di base di una scritta, per mostrarla mentre cambia forma. */ linea: (centro, forma) => tracciato(...capi(centro, forma))};
 })();
 
+// Piante di villaggi, città e accampamenti: soltanto la geometria. Le stesse scelte con lo stesso seme danno la stessa pianta.
+// Nessun accesso al browser. Una modifica che sposti strade o edifici richiede un nuovo `generatore` (FORMATO.md, «Pianta»).
+
+const Pianta = (() => {
+  const W = 1200, H = 840;
+  const {sin, cos, hypot} = Calcolo, {sqrt, abs, min, max, PI, floor, round} = Math;
+
+  /* ---------- caso e geometria ---------- */
+
+  function creaCaso(seme) {
+    let s = 2166136261;
+    for (let i = 0; i < seme.length; i++) s = Math.imul(s ^ seme.charCodeAt(i), 16777619);
+    const n = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const r = {n, tra: (a, b) => a + n() * (b - a), int: (a, b) => a + floor(n() * (b - a + 1)), prob: p => n() < p, uno: l => l[floor(n() * l.length)]};
+    r.mescola = l => { const x = [...l]; for (let i = x.length - 1; i > 0; i--) { const j = r.int(0, i); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+    return r;
+  }
+  const dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
+  const mezzo = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const verso = (a, b) => { const d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+  const centro = p => { let x = 0, y = 0, s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], k = a[0] * b[1] - b[0] * a[1]; s += k; x += (a[0] + b[0]) * k; y += (a[1] + b[1]) * k; } return s ? [x / 3 / s, y / 3 / s] : p[0]; };
+  const daSegmento = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], q = x * x + y * y, t = q ? max(0, min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / q)) : 0; return hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); };
+  const daLinea = (p, l) => { let d = Infinity; for (let i = 1; i < l.length; i++) d = min(d, daSegmento(p, l[i - 1], l[i])); return d; };
+  const daBordo = (p, poli) => { let d = Infinity; for (let i = 0; i < poli.length; i++) d = min(d, daSegmento(p, poli[i], poli[(i + 1) % poli.length])); return d; };
+  const dentro = (p, l) => { let si = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) if (l[i][1] > p[1] !== l[j][1] > p[1] && p[0] < (l[j][0] - l[i][0]) * (p[1] - l[i][1]) / (l[j][1] - l[i][1]) + l[i][0]) si = !si; return si; };
+  const incrocio = (a, b, c, d) => { const x = b[0] - a[0], y = b[1] - a[1], u = d[0] - c[0], v = d[1] - c[1], k = x * v - y * u; if (!k) return null; const t = ((c[0] - a[0]) * v - (c[1] - a[1]) * u) / k, s = ((c[0] - a[0]) * y - (c[1] - a[1]) * x) / k; return t >= 0 && t <= 1 && s >= 0 && s <= 1 ? mezzo(a, b, t) : null; };
+  // Smussa gli angoli (Chaikin)
+  const smussa = (l, chiusa = false, volte = 2) => {
+    for (; volte; volte--) {
+      const e = chiusa ? [] : [l[0]];
+      for (let i = 0; i < l.length - (chiusa ? 0 : 1); i++) { const a = l[i], b = l[(i + 1) % l.length]; e.push(mezzo(a, b, .25), mezzo(a, b, .75)); }
+      if (!chiusa) e.push(l.at(-1));
+      l = e;
+    }
+    return l;
+  };
+  // La parte di un poligono convesso dal lato opposto a `n` rispetto a `p`
+  function ritaglia(poli, p, n) {
+    const e = [], lato = q => (q[0] - p[0]) * n[0] + (q[1] - p[1]) * n[1];
+    for (let i = 0; i < poli.length; i++) {
+      const a = poli[i], b = poli[(i + 1) % poli.length], x = lato(a), y = lato(b);
+      if (x <= 0) e.push(a);
+      if (x < 0 && y > 0 || x > 0 && y < 0) e.push(mezzo(a, b, x / (x - y)));
+    }
+    return e;
+  }
+  // Stringe un poligono orientato come le celle; `quanto` è una distanza per lato
+  function stringi(poli, quanto) {
+    let e = poli;
+    for (let i = 0; i < poli.length && e.length > 2; i++) {
+      const a = poli[i], u = verso(a, poli[(i + 1) % poli.length]), n = [u[1], -u[0]], d = typeof quanto === 'number' ? quanto : quanto[i];
+      e = ritaglia(e, [a[0] - n[0] * d, a[1] - n[1] * d], n);
+    }
+    return e.length > 2 ? e : [];
+  }
+  // Divide in pezzi più piccoli di `soglia`. Con `asse` i tagli seguono una griglia, altrimenti il lato più lungo.
+  function dividi(poli, soglia, r, {vicolo = 0, asse = null, storto = .12, scarto = .15} = {}) {
+    const A = poli.length > 2 ? abs(area(poli)) : 0;
+    if (A < soglia * .3) return [];
+    if (A < soglia * r.tra(.9, 1.6)) return [poli];
+    let u, p;
+    if (asse) {
+      const estremi = v => { const k = poli.map(q => q[0] * v[0] + q[1] * v[1]); return [min(...k), max(...k)]; }, v = [-asse[1], asse[0]], a = estremi(asse), b = estremi(v);
+      const [q, [da, al]] = a[1] - a[0] > b[1] - b[0] ? [asse, a] : [v, b], k = da + (al - da) * (.5 + r.tra(-scarto, scarto));
+      u = q; p = [q[0] * k, q[1] * k];
+    } else {
+      let m = 0;
+      for (let i = 1; i < poli.length; i++) if (dist(poli[i], poli[(i + 1) % poli.length]) > dist(poli[m], poli[(m + 1) % poli.length])) m = i;
+      const a = poli[m], b = poli[(m + 1) % poli.length], w = verso(a, b), k = r.tra(-storto, storto);
+      p = mezzo(a, b, .5 + r.tra(-scarto, scarto));
+      u = verso([0, 0], [w[0] - w[1] * k, w[1] + w[0] * k]);
+    }
+    const g = vicolo / 2, x = ritaglia(poli, [p[0] - u[0] * g, p[1] - u[1] * g], u), y = ritaglia(poli, [p[0] + u[0] * g, p[1] + u[1] * g], [-u[0], -u[1]]), o = {vicolo, asse, storto, scarto};
+    return [...dividi(x, soglia, r, o), ...dividi(y, soglia, r, o)];
+  }
+  const rettangolo = ([x, y], l, a, ang) => { const c = cos(ang), s = sin(ang); return [[-l, -a], [l, -a], [l, a], [-l, a]].map(([i, j]) => [x + (i * c - j * s) / 2, y + (i * s + j * c) / 2]); };
+  const cerchio = ([x, y], r, n = 24, da = 0) => Array.from({length: n}, (_, i) => [x + r * cos(da + i * 2 * PI / n), y + r * sin(da + i * 2 * PI / n)]);
+  const polare = (c, r, a) => [c[0] + r * cos(a), c[1] + r * sin(a)];
+  const giro = v => { let a = Calcolo.acos(max(-1, min(1, v[0]))); return v[1] < 0 ? -a : a; };
+
+  /* ---------- celle (Voronoi) ---------- */
+
+  function celle(siti, unione) {
+    const V = [], griglia = new Map(), g = 1, vicino = .01; // lo stesso vertice, calcolato da due celle
+    const vertice = p => {
+      const x = floor(p[0] / g), y = floor(p[1] / g);
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const k of griglia.get(`${x + i},${y + j}`) ?? []) if (dist(V[k], p) < vicino) return k;
+      const k = V.push(p) - 1, q = `${x},${y}`;
+      griglia.set(q, [...griglia.get(q) ?? [], k]);
+      return k;
+    };
+    const C = siti.map((s, i) => {
+      let poli = [[-260, -260], [W + 260, -260], [W + 260, H + 260], [-260, H + 260]];
+      const altri = siti.map((q, j) => [dist(s, q), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      for (const [d, j] of altri) {
+        if (d / 2 > max(...poli.map(p => dist(p, s)))) break;
+        poli = ritaglia(poli, mezzo(s, siti[j]), verso(s, siti[j]));
+      }
+      return {i, s, v: poli.map(vertice)};
+    });
+    // I lati troppo corti si riducono a un punto, uguale per tutte le celle che lo toccano: così non restano crepe
+    const capo = V.map((_, i) => i), trova = i => { while (capo[i] !== i) i = capo[i]; return i; }, corti = new Map();
+    for (const c of C) c.v.forEach((a, j) => { const b = c.v[(j + 1) % c.v.length], d = dist(V[a], V[b]); if (d < unione) corti.set(a < b ? `${a}-${b}` : `${b}-${a}`, [d, min(a, b), max(a, b)]); });
+    for (const [, a, b] of [...corti.values()].sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2])) { const x = trova(a), y = trova(b); if (x !== y && dist(V[x], V[y]) < unione) { V[x] = mezzo(V[x], V[y]); capo[y] = x; } }
+    for (const c of C) { const v = c.v.map(trova); c.v = v.filter((k, j) => k !== v[(j + 1) % v.length]); if (c.v.length < 3) c.v = []; }
+    const lati = new Map(), k = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+    for (const c of C) c.v.forEach((a, j) => { const b = c.v[(j + 1) % c.v.length], q = k(a, b); if (!lati.has(q)) lati.set(q, {a, b, c: []}); lati.get(q).c.push(c.i); });
+    const vicini = new Map(), lega = (a, l) => vicini.set(a, [...vicini.get(a) ?? [], l]);
+    for (const l of lati.values()) { lega(l.a, l); lega(l.b, l); }
+    const oltre = (c, j) => lati.get(k(c.v[j], c.v[(j + 1) % c.v.length])).c.find(x => x !== c.i) ?? -1;
+    return {V, C, lati, vicini, k, oltre, poli: c => c.v.map(i => V[i]),
+      // i contorni di un insieme di celle, come elenchi di vertici
+      contorni(insieme) {
+        const poi = new Map(), esito = [];
+        for (const i of insieme) C[i].v.forEach((a, j) => { if (!insieme.has(oltre(C[i], j))) poi.set(a, [...poi.get(a) ?? [], C[i].v[(j + 1) % C[i].v.length]]); });
+        for (const a of poi.keys()) while (poi.get(a).length) {
+          const l = [a];
+          for (let b = poi.get(a).pop(); b !== a && b !== undefined; b = poi.get(b)?.pop()) l.push(b);
+          if (l.length > 2) esito.push(l);
+        }
+        return esito.sort((x, y) => y.length - x.length);
+      },
+      // distende una fila di vertici, tenendo fermi gli estremi se è aperta
+      distendi(l, chiusa, volte = 1) {
+        for (; volte; volte--) {
+          const n = l.map((k, i) => { if (!chiusa && (!i || i === l.length - 1)) return V[k]; const a = V[l[(i || l.length) - 1]], b = V[l[(i + 1) % l.length]]; return [(a[0] + b[0] + 2 * V[k][0]) / 4, (a[1] + b[1] + 2 * V[k][1]) / 4]; });
+          l.forEach((k, i) => { V[k] = n[i]; });
+        }
+      },
+      // divide una cella con un lato nuovo fra due suoi vertici non vicini: serve a far uscire una strada da una porta
+      spezza(i, a, b) {
+        const v = C[i].v, j = v.indexOf(a), giro = [...v.slice(j), ...v.slice(0, j)], h = giro.indexOf(b), uno = giro.slice(0, h + 1), due = [...giro.slice(h), a], n = C.length;
+        C[i].v = uno;
+        C.push({i: n, v: due, s: centro(due.map(k => V[k]))});
+        C[i].s = centro(uno.map(k => V[k]));
+        due.forEach((x, k) => { const l = lati.get(this.k(x, due[(k + 1) % due.length])); if (l) l.c[l.c.indexOf(i)] = n; });
+        const l = {a, b, c: [i, n]};
+        lati.set(this.k(a, b), l); lega(a, l); lega(b, l);
+      },
+      cammino(da, arrivo, costo) {
+        const d = new Map([[da, 0]]), prima = new Map(), fatti = new Set();
+        for (;;) {
+          let u = -1;
+          for (const [x, v] of d) if (!fatti.has(x) && (u < 0 || v < d.get(u))) u = x;
+          if (u < 0) return null;
+          if (arrivo(u)) { const l = [u]; while (prima.has(l[0])) l.unshift(prima.get(l[0])); return l; }
+          fatti.add(u);
+          for (const l of vicini.get(u) ?? []) { const w = l.a === u ? l.b : l.a, x = d.get(u) + dist(V[u], V[w]) * costo(l, w); if (x < (d.get(w) ?? Infinity)) { d.set(w, x); prima.set(w, u); } }
+        }
+      }};
+  }
+  // Siti a spirale (angolo aureo), da ordinati a irregolari secondo `disordine`
+  const siti = (c, passo, disordine, r) => Array.from({length: round((820 / passo) ** 2)}, (_, i) => { const p = polare(c, passo * sqrt(i + .4), i * 2.399963), j = passo * disordine; return [p[0] + r.tra(-j, j), p[1] + r.tra(-j, j)]; });
+
+  /* ---------- acqua ---------- */
+
+  // `raggio(u)`: quanto si estende l'abitato in direzione u; l'acqua lo attraversa. Con `distanza` gli passa invece accanto.
+  function creaAcqua(tipo, c, r, {raggio, distanza = null, angolo = null, onda = 1}) {
+    if (tipo === 'fiume') {
+      const a = angolo ?? r.tra(0, PI), u = [cos(a), sin(a)], n = [-u[1], u[0]], R = raggio(n), segno = r.prob(.5) ? 1 : -1, d = (distanza ?? R * r.tra(.32, .5)) * segno, f = r.tra(0, 6), f2 = r.tra(0, 6), m = 34 * onda, largo = 14 + R * .03;
+      const linea = Array.from({length: 61}, (_, i) => { const t = (i - 30) * 30, k = d + m * sin(t / 150 + f) + m * .5 * sin(t / 67 + f2); return [c[0] + u[0] * t + n[0] * k, c[1] + u[1] * t + n[1] * k]; });
+      return {tipo, linea, largo, verso: [n[0] * segno, n[1] * segno], vicino: (p, q) => daLinea(p, linea) < largo / 2 + q, mare: null};
+    }
+    if (tipo === 'mare') {
+      const a = r.uno([0, PI / 2, PI]) + r.tra(-.35, .35), u = [cos(a), sin(a)], n = [-u[1], u[0]], f = r.tra(0, 6), D = distanza ?? raggio(u) * r.tra(.62, .78), k = t => D + onda * (26 * sin(t / 130 + f) + 12 * sin(t / 47 + 2 * f));
+      const riva = Array.from({length: 81}, (_, i) => { const t = (i - 40) * 25; return [c[0] + u[0] * k(t) + n[0] * t, c[1] + u[1] * k(t) + n[1] * t]; });
+      const oltre = p => { const x = p[0] - c[0], y = p[1] - c[1]; return x * u[0] + y * u[1] - k(x * n[0] + y * n[1]); };
+      return {tipo, riva, largo: 0, verso: u, oltre, vicino: (p, q) => oltre(p) > -q, mare: [[...riva, [riva.at(-1)[0] + u[0] * 1600, riva.at(-1)[1] + u[1] * 1600], [riva[0][0] + u[0] * 1600, riva[0][1] + u[1] * 1600]]]};
+    }
+    return {tipo: 'nessuna', vicino: () => false, mare: null, largo: 0};
+  }
+  // Porte d'acqua: dove il fiume passa sotto le mura
+  function chiuse(mura, acqua) {
+    const e = [];
+    if (acqua.tipo === 'fiume') for (const {l} of mura) for (let i = 1; i < l.length; i++) for (let j = 1; j < acqua.linea.length; j++) {
+      const p = incrocio(l[i - 1], l[i], acqua.linea[j - 1], acqua.linea[j]);
+      if (!p || e.some(q => dist(q.p, p) < 24)) continue;
+      const u = verso(l[i - 1], l[i]), f = verso(acqua.linea[j - 1], acqua.linea[j]);
+      e.push({p, ang: giro(u), lungo: min(acqua.largo * 2, acqua.largo / max(.4, abs(u[0] * f[1] - u[1] * f[0])) + 4)});
+    }
+    return e;
+  }
+  // Moli e barche dove la riva è davanti all'abitato
+  function moliRiva(acqua, vicina) {
+    if (acqua.tipo !== 'mare') return [];
+    const u = acqua.verso;
+    return acqua.riva.filter((p, i) => i % 2 && vicina(p)).flatMap(p => { const t = [p[0] + u[0] * 14, p[1] + u[1] * 14]; return [{c: t, l: 32, a: 3.5, ang: giro(u)}, {nave: true, c: [t[0] - u[1] * 8 + u[0] * 5, t[1] + u[0] * 8 + u[1] * 5], l: 13, a: 5, ang: giro(u)}]; });
+  }
+  // I ponti: dove le strade incontrano il fiume
+  function ponti(strade, acqua) {
+    const e = [];
+    if (acqua.tipo === 'fiume') for (const {l, largo} of strade) for (let i = 1; i < l.length; i++) for (let j = 1; j < acqua.linea.length; j++) {
+      const p = incrocio(l[i - 1], l[i], acqua.linea[j - 1], acqua.linea[j]);
+      if (!p || e.some(q => dist(q.p, p) < 20)) continue;
+      const u = verso(l[i - 1], l[i]), f = verso(acqua.linea[j - 1], acqua.linea[j]), s = max(.5, abs(u[0] * f[1] - u[1] * f[0]));
+      e.push({p, ang: giro(u), lungo: acqua.largo / s + 8, largo: largo + 3});
+    }
+    return e;
+  }
+
+  /* ---------- parti comuni ---------- */
+
+  const QUARTIERI = 'Conciatori|Tintori|Fabbri|Vetrai|Mercanti|Tessitori|Fornai|Cordai|Carrai|Orafi|Scrivani|Ceraioli|Bottai|Pescatori|Lanaioli|Maniscalchi|Armaioli|Speziali';
+
+  // Una fontana e i banchi del mercato
+  function arreda(piazza, arredi, r, quanti) {
+    const q = centro(piazza), banchi = [], lato = piazza.reduce((m, a, i) => { const b = piazza[(i + 1) % piazza.length]; return dist(a, b) > dist(...m) ? [a, b] : m; }, [piazza[0], piazza[1]]), ang = giro(verso(...lato));
+    arredi.push({t: 'fontana', c: q});
+    for (let i = 0; i < 90 && banchi.length < quanti; i++) { const p = mezzo(q, mezzo(r.uno(piazza), r.uno(piazza)), r.tra(.3, .9)); if (daBordo(p, piazza) > 8 && dist(p, q) > 13 && !banchi.some(b => dist(b.c, p) < 12)) banchi.push({t: 'banco', c: p, p: rettangolo(p, 9, 5.5, ang)}); }
+    arredi.push(...banchi);
+  }
+  // Una strada verso il bordo del foglio, che non finisce in mare né corre dentro il fiume. → punti o null
+  function versoFuori(p, a, acqua, r, storta = .18) {
+    for (let volta = 0; volta < 14; volta++) {
+      const l = [p]; let b = a;
+      for (let d = 0; d < 840; d += 70) { l.push([l.at(-1)[0] + 70 * cos(b), l.at(-1)[1] + 70 * sin(b)]); b += r.tra(-storta, storta); }
+      const via = smussa(l, false, 2), bagnati = via.filter((q, i) => i && acqua.vicino(mezzo(q, via[i - 1]), acqua.tipo === 'mare' ? 8 : 2)).length;
+      if (bagnati <= (acqua.tipo === 'fiume' ? 4 : 0)) return via;
+    }
+    return null;
+  }
+  // Case e orti ai due lati delle strade, sempre più rade
+  function filari({vie, acqua, case_, orti, notevoli, r, da, fino, vietato = () => false}) {
+    const daVie = p => min(...vie.map(v => daLinea(p, v.l))), occupato = (p, q) => acqua.vicino(p, q) || vietato(p, q) || [...case_, ...notevoli].some(o => dist(o.c, p) < (o.q ?? o.r ?? 12) + q);
+    for (const {l} of vie) for (const lato of [-1, 1]) {
+      let corso = 0, prossima = da + r.tra(0, 10);
+      for (let i = 1; i < l.length; i++) {
+        corso += dist(l[i - 1], l[i]);
+        if (corso < prossima || corso > fino) continue;
+        const u = verso(l[i - 1], l[i]), m = [-u[1] * lato, u[0] * lato], lu = r.tra(17, 27), la = r.tra(12, 16), ang = giro(u) + (r.prob(.3) ? PI / 2 : 0) + r.tra(-.1, .1), d = 9 + lu / 2 + r.tra(0, 6), p = [l[i][0] + m[0] * d, l[i][1] + m[1] * d];
+        prossima = corso + r.tra(25, 33) * (1 + corso / 400);
+        if (r.n() > 1.15 - corso / (fino * 1.05) || occupato(p, 13) || daVie(p) < lu / 2 + 4) continue;
+        case_.push({p: rettangolo(p, lu, la, ang), c: p, q: 13, k: r.int(0, 2), i: -1});
+        const o = [p[0] + m[0] * 32, p[1] + m[1] * 32];
+        if (r.prob(.6) && daVie(o) > 22 && !occupato(o, 12)) orti.push({p: rettangolo(o, 27, 30, giro(u)), c: o, t: r.int(0, 2)});
+      }
+    }
+    orti.splice(0, orti.length, ...orti.filter((o, i) => !case_.some(x => dist(x.c, o.c) < 20) && !orti.slice(0, i).some(x => dist(x.c, o.c) < 26) && !notevoli.some(x => dist(x.c, o.c) < (x.r ?? 12) + 11)));
+  }
+  // Campi e boschi attorno. `distanza(p)`: quanto p è lontano dall'abitato, 0 se ne fa parte
+  function campagna({c, acqua, vie, pieno, r, distanza, campi: coltivata = true}) {
+    const G = celle(siti(c, 58, .4, r), 8), campi = [], boschi = [], daVie = p => min(Infinity, ...vie.map(v => daLinea(p, v.l)));
+    const pianta = (q, d, qui) => daVie(q) > 12 && distanza(q) > d && !acqua.vicino(q, 8) && !pieno.some(o => dist(o.c, q) < max(20, (o.r ?? 0) + 9)) && !qui.some(b => dist(b.c, q) < 8);
+    for (const x of G.C) {
+      if (!x.v.length || acqua.vicino(x.s, 20) || x.s[0] < -60 || x.s[0] > W + 60 || x.s[1] < -60 || x.s[1] > H + 60) continue;
+      const forma = G.poli(x), p = stringi(forma, 4), d = distanza(x.s);
+      if (coltivata && p.length && d < 260 && r.prob(.8 - d / 700) && !pieno.some(o => dentro(o.c, forma) || daBordo(o.c, p) < (o.r ?? 0) + 16)) { if (!p.some(q => acqua.vicino(q, 4) || daVie(q) < 7 || distanza(q) < 14) && !vie.some(v => v.l.some(q => dentro(q, p)))) campi.push({p, t: r.int(0, 2)}); }
+      else if (d > (coltivata ? 130 : 45) && r.prob(.35 + d / 1300)) { const qui = []; for (let k = 0; k < 60; k++) { const q = mezzo(mezzo(x.s, r.uno(forma), r.tra(0, 1)), r.uno(forma), r.tra(0, .6)); if (pianta(q, 20, qui)) qui.push({c: q, r: r.tra(4, 7.5)}); } boschi.push(...qui); }
+    }
+    for (let k = 0; k < 70; k++) { const q = [r.tra(0, W), r.tra(0, H)]; if (distanza(q) < 220 && pianta(q, 12, boschi) && !campi.some(x => dentro(q, x.p) || daBordo(q, x.p) < 5)) boschi.push({c: q, r: r.tra(4, 7)}); }
+    return {campi, boschi};
+  }
+
+  /* ---------- città medievale ---------- */
+
+  function cittaMurata({grandezza, acqua: tipoAcqua, r}) {
+    const grande = grandezza === 'grande';
+    const passo = grande ? 47 : 52, quante = grande ? r.int(44, 50) : r.int(15, 20), raggio = passo * sqrt(quante), c = [W / 2 + r.tra(-25, 25), H / 2 + r.tra(-12, 12)];
+    const acqua = creaAcqua(tipoAcqua, c, r, {raggio: () => raggio}), G = celle(siti(c, passo, .38, r), passo * .16), {V, C, lati} = G;
+
+    // il mare segue le celle, così quartieri e riva combaciano
+    const mare = new Set(C.filter(x => acqua.tipo === 'mare' && acqua.oltre(x.s) > 0).map(x => x.i));
+    const dentroMura = new Set(C.filter(x => !mare.has(x.i)).sort((a, b) => dist(a.s, c) - dist(b.s, c)).slice(0, quante).map(x => x.i));
+    // niente buchi: una cella circondata dalla città ne fa parte
+    for (const x of C) if (x.v.length && !dentroMura.has(x.i) && !mare.has(x.i) && x.v.every((_, j) => dentroMura.has(G.oltre(x, j)))) dentroMura.add(x.i);
+    const giroMura = G.contorni(dentroMura)[0];
+    G.distendi(giroMura, true, 2);
+    const rive = G.contorni(mare);
+    for (const l of rive) G.distendi(l, true, 1);
+
+    // quartieri speciali
+    const vicina = [...dentroMura].sort((a, b) => dist(C[a].s, c) - dist(C[b].s, c)), piazza = vicina[0], uso = new Map([[piazza, 'piazza']]);
+    const alBordo = i => C[i].v.some((_, j) => { const o = G.oltre(C[i], j); return !dentroMura.has(o) && !mare.has(o); }), asciutta = i => !acqua.vicino(C[i].s, passo * .75);
+    const assegna = (k, lista) => { const i = lista.find(i => !uso.has(i)); if (i !== undefined) uso.set(i, k); return i; };
+    const castello = assegna('castello', r.mescola(vicina.filter(i => alBordo(i) && asciutta(i))));
+    const contigue = i => C[i].v.map((_, j) => G.oltre(C[i], j)).filter(x => dentroMura.has(x));
+    assegna('tempio', [...r.mescola(contigue(piazza)), ...vicina].filter(asciutta));
+    if (grande) { assegna('tempio', r.mescola(vicina.slice(floor(quante * .4))).filter(asciutta)); assegna('mercato', r.mescola(vicina.slice(8, 24)).filter(asciutta)); }
+    for (let i = 0; i < (grande ? 2 : 1); i++) assegna('giardino', r.mescola(vicina.slice(floor(quante * .3))));
+
+    // porte e strade
+    const sulGiro = new Set(giroMura), tocca = (l, f) => l.c.some(f);
+    // dove sbocca la strada: il vertice esterno più in linea con il centro, in una cella davanti alla porta
+    const uscita = v => {
+      const u = verso(c, V[v]), e = [];
+      for (const x of C) if (!dentroMura.has(x.i) && !mare.has(x.i) && x.v.includes(v)) for (const w of x.v) if (!sulGiro.has(w) && !G.vicini.get(w).some(l => tocca(l, i => mare.has(i)))) { const d = verso(V[v], V[w]), k = d[0] * u[0] + d[1] * u[1]; if (k > .45) e.push({i: x.i, w, k}); }
+      return e.sort((a, b) => b.k - a.k)[0];
+    };
+    const buona = v => uscita(v) && !G.vicini.get(v).some(l => tocca(l, i => mare.has(i) || i === castello)) && G.vicini.get(v).some(l => l.c.every(i => dentroMura.has(i)));
+    const porte = [], quantePorte = grande ? r.int(5, 7) : r.int(3, 4), tutte = giroMura.map((v, i) => [v, i]).filter(([v]) => buona(v));
+    // se il mare lascia poco spazio, le porte possono stare più vicine
+    for (const fitte of [.62, .3]) {
+      if (porte.length > 1) break;
+      const largoV = giroMura.length / quantePorte * fitte, lontana = j => ([, i]) => min(abs(i - j), giroMura.length - abs(i - j)) > largoV;
+      let possibili = porte.reduce((l, v) => l.filter(lontana(giroMura.indexOf(v))), tutte);
+      while (possibili.length && porte.length < (fitte < .5 ? 2 : quantePorte)) {
+        const [v, i] = porte.length ? possibili.reduce((m, x) => { const d = y => min(...porte.map(p => dist(V[p], V[y[0]]))); return d(x) > d(m) ? x : m; }) : r.uno(possibili);
+        porte.push(v);
+        possibili = possibili.filter(lontana(i));
+      }
+    }
+    const attraversa = l => acqua.tipo === 'fiume' && acqua.linea.some((p, i) => i && incrocio(V[l.a], V[l.b], acqua.linea[i - 1], p)) ? 4 : 1;
+    const usati = new Set(), strade = [], sulBordoPiazza = new Set(C[piazza].v), prendi = (l, dove) => { if (!l || l.length < 2) return; for (let i = 1; i < l.length; i++) usati.add(G.k(l[i - 1], l[i])); strade.push({v: l, dove}); };
+    for (const p of porte) {
+      prendi(G.cammino(p, v => sulBordoPiazza.has(v), l => l.c.every(i => dentroMura.has(i) && i !== castello && i !== piazza) ? (usati.has(G.k(l.a, l.b)) ? .5 : 1) * attraversa(l) : 1e6), 'dentro');
+      const esce = uscita(p);
+      if (!esce) continue;
+      if (!lati.has(G.k(p, esce.w))) G.spezza(esce.i, p, esce.w);
+      const u = verso(c, V[p]), fuori = v => V[v][0] < -20 || V[v][0] > W + 20 || V[v][1] < -20 || V[v][1] > H + 20;
+      prendi([p, ...G.cammino(esce.w, fuori, (l, w) => { if (tocca(l, i => dentroMura.has(i) || mare.has(i)) || sulGiro.has(w)) return 1e6; const k = verso(V[p], V[w]); return (1 + 2.5 * (1 - (k[0] * u[0] + k[1] * u[1]))) * attraversa(l); }) ?? []], 'fuori');
+    }
+    for (const s of strade) G.distendi(s.v, false, 2);
+    const chiaveLato = (x, j) => G.k(x.v[j], x.v[(j + 1) % x.v.length]);
+
+    // isolati e case
+    const case_ = [], notevoli = [], prati = [], campi = [], boschi = [], arredi = [], quartieri = [], libera = p => !p.some(q => acqua.vicino(q, 3)) && !acqua.vicino(centro(p), 4);
+    const isolati = [];
+    for (const i of dentroMura) {
+      const x = C[i], forma = G.poli(x), u = uso.get(i), margini = x.v.map((_, j) => { const o = G.oltre(x, j); return usati.has(chiaveLato(x, j)) ? 4.5 : mare.has(o) ? 11 : !dentroMura.has(o) ? 8 : o === piazza || i === piazza ? 2 : 2.2; });
+      const lotto = stringi(forma, margini), m = centro(forma), lontano = dist(m, c) / raggio;
+      if (!lotto.length) continue;
+      if (u === 'piazza') { prati.push({t: 'piazza', p: lotto}); arreda(lotto, arredi, r, grande ? 14 : 8); continue; }
+      if (u === 'giardino') { prati.push({t: 'giardino', p: lotto}); continue; }
+      if (u === 'castello') { notevoli.push({t: 'castello', p: lotto, c: centro(lotto)}); continue; }
+      let spazio = null;
+      if (u === 'tempio' || u === 'mercato') {
+        const q = centro(lotto), k = daBordo(q, lotto), l = forma.reduce((a, b, j) => dist(b, forma[(j + 1) % forma.length]) > dist(...a) ? [b, forma[(j + 1) % forma.length]] : a, [forma[0], forma[1]]);
+        spazio = {q, k: u === 'mercato' ? k * .7 : k * .86};
+        notevoli.push({t: u, c: q, r: k, ang: giro(verso(...l))});
+      } else quartieri.push({i, c: m, lontano});
+      const ricco = lontano < .35, blocchi = dividi(lotto, grande ? 900 : 1100, r, {vicolo: 2.6});
+      for (const b of blocchi) {
+        if (spazio && dist(centro(b), spazio.q) < spazio.k * .5) continue;
+        isolati.push(b);
+        const pezzi = dividi(b, (ricco ? 150 : 95) * (grande ? .85 : 1), r, {storto: .1});
+        for (const p of pezzi) {
+          const q = centro(p);
+          if (!libera(p) || spazio && dist(q, spazio.q) < spazio.k || r.prob(.03 + lontano * .05)) continue;
+          // le case danno sulla strada: all'interno restano i cortili
+          if (!p.some((a, j) => daBordo(mezzo(a, p[(j + 1) % p.length]), b) < .6)) continue;
+          case_.push({p, c: q, k: r.int(0, 2), i});
+        }
+      }
+    }
+
+    // fuori: borghi lungo le strade, campi, boschi
+    const daCitta = p => max(0, min(...giroMura.map(v => dist(V[v], p))));
+    for (const x of C) {
+      if (dentroMura.has(x.i) || mare.has(x.i)) continue;
+      const d = daCitta(x.s), forma = G.poli(x);
+      if (forma.length < 3 || x.s[0] < -60 || x.s[0] > W + 60 || x.s[1] < -60 || x.s[1] > H + 60) continue;
+      const suStrada = x.v.map((_, j) => usati.has(chiaveLato(x, j))), lotto = stringi(forma, suStrada.map(s => s ? 5 : 4));
+      if (!lotto.length) continue;
+      if (suStrada.some(Boolean) && d < passo * 1.6) {
+        const vie = x.v.flatMap((v, j) => suStrada[j] ? [[V[v], V[x.v[(j + 1) % x.v.length]]]] : []);
+        for (const b of dividi(lotto, 620, r, {vicolo: 4})) for (const p of dividi(b, 110, r)) { const q = centro(p), k = min(...vie.map(v => daSegmento(q, ...v))); if (k < 24 && r.prob(.95 - k / 60 - d / passo * .3) && libera(p)) case_.push({p, c: q, k: 0, i: -1}); }
+        if (r.prob(.5)) continue;
+      } else if (d < passo * 3.4 && r.prob(.72)) campi.push({p: stringi(lotto, 3), t: r.int(0, 2)});
+      else if (r.prob(.4)) { const qui = []; for (let n = 0; n < 60; n++) { const p = mezzo(mezzo(x.s, r.uno(forma), r.tra(0, .95)), r.uno(forma), r.tra(0, .6)); if (!acqua.vicino(p, 8) && daBordo(p, forma) > 6 && !qui.some(q => dist(q.c, p) < 7.5)) qui.push({c: p, r: r.tra(3.5, 6.5)}); } boschi.push(...qui); }
+    }
+
+    // moli
+    const moli = [];
+    if (mare.size) for (const i of dentroMura) C[i].v.forEach((a, j) => {
+      if (!mare.has(G.oltre(C[i], j))) return;
+      const A = V[a], B = V[C[i].v[(j + 1) % C[i].v.length]], u = verso(A, B), n = [u[1], -u[0]], L = dist(A, B);
+      for (let t = 14; t < L - 10; t += r.tra(26, 40)) { const l = r.tra(22, 40), q = [A[0] + u[0] * t + n[0] * l / 2, A[1] + u[1] * t + n[1] * l / 2]; moli.push({c: q, l, a: 3.5, ang: giro(n)}); if (r.prob(.6)) moli.push({nave: true, c: [q[0] + u[0] * 7, q[1] + u[1] * 7], l: r.tra(12, 18), a: 5, ang: giro(n)}); }
+    });
+
+    // mura: dove non c'è il mare. La grande città conserva anche la cerchia vecchia
+    const tratti = [], gira = (giro, doppia) => { let t = []; giro.forEach((v, i) => { const w = giro[(i + 1) % giro.length], l = lati.get(G.k(v, w)); if (l?.c.some(x => mare.has(x))) { if (t.length) tratti.push({l: t, doppia}); t = []; } else { if (!t.length) t.push(V[v]); t.push(V[w]); } }); if (t.length) tratti.push({l: t, doppia}); };
+    gira(giroMura, false);
+    const vecchia = [];
+    if (grande) {
+      const nucleo = new Set(vicina.slice(0, 13).filter(i => i !== castello)), g = G.contorni(nucleo)[0];
+      gira(g, true);
+      const su = new Set(g);
+      for (const s of strade) if (s.dove === 'dentro') for (const v of s.v) if (su.has(v)) { vecchia.push(v); break; }
+      case_.splice(0, case_.length, ...case_.filter(o => { const l = g.map(v => V[v]); return !o.p.some(q => daBordo(q, l) < 4.5); }));
+    }
+    const vie = strade.map(s => ({l: smussa(s.v.map(v => V[v]), false, 2), largo: s.dove === 'dentro' ? 7 : 6, dove: s.dove}));
+    const torri = tratti.flatMap(t => t.l.filter((p, i) => !i || dist(p, t.l[i - 1]) > 9).map(p => ({p, vecchia: t.doppia})));
+
+    // edifici scelti tra le case: locande, botteghe, palazzi
+    const scegli = (t, lista) => { const o = lista.find(o => !o.t && !notevoli.some(n => dist(n.c, o.c) < 24)); if (o) { o.t = t; notevoli.push({t, p: o.p, c: o.c}); } };
+    const perDistanza = (p, minimo = 0) => case_.filter(o => o.i >= 0 && abs(area(o.p)) > minimo).sort((a, b) => dist(a.c, p) - dist(b.c, p));
+    scegli('palazzo', perDistanza(C[piazza].s, 110));
+    scegli('locale', perDistanza(C[piazza].s, 80));
+    for (const p of porte.slice(0, grande ? 4 : 2)) scegli('locale', perDistanza(V[p], 70));
+    const scelti = [];
+    for (const q of r.mescola(quartieri)) if (scelti.length < (grande ? 9 : 4) && !scelti.some(s => dist(s.c, q.c) < passo * 1.7 || abs(s.c[1] - q.c[1]) < 22 && abs(s.c[0] - q.c[0]) < 175) && !notevoli.some(n => dist(n.c, q.c) < 26)) scelti.push(q);
+    const titoli = r.mescola(QUARTIERI.split('|'));
+    return {c, arredi, acqua: {...acqua, mare: mare.size ? rive.map(l => smussa(l.map(v => V[v]), true, 2)) : null}, case: case_.filter(o => !o.t), isolati, notevoli, prati, campi: campi.filter(x => x.p.length), boschi, vie, ponti: ponti(vie, acqua), moli,
+      mura: tratti, torri, porte: [...porte.map(v => ({p: V[v], ang: angoloPorta(giroMura, v, V)})), ...vecchia.map(v => ({p: V[v], ang: null, vecchia: true}))], etichette: scelti.map((s, i) => ({c: s.c, nome: titoli[i % titoli.length]}))};
+  }
+  const angoloPorta = (g, v, V) => { const i = g.indexOf(v); return giro(verso(V[g[(i || g.length) - 1]], V[g[(i + 1) % g.length]])); };
+
+  /* ---------- villaggio, antico e medievale ---------- */
+
+  function villaggio({impianto, acqua: tipoAcqua, r}) {
+    const antico = impianto === 'antico', c = [W / 2 + r.tra(-40, 40), H / 2 + r.tra(-25, 25)], acqua = creaAcqua(tipoAcqua, c, r, {raggio: () => 270});
+    const vie = [], n = antico ? 4 : r.int(3, 4), base = r.tra(0, 2 * PI), storta = antico ? .05 : .2;
+    for (let i = 0; i < n; i++) { const l = versoFuori(c, base + i * 2 * PI / n + (antico ? 0 : r.tra(-.35, .35)), acqua, r, storta); if (l) vie.push({l: smussa(l, false, 1), largo: 7, dove: 'fuori'}); }
+    const case_ = [], notevoli = [], orti = [], arredi = [{t: 'fontana', c}], daVie = p => min(...vie.map(v => daLinea(p, v.l)));
+    const prati = [{t: 'piazza', p: antico ? rettangolo(c, 62, 50, base) : smussa(cerchio(c, 30, 7, r.tra(0, 1)).map(p => mezzo(c, p, r.tra(.8, 1.15))), true, 2)}];
+    // il tempio dà sulla piazza
+    for (let i = 0; i < 60; i++) { const a = antico ? base + PI / 4 + r.int(0, 3) * PI / 2 : r.tra(0, 2 * PI), p = polare(c, antico ? 66 : 62, a); if (daVie(p) > 27 && !acqua.vicino(p, 30)) { notevoli.push({t: 'tempio', c: p, r: 27, ang: antico ? base : a}); break; } }
+    filari({vie, acqua, case_, orti, notevoli, r, da: 36, fino: 360});
+    const scegli = (t, lista) => { const o = lista.find(o => !o.t); if (o) { o.t = t; notevoli.push({t, p: o.p, c: o.c, r: 11}); } }, daCentro = [...case_].sort((a, b) => dist(a.c, c) - dist(b.c, c));
+    scegli('locale', daCentro); scegli('palazzo', daCentro);
+    if (acqua.tipo === 'fiume') { const k = acqua.linea.find(p => dist(p, c) < 200 && daVie(p) > 24 && daVie(p) < 70 && ![...case_, ...notevoli].some(o => dist(o.c, p) < 34)); if (k) { const i = acqua.linea.indexOf(k), u = verso(acqua.linea[i - 1], acqua.linea[i + 1]), lato = (c[0] - k[0]) * -u[1] + (c[1] - k[1]) * u[0] > 0 ? 1 : -1, d = acqua.largo / 2 + 9, p = [k[0] - u[1] * d * lato, k[1] + u[0] * d * lato]; notevoli.push({t: 'mulino', c: p, r: 12, p: rettangolo(p, 18, 13, giro(u)), ang: giro(u)}); } }
+    const porto = acqua.tipo === 'mare' && [c[0] + acqua.verso[0] * 190, c[1] + acqua.verso[1] * 190];
+    return {c, acqua, case: case_.filter(o => !o.t), notevoli, prati, orti, arredi, ...campagna({c, acqua, vie, pieno: [...case_, ...orti, ...notevoli], r, distanza: p => max(0, dist(p, c) - 90)}), vie, ponti: ponti(vie, acqua), moli: moliRiva(acqua, p => dist(p, porto) < 75)};
+  }
+
+  /* ---------- città antica: strade a scacchiera ---------- */
+
+  function aScacchiera({grandezza, acqua: tipoAcqua, r}) {
+    const grande = grandezza === 'grande', ang = r.tra(-.2, .2), c = [W / 2 + r.tra(-20, 20), H / 2 + r.tra(-10, 10)], u = [cos(ang), sin(ang)], v = [-u[1], u[0]];
+    const q = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], locale = p => { const x = p[0] - c[0], y = p[1] - c[1]; return [x * u[0] + y * u[1], x * v[0] + y * v[1]]; };
+    // le file di isolati [da, a]; dopo quelle in `larghe` passa una strada principale
+    const file = (n, a, b, larghe) => { const l = []; let x = 0; for (let i = 0; i < n; i++) { const d = r.tra(a, b); l.push([x, x + d]); x += d + (larghe.includes(i) ? 13 : 5); } const L = l.at(-1)[1]; return l.map(([a, b]) => [a - L / 2, b - L / 2]); };
+    const nc = grande ? r.int(12, 13) : r.int(6, 7), nr = grande ? r.int(9, 10) : 6, cm = floor(nc / 2) - r.int(0, 1), rm = floor(nr / 2) - r.int(0, 1), altro = grande ? cm + r.uno([-3, 3]) : -1;
+    const X = file(nc, 44, 52, [cm, altro]), Y = file(nr, 36, 42, [rm]), fra = (l, i) => (l[i][1] + l[i + 1][0]) / 2, hw = X.at(-1)[1] + 15, hh = Y.at(-1)[1] + 15;
+    // strade principali: la prima è il decumano, le altre vanno da un lato lungo all'altro
+    const assi = [[[-hw, fra(Y, rm)], [hw, fra(Y, rm)]], [[fra(X, cm), -hh], [fra(X, cm), hh]], ...grande ? [[[fra(X, altro), -hh], [fra(X, altro), hh]]] : []].map(l => l.map(p => q(...p)));
+    let acqua;
+    for (let i = 0; i < 30; i++) {
+      acqua = creaAcqua(tipoAcqua, c, r, {raggio: d => (abs(d[0] * u[0] + d[1] * u[1]) * hw + abs(d[0] * v[0] + d[1] * v[1]) * hh) * (tipoAcqua === 'mare' ? 1.2 : 1.25), angolo: ang + (r.prob(.6) ? 0 : PI / 2) + r.tra(-.12, .12), onda: tipoAcqua === 'fiume' ? .35 : .7});
+      if (acqua.tipo !== 'fiume' || assi.every(([a, b]) => { let n = 0; for (let k = 0; k <= 60; k++) if (acqua.vicino(mezzo(a, b, k / 60), 3)) n++; return n * dist(a, b) / 60 < 60; })) break;
+    }
+    const vie = [], porte = [], fuoriMura = p => { const [s, t] = locale(p); return hypot(max(0, abs(s) - hw), max(0, abs(t) - hh)); };
+    for (const [a, b] of assi) {
+      const punti = Array.from({length: 61}, (_, k) => mezzo(a, b, k / 60)), asciutti = acqua.tipo === 'mare' ? punti.filter(p => !acqua.vicino(p, 5)) : punti;
+      if (asciutti.length > 2) vie.push({l: [asciutti[0], asciutti.at(-1)], largo: 10, dove: 'dentro'});
+      for (const [p, da] of [[a, b], [b, a]]) {
+        const l = !acqua.vicino(p, 14) && versoFuori(p, giro(verso(da, p)), acqua, r, .14);
+        if (l) { porte.push({p, ang: giro(verso(da, p)) + PI / 2}); vie.push({l, largo: 7, dove: 'fuori'}); }
+      }
+    }
+
+    const case_ = [], notevoli = [], prati = [], isolati = [], arredi = [], orti = [], uso = new Map(), k = (i, j) => `${i},${j}`;
+    const blocco = (i, j, i2 = i, j2 = j) => [[X[i][0], Y[j][0]], [X[i2][1], Y[j][0]], [X[i2][1], Y[j2][1]], [X[i][0], Y[j2][1]]].map(p => q(...p)), mezzoDi = (i, j, i2 = i, j2 = j) => q((X[i][0] + X[i2][1]) / 2, (Y[j][0] + Y[j2][1]) / 2);
+    const asciutto = (i, j) => [...blocco(i, j), mezzoDi(i, j)].every(p => !acqua.vicino(p, 5)), libero = (i, j) => !uso.has(k(i, j)) && asciutto(i, j);
+    // il foro: due isolati accanto all'incrocio
+    const fori = r.mescola([[cm + 1, rm + 1, 1], [cm + 1, rm, 1], [cm - 1, rm + 1, -1], [cm - 1, rm, -1]]), [fi, fj, verso1] = fori.find(([i, j]) => asciutto(i, j) && asciutto(i + 1, j)) ?? fori[0];
+    uso.set(k(fi, fj), 'foro'); uso.set(k(fi + 1, fj), 'foro');
+    const foro = blocco(fi, fj, fi + 1, fj), [fs, ft] = locale(mezzoDi(fi, fj, fi + 1, fj)), lungo = X[fi + 1][1] - X[fi][0], alto = Y[fj][1] - Y[fj][0];
+    prati.push({t: 'piazza', p: foro});
+    notevoli.push({t: 'foro', c: q(fs - verso1 * lungo * .12, ft), r: 8}, {t: 'tempio', c: q(fs + verso1 * (lungo / 2 - 24), ft), r: 20, ang: ang + (verso1 > 0 ? PI : 0)});
+    for (const lato of [-1, 1]) for (let s = -lungo / 2 + 5; s < lungo / 2 - 3; s += 6) arredi.push({t: 'colonna', c: q(fs + s, ft + lato * (alto / 2 - 4))});
+    for (let i = 0; i < 4; i++) arredi.push({t: 'statua', c: q(fs - verso1 * (lungo * .36 - i * lungo * .13), ft + (i % 2 ? 7 : -7))});
+    // gli altri edifici pubblici
+    const tutti = X.flatMap((_, i) => Y.map((_, j) => [i, j])), daForo = ([i, j]) => dist(mezzoDi(i, j), mezzoDi(fi, fj));
+    if (grande) {
+      const angoli = r.mescola([0, nc - 2].flatMap(i => [0, nr - 2].map(j => [i, j]))).find(([i, j]) => [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].every(p => libero(...p)));
+      if (angoli) { const [i, j] = angoli; for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) uso.set(k(a, b), 'anfiteatro'); notevoli.push({t: 'anfiteatro', c: mezzoDi(i, j, i + 1, j + 1), r: 39, ang}); prati.push({t: 'piazza', p: blocco(i, j, i + 1, j + 1)}); }
+    }
+    const assegna = (t, lista) => { const b = lista.find(b => libero(...b)); if (!b) return; uso.set(k(...b), t); const p = blocco(...b); if (t === 'giardino') prati.push({t, p}); else { notevoli.push({t, c: mezzoDi(...b), r: 19, p: stringi(p, 3), ang}); isolati.push(p); } };
+    const vicini = [...tutti].sort((a, b) => daForo(a) - daForo(b)), sparsi = () => r.mescola(tutti);
+    assegna('palazzo', vicini); assegna('mercato', vicini.slice(3)); assegna('terme', r.mescola(vicini.slice(4, grande ? 40 : 20)));
+    assegna('teatro', sparsi()); assegna('giardino', sparsi());
+    if (grande) { assegna('tempio', sparsi()); assegna('tempio', sparsi()); assegna('terme', sparsi()); assegna('giardino', sparsi()); }
+
+    for (const [i, j] of tutti) {
+      const p = blocco(i, j);
+      if (uso.has(k(i, j)) || acqua.tipo === 'mare' && [...p, mezzoDi(i, j)].some(x => acqua.vicino(x, 6))) continue;
+      const lontano = dist(mezzoDi(i, j), c) / hw;
+      isolati.push(p);
+      for (const x of dividi(p, r.uno([130, 180, 250]), r, {asse: u, scarto: .18})) if (!x.some(o => acqua.vicino(o, 3)) && !acqua.vicino(centro(x), 4) && !r.prob(.03 + lontano * .09)) case_.push({p: x, c: centro(x), k: r.int(0, 2), i: i * nr + j, atrio: abs(area(x)) > 170 && r.prob(.6)});
+    }
+    const scegli = (p, minimo) => { const o = [...case_].sort((a, b) => dist(a.c, p) - dist(b.c, p)).find(o => !o.t && abs(area(o.p)) > minimo && !notevoli.some(n => dist(n.c, o.c) < 22)); if (o) { o.t = 'locale'; notevoli.push({t: 'locale', p: o.p, c: o.c, r: 9}); } };
+    scegli(mezzoDi(fi, fj), 110);
+    for (const {p} of r.mescola(porte).slice(0, grande ? 4 : 2)) scegli(p, 90);
+
+    // mura con gli angoli smussati, interrotte dal mare
+    const s = 24, giroMura = [[-hw + s, -hh], [hw - s, -hh], [hw, -hh + s], [hw, hh - s], [hw - s, hh], [-hw + s, hh], [-hw, hh - s], [-hw, -hh + s]].map(p => q(...p)), mura = [], torri = [];
+    let t = [], primo = null;
+    for (let i = 0; i < 8; i++) {
+      const a = giroMura[i], b = giroMura[(i + 1) % 8], n = max(1, round(dist(a, b) / 14));
+      for (let m = 0; m < n; m++) {
+        const p = mezzo(a, b, m / n), asciutta = acqua.tipo !== 'mare' || !acqua.vicino(p, 4);
+        if (!asciutta) { if (t.length) mura.push({l: t}); t = []; continue; }
+        t.push(p); primo ??= !i && !m;
+        if (m % 3 === 0 && !porte.some(o => dist(o.p, p) < 13)) torri.push({p, quadra: ang});
+      }
+    }
+    if (t.length) { if (primo && mura.length) mura[0].l.unshift(...t); else mura.push({l: primo ? [...t, t[0]] : t}); }
+    for (const x of mura.splice(0)) if (x.l.length > 8) mura.push(x);
+    const suMura = p => mura.some(x => x.l.some(o => dist(o, p) < 1));
+    torri.splice(0, torri.length, ...torri.filter(o => suMura(o.p)));
+    // l'anfiteatro della piccola città è fuori dalle mura
+    const strade = vie.filter(x => x.dove === 'fuori'), daVie = p => min(Infinity, ...strade.map(x => daLinea(p, x.l)));
+    if (!grande) for (let i = 0; i < 300; i++) { const a = r.tra(0, 2 * PI), p = polare(c, r.tra(hh, hw + 110), a), d = fuoriMura(p); if (d > 48 && d < 90 && p[1] > 50 && p[1] < H - 50 && daVie(p) > 44 && !acqua.vicino(p, 42)) { notevoli.push({t: 'anfiteatro', c: p, r: 33, ang: a}); break; } }
+    filari({vie: strade, acqua, case_, orti, notevoli: notevoli.filter(o => fuoriMura(o.c) > 0), r, da: 24, fino: grande ? 110 : 150, vietato: (p, d) => fuoriMura(p) < d + 6});
+    const pieno = [...case_, ...orti, ...notevoli].filter(o => fuoriMura(o.c) > 0);
+    return {c, acqua, case: case_.filter(o => !o.t), isolati, notevoli, prati, orti, arredi, ...campagna({c, acqua, vie: strade, pieno, r, distanza: fuoriMura}), vie, ponti: ponti(vie, acqua), moli: moliRiva(acqua, p => fuoriMura(p) < 30), mura, torri, porte};
+  }
+
+  /* ---------- accampamento ---------- */
+
+  function accampamento({grandezza, acqua: tipoAcqua, r}) {
+    const R = {villaggio: 100, piccola: 168, grande: 268}[grandezza], grande = grandezza === 'grande', c = [W / 2 + r.tra(-30, 30), H / 2 + r.tra(-12, 12)];
+    const acqua = creaAcqua(tipoAcqua, c, r, {raggio: () => R, distanza: R + r.tra(48, 62), onda: .5}), forma = r.uno(['tenda', 'tonda', 'conica']);
+    const vie = [], n = {villaggio: 2, piccola: 3, grande: 4}[grandezza], base = r.tra(0, 2 * PI), entrate = [];
+    for (let i = 0; i < n; i++) {
+      const a = base + i * 2 * PI / n + r.tra(-.2, .2);
+      if (acqua.verso && cos(a) * acqua.verso[0] + sin(a) * acqua.verso[1] > .3) continue;
+      const l = versoFuori(polare(c, R, a), a, acqua, r, .2);
+      if (l) { entrate.push(a); vie.push({l: [c, ...l], largo: 5, dove: 'fuori'}); }
+    }
+    const case_ = [], notevoli = [], orti = [], arredi = [{t: 'fuoco', c, r: grande ? 9 : 7}], centrale = {villaggio: 24, piccola: 30, grande: 36}[grandezza], daVie = p => min(Infinity, ...vie.map(v => daLinea(p, v.l)));
+    const prati = [{t: 'piazza', p: smussa(cerchio(c, centrale, 9, r.tra(0, 1)).map(p => mezzo(c, p, r.tra(.88, 1.12))), true, 2)}];
+    const libero = (p, d) => daVie(p) > d + 4 && !acqua.vicino(p, d + 3) && ![...case_, ...notevoli].some(o => dist(o.c, p) < (o.q ?? o.r) + d + 2);
+    // un posto libero fra due distanze dal centro
+    const posto = (t, d, da, a, altro = {}) => { for (let i = 0; i < 200; i++) { const p = polare(c, r.tra(da, a), r.tra(0, 2 * PI)); if (libero(p, d)) { notevoli.push({t, c: p, r: d, ang: giro(verso(p, c)), ...altro}); return; } } };
+    posto('castello', grande ? 22 : 17, centrale + 20, centrale + 30, {forma});
+    if (grandezza !== 'villaggio') posto('palazzo', grande ? 17 : 14, centrale + 18, centrale + 40, {forma});
+    const tenda = (p, a, k) => { const d = k / 2; if (libero(p, d)) case_.push({p: forma === 'tenda' ? rettangolo(p, k * 1.15, k * .8, a + PI / 2) : cerchio(p, d, 14, a), c: p, q: d, k: r.int(0, 2), i: 0, forma}); };
+    const anello = (m, d, quante) => { const a0 = r.tra(0, 1); for (let i = 0; i < quante; i++) { const a = a0 + i * 2 * PI / quante + r.tra(-.06, .06); tenda(polare(m, d + r.tra(-2.5, 2.5), a), a, r.tra(14, 18)); } };
+    if (grande) {
+      posto('tempio', 22, 95, 190); posto('mercato', 20, 95, 170); posto('recinto', 27, 190, 232); posto('recinto', 27, 190, 232); posto('recinto', 27, 190, 232);
+      anello(c, centrale + 26, 15);
+      const gruppi = r.int(7, 8), a0 = r.tra(0, 1);
+      for (let i = 0; i < gruppi; i++) { const m = polare(c, r.tra(160, 172), a0 + i * 2 * PI / gruppi); if (libero(m, 7)) arredi.push({t: 'fuoco', c: m, r: 5}); anello(m, 29, 8); anello(m, 52, 15); }
+      anello(c, 238, 60);
+    } else if (grandezza === 'piccola') {
+      posto('tempio', 19, 90, 130); posto('recinto', 24, 105, 134); posto('recinto', 24, 105, 134);
+      anello(c, centrale + 26, 13); anello(c, 82, 20); anello(c, 108, 27); anello(c, 134, 34);
+    } else {
+      posto('tempio', 15, 105, 140); posto('recinto', 20, 90, 125);
+      anello(c, 50, 11); anello(c, 76, 9);
+    }
+    // la palizzata, aperta dove passano i sentieri
+    const mura = [], torri = [];
+    if (grandezza !== 'villaggio') {
+      const f = r.tra(0, 6), giroMura = Array.from({length: 180}, (_, i) => { const a = i * PI / 90; return polare(c, R + 5 * sin(a * 3 + f) + 3 * sin(a * 7 + f), a); }), aperta = giroMura.findIndex(p => daVie(p) < 11), ordine = aperta < 0 ? [...giroMura, giroMura[0]] : [...giroMura.slice(aperta), ...giroMura.slice(0, aperta), giroMura[aperta]];
+      let t = [];
+      for (const p of ordine) if (daVie(p) < 11) { if (t.length > 1) mura.push({l: t, palizzata: true}); t = []; } else t.push(p);
+      if (t.length > 1) mura.push({l: t, palizzata: true});
+      if (aperta >= 0) for (const {l} of mura) torri.push({p: l[0]}, {p: l.at(-1)});
+    }
+    const pieno = [...case_, ...notevoli], distanza = p => max(0, dist(p, c) - R);
+    return {c, acqua, case: case_, notevoli, prati, orti, arredi, ...campagna({c, acqua, vie, pieno, r, distanza, campi: false}), vie, ponti: ponti(vie, acqua), moli: moliRiva(acqua, p => dist(p, c) < R + 75).filter(x => x.nave || grandezza !== 'villaggio'), mura, torri};
+  }
+
+  // Toglie i pochi edifici finiti con un angolo su una strada o in acqua, dopo che le curve sono state smussate
+  function sgombra(m) {
+    const tratti = m.vie.flatMap(v => v.l.slice(1).map((b, i) => [v.l[i], b, v.largo / 2 - 1])), mare = m.acqua.mare ?? [];
+    if (m.acqua.linea) tratti.push(...m.acqua.linea.slice(1).map((b, i) => [m.acqua.linea[i], b, m.acqua.largo / 2]));
+    const su = (q, [a, b, d]) => q[0] > min(a[0], b[0]) - d && q[0] < max(a[0], b[0]) + d && q[1] > min(a[1], b[1]) - d && q[1] < max(a[1], b[1]) + d && daLinea(q, [a, b]) < d;
+    return {...m, case: m.case.filter(o => !o.p.some(q => tratti.some(t => su(q, t)) || mare.some(l => dentro(q, l))))};
+  }
+
+  const VUOTA = {isolati: [], orti: [], campi: [], boschi: [], arredi: [], moli: [], mura: [], torri: [], porte: [], etichette: []};
+  /** {grandezza, impianto, acqua, seme} → la pianta: poligoni e punti in un foglio di W × H. */
+  function crea({grandezza, impianto, acqua, seme}) {
+    const scelte = {grandezza, impianto, acqua, seme}, r = creaCaso(`${seme}/${grandezza}/${impianto}/${acqua}`);
+    const m = {...VUOTA, ...(impianto === 'accampamento' ? accampamento : grandezza === 'villaggio' ? villaggio : impianto === 'antico' ? aScacchiera : cittaMurata)({...scelte, r})};
+    m.chiuse = chiuse(m.mura, m.acqua);
+    m.torri = m.torri.filter(t => !m.chiuse.some(o => dist(o.p, t.p) < o.lungo / 2 + 7));
+    return {...sgombra(m), scelte};
+  }
+  // L'ordine dei luoghi notevoli nell'elenco, e quindi il loro numero
+  const ORDINE = ['castello', 'foro', 'tempio', 'palazzo', 'mercato', 'terme', 'teatro', 'anfiteatro', 'mulino', 'recinto', 'locale'];
+  const numerati = m => [...m.notevoli].sort((a, b) => ORDINE.indexOf(a.t) - ORDINE.indexOf(b.t)).map((o, i) => ({n: i + 1, o}));
+
+  return {W, H, ORDINE, crea, numerati, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare};
+})();
+
+// Disegna in SVG la pianta di pianta.js. Restituisce testo, senza stili in linea; i nomi che riceve sono trattati con escape.
+
+const DisegnoPianta = (() => {
+  const {W, H, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare, numerati} = Pianta, {PI, min, max, abs, round} = Math;
+  const BASE = {carta: '#f3ead2', prato: '#e9e2c0', via: '#f8f1de', bordoVia: '#a8946d', acqua: '#bccfcb', riva: '#6d8580', segno: '#221d18', case: ['#dcc398', '#cfae7f', '#e4cfa6'], isolato: '#e6d8b6', notevole: '#b4533c', giardino: '#c9d1a0', piazza: '#f8f1de', albero: '#a9b683', campi: ['#e6dca9', '#dcd59b', '#e9d9a6'], titolo: '#a3271b'};
+  const TINTE = {medievale: BASE, antico: {...BASE, case: ['#e2b491', '#d6a27b', '#ecc9a8'], isolato: '#ead9bd', notevole: '#f2e7d3', marmo: true}, accampamento: {...BASE, case: ['#dccba6', '#c8b083', '#e9dfc4'], piazza: '#e6d6ae', via: '#eadcb8', notevole: '#b4533c'}};
+  const FONT = "'Palatino Linotype','Book Antiqua',Palatino,'URW Palladio L',serif";
+
+  const n1 = x => (round(x * 10) / 10).toString();
+  // anche i caratteri che XML non ammette: renderebbero illeggibile tutto il disegno
+  const esc = s => String(s).toWellFormed().replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const linea = l => 'M' + l.map(p => `${n1(p[0])} ${n1(p[1])}`).join('L'), chiusa = l => linea(l) + 'Z';
+  const tondo = ([x, y], r) => `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0`;
+  const via = (d, a) => d ? `<path d="${d}" ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>` : '';
+  // Il segmento di una retta dentro un poligono convesso
+  function corda(poli, p, u) {
+    const t = [];
+    for (let i = 0; i < poli.length; i++) { const a = poli[i], b = poli[(i + 1) % poli.length], x = (a[0] - p[0]) * u[1] - (a[1] - p[1]) * u[0], y = (b[0] - p[0]) * u[1] - (b[1] - p[1]) * u[0]; if (x < 0 !== y < 0) { const q = mezzo(a, b, x / (x - y)); t.push((q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1]); } }
+    return t.length < 2 ? null : [min(...t), max(...t)].map(k => [p[0] + u[0] * k, p[1] + u[1] * k]);
+  }
+  const latoLungo = p => p.reduce((m, a, i) => { const b = p[(i + 1) % p.length]; return dist(a, b) > dist(...m) ? [a, b] : m; }, [p[0], p[1]]);
+  function solchi(p, passo) {
+    const [a, b] = latoLungo(p), u = verso(a, b), n = [-u[1], u[0]], m = centro(p), e = [];
+    for (let k = -40; k <= 40; k++) { const s = corda(p, [m[0] + n[0] * k * passo, m[1] + n[1] * k * passo], u); if (s && dist(...s) > 4) e.push(linea(s)); }
+    return e.join('');
+  }
+  const sposta = (c, ang, punti) => { const k = Calcolo.cos(ang), s = Calcolo.sin(ang); return punti.map(([x, y]) => [c[0] + x * k - y * s, c[1] + x * s + y * k]); };
+  const ellisse = (c, a, b, ang, da = 0, fino = 2 * PI, n = 36) => sposta(c, ang, Array.from({length: n + 1}, (_, i) => { const t = da + (fino - da) * i / n; return [a * Calcolo.cos(t), b * Calcolo.sin(t)]; }));
+
+  /* ---------- luoghi notevoli ---------- */
+
+  function tempioMedievale({c, r, ang}, t, tratto) {
+    const u = min(r * .9, 30) / 30, q = l => l.map(([x, y]) => [x * u, y * u]), abside = Array.from({length: 7}, (_, i) => [20 + 7 * Calcolo.cos(-PI / 2 + i * PI / 6), 7 * Calcolo.sin(-PI / 2 + i * PI / 6)]);
+    const pianta = sposta(c, ang, q([[-26, -7], [4, -7], [4, -16], [14, -16], [14, -7], ...abside, [14, 7], [14, 16], [4, 16], [4, 7], [-26, 7]]));
+    return via(chiusa(pianta), tratto) + via(linea(sposta(c, ang, q([[-26, 0], [26, 0]]))) + linea(sposta(c, ang, q([[9, -16], [9, 16]]))), {stroke: t.segno, 'stroke-width': .6, fill: 'none'}) + via(chiusa(sposta(c, ang, q([[-30, -12], [-20, -12], [-20, -3], [-30, -3]]))), tratto);
+  }
+  // Un tempio cinto di colonne, con la cella all'interno
+  function tempioAntico({c, r, ang}, t, tratto) {
+    const a = r * .95, b = r * .56, colonne = [];
+    for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) colonne.push([-a * .88 + a * 1.76 * i / 8, s * b * .78]);
+    for (const s of [-1, 1]) for (const k of [-.3, .3]) colonne.push([s * a * .88, k * b]);
+    return via(chiusa(rettangolo(c, a * 2, b * 2, ang)), tratto) + via(chiusa(sposta(c, ang, [[-a * .6, -b * .42], [a * .5, -b * .42], [a * .5, b * .42], [-a * .6, b * .42]])), {...tratto, fill: '#c0634a'}) + via(sposta(c, ang, colonne).map(p => tondo(p, max(.9, r * .055))).join(''), {fill: t.segno});
+  }
+  function notevole(o, impianto, t) {
+    const {c} = o, tratto = {fill: t.notevole, stroke: t.segno, 'stroke-width': 1, 'stroke-linejoin': 'round'}, sottile = {fill: 'none', stroke: t.segno, 'stroke-width': .7};
+    if (impianto === 'accampamento') {
+      if (o.t === 'tempio') return via(tondo(c, o.r), {fill: t.prato, stroke: t.bordoVia, 'stroke-width': .8, 'stroke-dasharray': '3 2'}) + via(cerchio(c, o.r * .74, 11, o.ang).map((p, i) => chiusa(rettangolo(p, 5.5, 3.5, o.ang + i * 2 * PI / 11 + PI / 2))).join(''), {...tratto, fill: '#b9b4a6'}) + via(chiusa(rettangolo(c, 8, 5, o.ang)), {...tratto, fill: '#b9b4a6'});
+      if (o.t === 'recinto') {
+        const p = cerchio(c, o.r, 12, o.ang), r = creaCaso(`${c}`), bestie = Array.from({length: 14}, () => polare(c, r.tra(2, o.r * .75), r.tra(0, 2 * PI)));
+        return via(chiusa(p), {fill: t.prato, stroke: t.segno, 'stroke-width': 1}) + via(p.map(q => tondo(q, 1.5)).join(''), {fill: t.segno}) + via(bestie.map(q => chiusa(rettangolo(q, 4.5, 2.2, r.tra(0, 3)))).join(''), {fill: t.segno, 'fill-opacity': .65});
+      }
+      if (o.t === 'mercato') return via(tondo(c, o.r), {fill: t.piazza, stroke: t.bordoVia, 'stroke-width': .8}) + via(cerchio(c, o.r * .62, 7, o.ang).map((p, i) => chiusa(rettangolo(p, 8, 5, o.ang + i * 2 * PI / 7 + PI / 2))).join(''), tratto);
+      return tenda({...o, p: o.forma === 'tenda' ? rettangolo(c, o.r * 2, o.r * 1.4, o.ang + PI / 2) : cerchio(c, o.r, 18, o.ang)}, tratto, sottile);
+    }
+    if (o.t === 'tempio') return impianto === 'antico' ? tempioAntico(o, t, tratto) : tempioMedievale(o, t, tratto);
+    if (o.t === 'castello') {
+      const r = min(22, daBordo(c, o.p) * .55), [a, b] = latoLungo(o.p), ang = giro(verso(a, b));
+      return via(chiusa(o.p), {fill: t.prato, stroke: t.segno, 'stroke-width': 3, 'stroke-linejoin': 'round'}) + via(o.p.map(p => tondo(p, 4.5)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.6})
+        + via(chiusa(rettangolo(c, r * 2, r * 1.7, ang)), tratto) + via(chiusa(rettangolo(c, r * .9, r * .7, ang)), {...tratto, fill: t.prato}) + via(rettangolo(c, r * 2, r * 1.7, ang).map(p => tondo(p, r * .24)).join(''), tratto);
+    }
+    if (o.t === 'mulino') return via(chiusa(o.p), {...tratto, fill: BASE.notevole}) + via(tondo(c, 5) + [0, 1, 2, 3].map(k => linea([polare(c, 5, k * PI / 4), polare(c, 5, k * PI / 4 + PI)])).join(''), {fill: 'none', stroke: t.carta, 'stroke-width': .9});
+    if (o.t === 'foro') return via(chiusa(rettangolo(c, 11, 7, 0)), {...tratto, 'fill-opacity': 0, 'stroke-opacity': 0});
+    if (o.t === 'anfiteatro') {
+      const a = o.r * .95, b = o.r * .74, raggi = Array.from({length: 28}, (_, i) => i * PI / 14);
+      return via(chiusa(ellisse(c, a, b, o.ang)), tratto) + via([.84, .68].map(k => chiusa(ellisse(c, a * k, b * k, o.ang))).join('') + raggi.map(k => linea(sposta(c, o.ang, [[a * .52 * Calcolo.cos(k), b * .48 * Calcolo.sin(k)], [a * Calcolo.cos(k), b * Calcolo.sin(k)]]))).join(''), sottile) + via(chiusa(ellisse(c, a * .52, b * .48, o.ang)), {...tratto, fill: '#e3cf9c'});
+    }
+    if (o.t === 'teatro') {
+      const r = o.r * .95, p = polare(c, r * .45, o.ang + PI / 2), semi = k => ellisse(p, r * k, r * k, o.ang, PI, 2 * PI, 20);
+      return via(chiusa(semi(1)), tratto) + via([.8, .6].map(k => linea(semi(k))).join('') + Array.from({length: 9}, (_, i) => PI + i * PI / 8).map(k => linea(sposta(p, o.ang, [[r * .4 * Calcolo.cos(k), r * .4 * Calcolo.sin(k)], [r * Calcolo.cos(k), r * Calcolo.sin(k)]]))).join(''), sottile) + via(chiusa(semi(.4)), {...tratto, fill: '#e3cf9c'}) + via(chiusa(sposta(p, o.ang, [[-r, 2], [r, 2], [r, 9], [-r, 9]])), {...tratto, fill: '#c0634a'});
+    }
+    if (o.t === 'terme') {
+      const s = o.ang, vasca = {...tratto, fill: t.acqua};
+      return via(chiusa(o.p), tratto) + via(linea(sposta(c, s, [[-5, -15], [-5, 15]])) + linea(sposta(c, s, [[-5, 0], [19, 0]])), sottile) + via(chiusa(rettangolo(sposta(c, s, [[-13, 0]])[0], 9, 20, s)), vasca) + via(tondo(sposta(c, s, [[7, -8]])[0], 5) + tondo(sposta(c, s, [[7, 8]])[0], 5), vasca);
+    }
+    if (o.t === 'mercato' && impianto === 'antico') return via(chiusa(o.p), tratto) + via(chiusa(rettangolo(c, 28, 20, o.ang)), {...tratto, fill: t.piazza}) + via(tondo(c, 5.5), {...tratto, fill: '#c0634a'});
+    if (o.t === 'mercato') return via([-1, 0, 1].map(k => chiusa(sposta(c, o.ang, [[-o.r * .6, k * o.r * .38 - o.r * .12], [o.r * .6, k * o.r * .38 - o.r * .12], [o.r * .6, k * o.r * .38 + o.r * .12], [-o.r * .6, k * o.r * .38 + o.r * .12]]))).join(''), tratto);
+    if (o.t === 'palazzo' && o.ang !== undefined) return via(chiusa(o.p), tratto) + via(linea(sposta(c, o.ang, [[-17, -6], [15, -6]])) + linea(sposta(c, o.ang, [[-17, 6], [15, 6]])), {...sottile, 'stroke-dasharray': '1.5 3', 'stroke-width': 2}) + via(chiusa(ellisse(sposta(c, o.ang, [[17, 0]])[0], 5, 6, o.ang, PI / 2, 1.5 * PI, 10)), {...tratto, fill: '#c0634a'});
+    return via(chiusa(o.p), {...tratto, fill: BASE.notevole});
+  }
+  // Una tenda grande: la pianta con il colmo, l'anello o i pali
+  function tenda(o, tratto, sottile) {
+    return via(chiusa(o.p), tratto) + via(dettaglio(o), sottile);
+  }
+  function dettaglio(o) {
+    if (o.forma === 'tenda') { const [a, b, c, d] = o.p, x = mezzo(a, d), y = mezzo(b, c), m = mezzo(x, y, .16), n = mezzo(x, y, .84); return linea([m, n]) + [[a, m], [d, m], [b, n], [c, n]].map(linea).join(''); }
+    const q = o.c, k = dist(q, o.p[0]);
+    return o.forma === 'tonda' ? tondo(q, k * .28) + [0, 1, 2, 3].map(i => linea([polare(q, k * .28, i * PI / 2), polare(q, k, i * PI / 2)])).join('') : [0, 1, 2, 3].map(i => linea([polare(q, k, i * PI / 4), polare(q, k, i * PI / 4 + PI)])).join('');
+  }
+
+  /* ---------- pianta ---------- */
+
+  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}}. → testo SVG */
+  function disegna(m, {titolo, sotto, etichetta, luoghi}, {nomi = true, numeri = true} = {}) {
+    const {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`];
+
+    // campagna
+    for (const [k, tinta] of t.campi.entries()) e.push(via(m.campi.filter(c => c.t === k).map(c => chiusa(c.p)).join(''), {fill: tinta, stroke: t.bordoVia, 'stroke-width': .7, 'stroke-opacity': .7}));
+    e.push(via(m.campi.map(c => solchi(c.p, 5)).join(''), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .5, 'stroke-opacity': .55}));
+    e.push(via(m.orti.map(c => chiusa(c.p)).join(''), {fill: t.giardino, 'fill-opacity': .6, stroke: t.bordoVia, 'stroke-width': .6, 'stroke-dasharray': '2 1.5'}), via(m.orti.map(c => solchi(c.p, 4)).join(''), {stroke: t.albero, 'stroke-width': 1, fill: 'none'}));
+
+    // mare, strade, fiume e ponti
+    if (m.acqua.mare) { const d = m.acqua.mare.map(chiusa).join(''); e.push(`<clipPath id="mare-pianta"><path d="${d}"/></clipPath>`, via(d, {fill: t.acqua}), `<g clip-path="url(#mare-pianta)" fill="none" stroke="${t.riva}" stroke-linejoin="round">${[22, 13, 5].map((w, i) => via(d, {'stroke-width': w * 2, 'stroke-opacity': .1 + i * .07})).join('')}</g>`, via(d, {fill: 'none', stroke: t.riva, 'stroke-width': 1.5, 'stroke-linejoin': 'round'})); }
+    for (const p of m.prati) if (p.t !== 'piazza') e.push(via(chiusa(p.p), {fill: t[p.t], stroke: t.bordoVia, 'stroke-width': .6}));
+    e.push(via(m.isolati.map(chiusa).join(''), {fill: t.isolato}));
+    for (const [tinta, oltre] of [[t.bordoVia, 1.4], [t.via, 0]]) for (const v of m.vie) e.push(via(linea(v.l), {fill: 'none', stroke: tinta, 'stroke-width': v.largo + oltre, 'stroke-linejoin': 'round'}));
+    for (const p of m.prati) if (p.t === 'piazza') e.push(via(chiusa(p.p), {fill: t.piazza, stroke: t.bordoVia, 'stroke-width': .6}));
+    if (m.acqua.tipo === 'fiume') for (const [tinta, oltre] of [[t.riva, 2.4], [t.acqua, 0]]) e.push(via(linea(m.acqua.linea), {fill: 'none', stroke: tinta, 'stroke-width': n1(m.acqua.largo + oltre), 'stroke-linejoin': 'round'}));
+    for (const p of m.ponti) { const q = rettangolo(p.p, p.lungo, p.largo, p.ang); e.push(via(chiusa(q), {fill: t.via}), via(linea([q[0], q[1]]) + linea([q[3], q[2]]), {stroke: t.segno, 'stroke-width': 1.2, fill: 'none'})); }
+    e.push(via(m.moli.filter(x => !x.nave).map(x => chiusa(rettangolo(x.c, x.l, x.a, x.ang))).join(''), {fill: t.via, stroke: t.segno, 'stroke-width': .6}));
+    e.push(via(m.moli.filter(x => x.nave).map(x => chiusa(sposta(x.c, x.ang, [[-x.l / 2, -x.a / 2], [x.l * .2, -x.a / 2], [x.l / 2, 0], [x.l * .2, x.a / 2], [-x.l / 2, x.a / 2]]))).join(''), {fill: t.case[1], stroke: t.segno, 'stroke-width': .7}));
+
+    // alberi, anche dei giardini
+    const alberi = [...m.boschi];
+    for (const p of m.prati) if (p.t === 'giardino') { const q = centro(p.p), suoi = []; for (let i = 0; i < 70; i++) { const k = mezzo(mezzo(q, r.uno(p.p), r.tra(0, .9)), r.uno(p.p), r.tra(0, .5)); if (dentro(k, p.p) && daBordo(k, p.p) > 5 && !(m.acqua.linea && m.acqua.vicino(k, 6)) && !suoi.some(a => dist(a.c, k) < 8)) suoi.push({c: k, r: r.tra(3, 5)}); } alberi.push(...suoi); }
+    e.push(via(alberi.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
+
+    // case e tende, con i colmi dei tetti e i cortili
+    for (const [k, tinta] of t.case.entries()) e.push(via(m.case.filter(o => o.k === k).map(o => chiusa(o.p)).join(''), {fill: tinta, stroke: t.segno, 'stroke-width': .7, 'stroke-linejoin': 'round'}));
+    if (impianto === 'accampamento') e.push(via(m.case.map(dettaglio).join(''), {fill: 'none', stroke: t.segno, 'stroke-width': .45, 'stroke-opacity': .8}));
+    else e.push(via(m.case.filter(o => !o.atrio && o.p.length === 4 && abs(area(o.p)) > 70).map(o => { const k = dist(o.p[0], o.p[1]) > dist(o.p[1], o.p[2]) ? 1 : 0; return linea([mezzo(o.p[k], o.p[k + 1]), mezzo(o.p[k + 2], o.p[(k + 3) % 4])]); }).join(''), {stroke: t.segno, 'stroke-width': .35, 'stroke-opacity': .7}));
+    e.push(via(m.case.filter(o => o.atrio).map(o => chiusa(o.p.map(p => mezzo(o.c, p, .36)))).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': .5}));
+
+    // mura, torri, porte; dove passa il fiume la grata
+    for (const d of m.mura) {
+      const s = linea(d.l);
+      if (d.palizzata) e.push(via(s, {fill: 'none', stroke: '#7d5f3c', 'stroke-width': 3}), via(s, {fill: 'none', stroke: t.segno, 'stroke-width': 4.4, 'stroke-dasharray': '1.2 3.4'}));
+      else e.push(via(s, {fill: 'none', stroke: t.segno, 'stroke-width': d.doppia ? 3 : 5.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}), d.doppia ? '' : via(s, {fill: 'none', stroke: t.carta, 'stroke-width': 1.6, 'stroke-linejoin': 'round'}));
+    }
+    for (const o of m.chiuse) { const q = rettangolo(o.p, o.lungo, 9, o.ang), [a, b] = [mezzo(q[0], q[3]), mezzo(q[1], q[2])]; e.push(via(chiusa(q), {fill: t.acqua}), via(linea([a, b]), {fill: 'none', stroke: t.segno, 'stroke-width': 5, 'stroke-dasharray': '1.2 2.4'}), via(tondo(a, 4.2) + tondo(b, 4.2), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5})); }
+    e.push(via(m.torri.map(o => o.quadra !== undefined ? chiusa(rettangolo(o.p, 8.5, 8.5, o.quadra)) : tondo(o.p, o.vecchia ? 2.6 : impianto === 'accampamento' ? 3.4 : 4.6)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5}));
+    for (const p of m.porte) e.push(p.vecchia ? via(tondo(p.p, 4.6), {fill: t.via, stroke: t.segno, 'stroke-width': 1}) : via(chiusa(rettangolo(p.p, 20, 10, p.ang)), {fill: t.segno}) + via(chiusa(rettangolo(p.p, 8, 11, p.ang)), {fill: t.via}));
+
+    const voci = numerati(m);
+    for (const {n, o} of voci) e.push(`<g data-n="${n}"><title>${esc(luoghi[o.t])}</title>${notevole(o, impianto, t)}</g>`);
+
+    // fontane, banchi, colonne, fuochi
+    const arredi = k => m.arredi.filter(a => a.t === k);
+    e.push(via(arredi('banco').map(a => chiusa(a.p)).join(''), {fill: '#c77b58', stroke: t.segno, 'stroke-width': .6}), via(arredi('colonna').map(a => tondo(a.c, 1.1)).join(''), {fill: t.segno}), via(arredi('statua').map(a => chiusa(rettangolo(a.c, 3.6, 3.6, 0))).join(''), {fill: t.notevole, stroke: t.segno, 'stroke-width': .6}));
+    for (const a of arredi('fontana')) e.push(via(tondo(a.c, 5), {fill: t.acqua, stroke: t.segno, 'stroke-width': 1.3}), via(tondo(a.c, 1.4), {fill: t.segno}));
+    for (const a of arredi('fuoco')) e.push(via(tondo(a.c, a.r), {fill: '#cfc6b2', stroke: t.segno, 'stroke-width': 1.2, 'stroke-dasharray': '3 1.6'}), via(chiusa(Array.from({length: 10}, (_, i) => polare(a.c, a.r * (i % 2 ? .3 : .68), i * PI / 5))), {fill: '#d9682f'}));
+
+    // scritte
+    if (nomi) for (const q of m.etichette) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
+    if (numeri) for (const {n, o} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && impianto === 'medievale' ? 24 : min(36, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text>`); }
+    // un nome lungo si scrive più piccolo; da un certo punto si stringe
+    const lettere = [...titolo].length, corpo = max(13, min(26, 620 / max(1, lettere))), largo = round(min(440, max(150, lettere * corpo * .58 + 40)));
+    e.push(`<rect x="24" y="24" width="${largo}" height="58" fill="${t.carta}" stroke="${t.segno}" stroke-width="1.4"/><rect x="28" y="28" width="${largo - 8}" height="50" fill="none" stroke="${t.segno}" stroke-width=".6"/><text x="${24 + largo / 2}" y="54" font-size="${n1(corpo)}" text-anchor="middle" fill="${t.titolo}"${lettere * corpo * .58 > largo - 24 ? ` textLength="${largo - 24}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(titolo)}</text><text x="${24 + largo / 2}" y="71" font-size="11.5" text-anchor="middle" fill="${t.segno}">${esc(sotto)}</text>`);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(etichetta)}" font-family="${FONT}">${e.join('')}</svg>`;
+  }
+  return {disegna};
+})();
+
 // Zoom e spostamento: soltanto conti. Una vista {k, x, y} porta il punto p della mappa in p * k + (x, y) del riquadro.
 const ZOOM_MASSIMO = 8;
 
@@ -4292,6 +5072,17 @@ const senzaRitocchi = modifiche => Object.fromEntries(Object.entries(modifiche).
 
 // Il sottotipo è testo libero: si riconosce dalla prima parola
 const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;
+// Un luogo di cui ha senso disegnare la pianta. `collegato`: è già una città della mappa.
+// Un porto può essere una città o una sua parte: ha una pianta, ma sulla mappa non conta come centro abitato.
+const conPianta = (v, collegato = false) => v.tipo === 'luogo' && (!!v.pianta || collegato || ABITATO.test(v.sottotipo.trim()) || /^(?:porto|roccaforte)(?![\p{L}])/iu.test(v.sottotipo.trim()));
+// Le scelte proposte per una pianta nuova. `fascia`: l'epoca del mondo come in TECNOLOGIE, o null se non si sa
+function proponiPianta(sottotipo, fascia = null) {
+  const s = sottotipo.trim(), campo = /^(grande )?accampamento/i.test(s);
+  return {
+    grandezza: /^(?:grande|metropoli|megalopoli|capitale|capoluogo|citt[àa]-)/i.test(s) ? 'grande' : /^(?:villaggio|paes|borgata|avamposto|insediamento|approdo|castello|forte|roccaforte|riparo)/i.test(s) ? 'villaggio' : 'piccola',
+    impianto: campo || fascia === 0 ? 'accampamento' : fascia === 1 ? 'antico' : 'medievale',
+  };
+}
 const attuale = v => !v.fine && v.verita !== 'falso' && v.nome.trim() !== '';
 // Le voci che possono prendere da sole il posto di una città o di uno stato: non quelle finite, false o già collocate a mano
 const daAssegnare = (mondo, schede) => {
@@ -6508,7 +7299,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '1.9.0';
+const VERSIONE = '1.10.0';
 
 /* ---------- elementi ---------- */
 
@@ -6924,7 +7715,8 @@ async function annullaUltima() {
     if (x.voce) naviga(`v/${x.voce.id}`);
     if (['calendario', 'riga', 'festa', 'luna', 'sole'].includes(x.genere)) naviga('mondo');
     if (x.genere === 'nomeVoce' && indice.voci.has(x.idVoce)) indice.aggiorna(indice.voci.get(x.idVoce));
-    if (['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(x.genere)) naviga('mappa');
+    if (x.campo === 'pianta') naviga(`pianta/${x.idVoce}`);
+    else if (['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(x.genere)) naviga('mappa');
     mostraElenco(); mostraScheda(true);
     if (resta) { mostraPila(); return annuncia(T.mappa.ritocchi.schedaResta(nomeId(x.idVoce))); }
   }
@@ -7059,7 +7851,7 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 /* ---------- navigazione ---------- */
 
-// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>], #grafo/<id>, #mappa[/<id>], #terreno; vuoto = elenco
+// #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>], #grafo/<id>, #mappa[/<id>], #terreno, #pianta/<id>; vuoto = elenco
 function rotta() {
   const [vista, id = ''] = location.hash.slice(1).split('/');
   return {vista, id};
@@ -7087,9 +7879,10 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'grafo' && indice.voci.has(id)) contenuto = grafoVoce(indice.voci.get(id));
   else if (vista === 'mappa' && mondo.mappa) contenuto = schedaMappa(indice.voci.get(id));
   else if (vista === 'mappa' || vista === 'terreno') contenuto = schedaTerreno();
+  else if (vista === 'pianta' && indice.voci.get(id)?.tipo === 'luogo') contenuto = schedaPianta(indice.voci.get(id));
   else contenuto = schedaMondo();
-  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario', 'grafo', 'mappa', 'terreno'].includes(vista));
-  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia', 'grafo', 'mappa', 'terreno'].includes(vista) ? 'scheda' : 'elenco';
+  principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario', 'grafo', 'mappa', 'terreno', 'pianta'].includes(vista));
+  principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia', 'grafo', 'mappa', 'terreno', 'pianta'].includes(vista) ? 'scheda' : 'elenco';
   scheda.replaceChildren(...[contenuto].flat());
   rifinisciGrafo();
   titoloPagina();
@@ -7828,11 +8621,11 @@ function disegnoDi(p) {
 // Il foglio con il disegno e, sopra, i luoghi, in un riquadro che si ingrandisce. Il disegno richiede circa un secondo: arriva dopo e chiama `pronto`.
 // Con `ricorda` riprende l'ultima vista dello stesso mondo, così un annullamento non fa perdere il punto.
 let ultimaVista = null; // {mondo, vista, misure}
-function foglioMappa(pronto, ricorda = false) {
+function foglioMappa(pronto, ricorda = false, {comandi, intera} = T.mappa) {
   const M = T.mappa, stato = h('p', {class: 'mut', role: 'status'}), fondo = h('div'), segni = h('div'), foglio = h('div', {class: 'foglio'}, fondo, segni);
-  const riquadro = h('div', {class: 'riquadro', tabindex: '0', role: 'group', 'aria-label': M.comandi}, foglio);
+  const riquadro = h('div', {class: 'riquadro', tabindex: '0', role: 'group', 'aria-label': comandi}, foglio);
   const elemento = h('div', {class: 'tavola'}, riquadro, h('div', {class: 'zoom'},
-    bottone('+', () => zoom(1.5), {'aria-label': M.ingrandisci, title: M.ingrandisci}), bottone('−', () => zoom(1 / 1.5), {'aria-label': M.rimpicciolisci, title: M.rimpicciolisci}), bottone(M.intera, () => mostraVista(adatta(misure())))));
+    bottone('+', () => zoom(1.5), {'aria-label': M.ingrandisci, title: M.ingrandisci}), bottone('−', () => zoom(1 / 1.5), {'aria-label': M.rimpicciolisci, title: M.rimpicciolisci}), bottone(intera, () => mostraVista(adatta(misure())))));
   const suo = mondo.id;
   let attesa = 0, fatto = null, scritte = [], vista = null, fermo = 0;
 
@@ -7936,6 +8729,7 @@ function foglioMappa(pronto, ricorda = false) {
         pronto();
       }, ritardo);
     },
+    mostraDisegno(disegno) { fondo.replaceChildren(disegno); prepara(); },
     get disegno() { return fatto?.disegno; },
     get terreno() { return fatto?.terreno; },
     get vista() { return vista; },
@@ -8470,6 +9264,58 @@ function schedaTerreno() {
     esito, conSchede, vista.stato, vista.elemento);
 }
 
+/* ---------- pianta ---------- */
+
+let scrittePianta = true; // nomi e numeri: vale finché la pagina è aperta
+const ambientePianta = () => { const a = ambienteScritto(mondo); return a ? TECNOLOGIE[a.tecnologia].fascia : null; };
+// La pianta di un luogo, con le scelte. Nulla cambia prima di «Usa questa pianta».
+function schedaPianta(v) {
+  const P = T.pianta, salvata = v.pianta ?? null, nome = nomeDi(v), testata = h('div', {class: 'row testata'}, indietro(), h('h2', {tabindex: '-1'}, P.di(nome)), h('a', {class: 'bottone', href: `#v/${v.id}`}, T.scheda));
+  const usa = nuova => {
+    const x = cambiaPianta(mondo, v, nuova);
+    x.cosa = P.cosa(nome);
+    pila.push(x);
+    cambiato(); mostraPila();
+    mostraScheda(true);
+    annuncia(nuova ? P.usata(nome) : P.eliminata(nome));
+  };
+  const togli = salvata && bottone(P.elimina, () => usa(null));
+  if (salvata && !piantaNota(salvata)) return h('div', {class: 'card'}, testata, h('p', {}, P.sconosciuta), h('div', {class: 'row'}, togli));
+
+  const fascia = ambientePianta(), seme0 = nuovoSeme();
+  let p = salvata ?? {generatore: GENERATORE_PIANTA, seme: seme0, ...proponiPianta(v.sottotipo, fascia), acqua: Pianta.creaCaso(seme0).uno(ACQUE)}, attesa = 0;
+  const vista = foglioMappa(() => {}, false, P), elenco = h('ol', {class: 'notevoli'}), stato = h('p', {class: 'mut', role: 'status'});
+  const conferma = bottone(P.usa, () => usa({...p}), {class: 'pri'}), grandezza = h('select', {onchange: e => prova({grandezza: e.target.value})});
+  const disegna = () => {
+    if (!vista.elemento.isConnected) return;
+    const m = Pianta.crea(p), luoghi = {...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && p.impianto !== 'accampamento' && P.nomiVillaggio};
+    const testo = DisegnoPianta.disegna(m, {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi}, {nomi: scrittePianta, numeri: scrittePianta});
+    vista.mostraDisegno(document.importNode(new DOMParser().parseFromString(testo, 'image/svg+xml').documentElement, true));
+    elenco.replaceChildren(...Pianta.numerati(m).map(({o}) => h('li', {}, luoghi[o.t])));
+    vista.stato.textContent = '';
+  };
+  const aggiorna = (ritardo = 30) => {
+    const uguale = salvata && ['seme', 'grandezza', 'impianto', 'acqua'].every(k => salvata[k] === p[k]);
+    conferma.disabled = !!uguale;
+    stato.textContent = uguale ? '' : [salvata ? P.cambiata : P.nuova, fascia > 2 && P.epoca].filter(Boolean).join(' ');
+    grandezza.replaceChildren(...opzioni(GRANDEZZE.map(k => [k, P[p.impianto === 'accampamento' ? 'grandezzeCampo' : 'grandezze'][k]]), p.grandezza));
+    vista.stato.textContent = P.attesa;
+    clearTimeout(attesa);
+    attesa = setTimeout(disegna, ritardo);
+  };
+  const prova = (campi, ritardo) => { p = {...p, ...campi}; aggiorna(ritardo); };
+  const scelta = (k, valori, nomi) => h('select', {onchange: e => prova({[k]: e.target.value})}, opzioni(valori.map(x => [x, nomi[x]]), p[k]));
+  const seme = h('input', {value: p.seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: () => seme.value.trim() && prova({seme: seme.value.trim()}, 400)});
+  aggiorna();
+  return h('div', {class: 'card'}, testata, h('p', {class: 'mut'}, P.spiegazione),
+    h('div', {class: 'filtri terra'}, campo(P.grandezza, grandezza), campo(P.impianto, scelta('impianto', IMPIANTI, P.impianti)), campo(P.acqua, scelta('acqua', ACQUE, P.acque)),
+      campo(P.seme, seme), bottone(P.aCaso, () => { seme.value = nuovoSeme(); prova({seme: seme.value}); }),
+      h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: scrittePianta, onchange: e => { scrittePianta = e.target.checked; disegna(); }}), P.scritte)),
+    h('div', {class: 'row'}, conferma, togli), stato,
+    h('div', {class: 'stato-mappa'}, vista.stato),
+    h('div', {class: 'mappa pianta'}, vista.elemento, h('div', {class: 'lato'}, h('h3', {}, P.luoghi), elenco)));
+}
+
 /* ---------- lettura ---------- */
 
 function collegamentiViste(v) {
@@ -8478,6 +9324,7 @@ function collegamentiViste(v) {
     (v.inizio || v.fine || relazioni.some(r => r.inizio || r.fine)) && h('a', {href: `#cronologia/${v.id}`}, T.cronologia.linkVoce),
     relazioni.some(r => r.a !== r.b) && h('a', {href: `#grafo/${v.id}`}, T.grafo.linkVoce),
     mondo.mappa && (v.tipo === 'luogo' || sullaMappa) && h('a', {href: `#mappa/${v.id}`}, v.posizione || sullaMappa ? T.mappa.mostra : T.mappa.collocaVoce),
+    conPianta(v, !!sullaMappa) && !eLocale(v) && h('a', {href: `#pianta/${v.id}`}, v.pianta ? T.pianta.mostra : T.pianta.crea),
   ].filter(Boolean);
   return viste.length > 0 && h('p', {}, viste.map((x, i) => [i > 0 && ' · ', x]));
 }

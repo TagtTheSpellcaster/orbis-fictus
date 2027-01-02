@@ -41,6 +41,7 @@ Un esempio completo è in `esempio.orbis.json`.
 | `verita` | `"vero"`, `"falso"`, `"incerto"` | Che cosa è vero nel mondo. Predefinito: `"vero"` |
 | `secondo` | elenco di id | Chi sostiene il contenuto della voce, vero o falso che sia |
 | `posizione` | Posizione | Facoltativo. Solo per i luoghi: vedi «Mappa» |
+| `pianta` | Pianta | Facoltativo. Solo per i luoghi: vedi «Pianta» |
 | `dimensione` | numero da 50 a 200 | Facoltativo. Grandezza del nome di un luogo collocato a mano sulla mappa, in centesimi di quella normale. Predefinito: 100 |
 | `creato`, `modificato` | data ISO 8601 | |
 
@@ -274,6 +275,28 @@ Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 - Cambiare o togliere la mappa non modifica le posizioni. Un luogo in mare viene segnalato, non corretto.
 - Una posizione non valida viene segnalata e tolta.
 - I due campi non cambiano `schemaDati`: chi non li conosce deve conservarli quando salva. La 1.2 e la 1.3 conservano una mappa con `generatore` 2, ma ne mostrano solo i luoghi.
+
+## Pianta
+
+Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una città o di un accampamento:
+
+```json
+"pianta": {"generatore": 1, "seme": "k7", "grandezza": "piccola", "impianto": "medievale", "acqua": "fiume"}
+```
+
+| Campo | Tipo | Note |
+|---|---|---|
+| `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava la pianta. Predefinita: 1 |
+| `seme` | stringa | Con lo stesso seme e le stesse scelte la pianta è la stessa |
+| `grandezza` | `"villaggio"`, `"piccola"`, `"grande"` | Predefinita: `"piccola"` |
+| `impianto` | `"accampamento"`, `"antico"`, `"medievale"` | Predefinito: `"medievale"` |
+| `acqua` | `"nessuna"`, `"fiume"`, `"mare"` | Predefinita: `"nessuna"` |
+
+- Strade, edifici e nomi dei quartieri si calcolano e non si salvano. Una modifica che li sposti richiede un nuovo numero di `generatore`.
+- Una pianta con un `generatore` o un `impianto` sconosciuto va conservata così com'è, e non si disegna.
+- Gli altri valori non validi vengono segnalati e sostituiti da quelli predefiniti.
+- Se la voce cambia tipo la pianta si conserva, ma non si mostra.
+- Il campo non cambia `schemaDati`: chi non lo conosce deve conservarlo quando salva.
 
 ## Relazione
 

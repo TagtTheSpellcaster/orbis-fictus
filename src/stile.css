@@ -235,9 +235,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
   .filtri,.filtri.terra{grid-template-columns:1fr 1fr}
   .mappa{grid-template-columns:minmax(0,1fr)}
   .mappa .tavola{grid-area:auto;margin-bottom:12px}
+  .pianta .notevoli{columns:2}
   .riquadro{aspect-ratio:auto;height:min(70vh,110vw)}
   .crono{--nomi:0px}
   .crono li{grid-template-columns:minmax(0,1fr);padding-bottom:6px;contain-intrinsic-size:auto 72px}
   .rel>li{flex-wrap:wrap}
   .rel>li>div:first-child{flex-basis:100%}
 }
+/* pianta di un luogo: l'elenco porta gli stessi numeri del disegno */
+.lato .notevoli{margin:0 0 16px;padding-left:28px}
+.lato .notevoli li{display:list-item}

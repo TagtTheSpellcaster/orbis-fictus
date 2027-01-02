@@ -115,6 +115,17 @@ export const senzaRitocchi = modifiche => Object.fromEntries(Object.entries(modi
 
 // Il sottotipo è testo libero: si riconosce dalla prima parola
 const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;
+// Un luogo di cui ha senso disegnare la pianta. `collegato`: è già una città della mappa.
+// Un porto può essere una città o una sua parte: ha una pianta, ma sulla mappa non conta come centro abitato.
+export const conPianta = (v, collegato = false) => v.tipo === 'luogo' && (!!v.pianta || collegato || ABITATO.test(v.sottotipo.trim()) || /^(?:porto|roccaforte)(?![\p{L}])/iu.test(v.sottotipo.trim()));
+// Le scelte proposte per una pianta nuova. `fascia`: l'epoca del mondo come in TECNOLOGIE, o null se non si sa
+export function proponiPianta(sottotipo, fascia = null) {
+  const s = sottotipo.trim(), campo = /^(grande )?accampamento/i.test(s);
+  return {
+    grandezza: /^(?:grande|metropoli|megalopoli|capitale|capoluogo|citt[àa]-)/i.test(s) ? 'grande' : /^(?:villaggio|paes|borgata|avamposto|insediamento|approdo|castello|forte|roccaforte|riparo)/i.test(s) ? 'villaggio' : 'piccola',
+    impianto: campo || fascia === 0 ? 'accampamento' : fascia === 1 ? 'antico' : 'medievale',
+  };
+}
 const attuale = v => !v.fine && v.verita !== 'falso' && v.nome.trim() !== '';
 // Le voci che possono prendere da sole il posto di una città o di uno stato: non quelle finite, false o già collocate a mano
 export const daAssegnare = (mondo, schede) => {

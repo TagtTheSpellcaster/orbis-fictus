@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.10.0 – 2027-01-02
+
+- «Crea la pianta», nella scheda di una città, di un borgo, di un villaggio o di un accampamento, disegna strade, edifici, mura, campi e boschi. Si scelgono grandezza, impianto (accampamento, antico, medievale), acqua (nessuna, fiume, mare) e seme. Nulla cambia prima di «Usa questa pianta», e ogni modifica si annulla.
+- I luoghi notevoli, come templi, castelli, terme e locande, sono numerati ed elencati accanto al disegno. La pianta si ingrandisce e si sposta come la mappa.
+- La grandezza proposta dipende dal sottotipo del luogo e l'impianto dal livello tecnologico dei mondi generati. Per i mondi moderni e futuri non c'è ancora un impianto adatto: l'app propone quello medievale e lo dice.
+- Nel formato c'è il campo facoltativo `pianta` nelle voci dei luoghi: contiene solo le scelte, perché il disegno si calcola. Lo schema resta 1 e il lettore per Arcana Narrativa non va rigenerato.
+- L'app pesa circa 74 KB in più: geometria e disegno delle piante.
+
 ## 1.9.0 – 2027-01-02
 
 - «Genera locali», nella scheda di un luogo, inventa taverne, alberghi, empori, botteghe, ambulatori e altri locali: nome, livello da miserabile a di lusso, che cosa si trova, clientela, atmosfera, gestione e una particolarità. Si scelgono tipo di mondo, livello tecnologico, tipo di locale, livello e quantità.

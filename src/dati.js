@@ -9,6 +9,10 @@ export const REGOLE = ['data', 'settimana', 'luna', 'sole']; // delle festività
 export const LUNE_MASSIME = 3;
 export const GENERATORE = 2; // il motore 1 di Theatrum Orbis: vedi «Mappa» in FORMATO.md
 export const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago', 'planisfero'];
+export const GENERATORE_PIANTA = 1; // vedi «Pianta» in FORMATO.md
+export const GRANDEZZE = ['villaggio', 'piccola', 'grande'];
+export const IMPIANTI = ['accampamento', 'antico', 'medievale'];
+export const ACQUE = ['nessuna', 'fiume', 'mare'];
 export const VERITA = ['vero', 'falso', 'incerto'];
 
 export const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -27,6 +31,9 @@ export function leggiMondo(testo) {
   try { grezzo = JSON.parse(testo.replace(/^\uFEFF/, '')); } catch { throw new ErroreFile('nonJson'); }
   return normalizza(grezzo);
 }
+
+// Falso se viene da una versione più recente: si conserva, ma non si disegna
+export const piantaNota = p => p.generatore <= GENERATORE_PIANTA && IMPIANTI.includes(p.impianto);
 
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
 // Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
@@ -305,6 +312,21 @@ export function normalizza(grezzo, ora = adesso()) {
     }
     if (v.dimensione === null) delete v.dimensione;
     else if (v.dimensione !== undefined && !dimensioneValida(v.dimensione)) { segnala('valore', dove, 'dimensione', v.dimensione); delete v.dimensione; }
+    if (v.pianta === null) delete v.pianta;
+    else if (v.pianta !== undefined && !oggetto(v.pianta)) { segnala('valore', dove, 'pianta', v.pianta); delete v.pianta; }
+    if (v.pianta) {
+      const p = v.pianta = {...v.pianta}, sua = `${dove}, pianta`;
+      intero(p, 'generatore', sua, GENERATORE_PIANTA);
+      if (typeof p.impianto !== 'string' && p.generatore <= GENERATORE_PIANTA) { if (p.impianto !== undefined && p.impianto !== null) segnala('valore', sua, 'impianto', p.impianto); p.impianto = 'medievale'; }
+      // quella di una versione più recente resta com'è
+      if (piantaNota(p)) {
+        testo(p, 'seme', sua);
+        for (const [k, valori, base] of [['grandezza', GRANDEZZE, 'piccola'], ['acqua', ACQUE, 'nessuna']]) if (!valori.includes(p[k])) {
+          if (p[k] !== undefined && p[k] !== null) segnala('valore', sua, k, p[k]);
+          p[k] = base;
+        }
+      }
+    }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
     mondo.voci.push(v);
   }

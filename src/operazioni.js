@@ -126,6 +126,8 @@ export function eliminaSole(mondo) {
 export const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 'posizione', posizione);
 // La dimensione del suo nome sulla mappa; null torna a quella normale
 export const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
+// Le scelte della sua pianta; null la toglie
+export const cambiaPianta = (mondo, voce, pianta) => cambiaLuogo(mondo, voce, 'pianta', pianta);
 function cambiaLuogo(mondo, voce, campo, valore) {
   const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
   imponi(voce, campo, valore);
