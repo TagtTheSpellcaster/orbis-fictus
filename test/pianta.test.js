@@ -92,6 +92,20 @@ test('in rovina: muri aperti, niente campi né botteghe, e chi si è accampato',
   }
 });
 
+test('esportazione: misure, titolo e legenda con tutti i luoghi, solo se richiesta', () => {
+  for (const m of piante) {
+    const c = nome(m.scelte), n = m.notevoli.length, a = DisegnoPianta.altezza(m, 'Luoghi'), t = DisegnoPianta.disegna(m, {...testi(m), etichetta: 'A & B'}, {legenda: 'Luoghi', larghezza: 2400});
+    assert.ok(a > Pianta.H && t.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="${a * 2}" viewBox="0 0 1200 ${a}"`), c);
+    assert.ok(t.includes('<title>A &#38; B</title>') && !/NaN|undefined/.test(t), c);
+    const fascia = t.slice(t.indexOf('>Luoghi</text>')), y = [...fascia.matchAll(/ y="([\d.]+)"/g)].map(x => +x[1]), x = [...fascia.matchAll(/ x="([\d.]+)"/g)].map(x => +x[1]);
+    assert.equal(fascia.match(/<circle/g).length, n, c);
+    for (const o of m.notevoli) assert.ok(fascia.includes(`>${T.pianta.nomi[m.scelte.impianto][o.t]}</text>`), c);
+    assert.ok(Math.max(...y) < a - 4 && Math.max(...x) < 1010, c); // l'ultima colonna ha spazio per il nome
+  }
+  assert.equal(DisegnoPianta.altezza(piante[0], null), Pianta.H);
+  assert.doesNotMatch(DisegnoPianta.disegna(piante[0], testi(piante[0])), /^<svg[^>]* width=/);
+});
+
 const mondoCon = pianta => JSON.parse(JSON.stringify({formato: 'orbis-fictus', schemaDati: 1, id: 'm', voci: [{id: 'a', tipo: 'luogo', nome: 'A', pianta}], relazioni: []}));
 test('formato: la pianta è facoltativa, si completa e si conserva', () => {
   for (const p of [undefined, null]) { const r = normalizza(mondoCon(p)); assert.ok(!('pianta' in r.mondo.voci[0])); assert.deepEqual(r.problemi, []); }

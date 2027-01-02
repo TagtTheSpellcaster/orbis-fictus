@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.12.0 – 2027-01-02
+
+- «Scarica SVG» e «Scarica PNG» nella pagina di una pianta. Il file contiene ciò che si vede, anche se la pianta non è ancora salvata. Il PNG è largo 2400 pixel.
+- Se nomi e numeri sono visibili, sotto il disegno c'è la legenda dei luoghi notevoli.
+- Il formato dei dati e le piante esistenti non cambiano. L'app pesa circa 2 KB in più.
+
 ## 1.11.0 – 2027-01-02
 
 - Tre impianti nuovi per le piante. «Industriale»: isolati con cortili, case operaie a schiera, ferrovia con stazione, fabbriche, gasometro e, nei villaggi, la miniera. «Futuribile»: avamposto a cupole, piccola città ad anelli con la monorotaia, grande città con lo spazioporto. «In rovina»: una città antica, medievale o industriale, scelta dal seme, con edifici crollati, mura aperte e vegetazione.

@@ -637,6 +637,7 @@ export const T = {
     comandi: 'Pianta. Più e meno per lo zoom, frecce per spostarsi, zero per vederla intera.',
     intera: 'Pianta intera',
     attesa: 'Disegno la pianta…',
+    scaricata: tipo => `Pianta scaricata in ${tipo}.`,
     sconosciuta: 'Questa pianta viene da una versione più recente dell’app: resta nel file, ma qui non si può disegnare.',
     nuova: 'Anteprima: la pianta non è ancora salvata.', cambiata: 'Anteprima: le nuove scelte non sono ancora salvate.',
     usa: 'Usa questa pianta', elimina: 'Togli la pianta',

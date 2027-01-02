@@ -1479,8 +1479,12 @@ function conNomi(posti, scritte, forma) {
 // Il PNG è il doppio del foglio. Il file contiene i luoghi collocati, non quello che si sta spostando.
 async function esportaMappa({disegno, scritte}, png) {
   const testo = scriviSvg(disegno, T.mappa.di(titoloDi(mondo)), conNomi(luoghiMappa(mondo).posti, scritte, mondo.mappa.forma), FOGLIO.l * (png ? 2 : 1)), nome = `${nomeBase(mondo)}-mappa.`;
+  return scaricaDisegno(testo, nome, png && {width: FOGLIO.l * 2, height: FOGLIO.a * 2});
+}
+// `png`: le misure in pixel, oppure niente per scaricare l'SVG
+async function scaricaDisegno(testo, nome, png) {
   if (!png) return scaricaBlob(new Blob([testo], {type: 'image/svg+xml'}), `${nome}svg`);
-  const immagine = new Image(), tela = h('canvas', {width: FOGLIO.l * 2, height: FOGLIO.a * 2});
+  const immagine = new Image(), tela = h('canvas', png);
   immagine.src = `data:image/svg+xml,${encodeURIComponent(testo)}`; // la CSP ammette solo data:
   await immagine.decode();
   tela.getContext('2d').drawImage(immagine, 0, 0, tela.width, tela.height);
@@ -1845,16 +1849,19 @@ function ritoccoMappa(vista, {occupata, libera, colloca, dimensiona, ridisegna})
 }
 
 // La città o lo stato della mappa collegato alla voce
+// I due pulsanti «Scarica». `esporta(png)` prepara e scarica il file
+const pulsantiScarica = (stato, scaricata, esporta) => ['SVG', 'PNG'].map(tipo => bottone(T.mappa.scarica(tipo), async () => {
+  stato.textContent = T.mappa.preparo;
+  await new Promise(ok => setTimeout(ok, 30)); // il tempo di mostrare il messaggio
+  try { await esporta(tipo === 'PNG'); stato.textContent = scaricata(tipo); } catch (e) { console.error(e); stato.textContent = T.mappa.nonCreata(tipo); }
+}, {disabled: true}));
+
 const chiaveScheda = v => [...schedeMappa(mondo)].find(([, x]) => x === v)?.[0] ?? null;
 
 function schedaMappa(v) {
   const M = T.mappa, lato = h('div', {class: 'lato'}), guida = h('div', {class: 'guida', hidden: true}), dove = h('p', {class: 'mut', role: 'status'});
   const vista = foglioMappa(() => { mostra(); ritocchi.aggiorna(); if (daMostrare && vista.disegno) { ritocchi.mostra(daMostrare); daMostrare = null; } for (const b of scarichi) b.disabled = !vista.disegno; }, true);
-  const scarichi = ['SVG', 'PNG'].map(tipo => bottone(M.scarica(tipo), async () => {
-    vista.stato.textContent = M.preparo;
-    await new Promise(ok => setTimeout(ok, 30)); // il tempo di mostrare il messaggio
-    try { await esportaMappa(vista, tipo === 'PNG'); vista.stato.textContent = M.scaricata(tipo); } catch (e) { console.error(e); vista.stato.textContent = M.nonCreata(tipo); }
-  }, {disabled: true}));
+  const scarichi = pulsantiScarica(vista.stato, M.scaricata, png => esportaMappa(vista, png));
   const luoghi = h('div'), ritocchi = ritoccoMappa(vista, {occupata: () => !!mossa, libera: () => { if (mossa) { finisci(); mostra(); } }, colloca: (voce, posizione) => cambia(voce, posizione, true), dimensiona, ridisegna: () => { mostra(); ritocchi.aggiorna(); }});
   lato.append(ritocchi.pannello, luoghi);
   let daMostrare = v ? chiaveScheda(v) ?? (v.posizione && v.tipo === 'luogo' ? elementoLuogo(v).chiave : null) : null;
@@ -2008,13 +2015,20 @@ function schedaPianta(v) {
   if (salvata && !piantaNota(salvata)) return h('div', {class: 'card'}, testata, h('p', {}, P.sconosciuta), h('div', {class: 'row'}, togli));
 
   const fascia = ambientePianta(), seme0 = nuovoSeme();
-  let p = salvata ?? {generatore: GENERATORE_PIANTA, seme: seme0, ...proponiPianta(v.sottotipo, fascia), acqua: Pianta.creaCaso(seme0).uno(ACQUE)}, attesa = 0;
+  let p = salvata ?? {generatore: GENERATORE_PIANTA, seme: seme0, ...proponiPianta(v.sottotipo, fascia), acqua: Pianta.creaCaso(seme0).uno(ACQUE)}, attesa = 0, vistaOra = null; // vistaOra: ciò che è disegnato, anche se non salvato
   const vista = foglioMappa(() => {}, false, P), elenco = h('ol', {class: 'notevoli'}), stato = h('p', {class: 'mut', role: 'status'});
   const conferma = bottone(P.usa, () => usa({...p}), {class: 'pri'}), grandezza = h('select', {onchange: e => prova({grandezza: e.target.value})});
+  // Con i numeri il file ha anche la legenda. Il PNG è il doppio del foglio.
+  const scarichi = pulsantiScarica(vista.stato, P.scaricata, png => {
+    const {m, testi, opzioni} = vistaOra, legenda = opzioni.numeri ? P.luoghi : null, width = Pianta.W * (png ? 2 : 1);
+    return scaricaDisegno(DisegnoPianta.disegna(m, testi, {...opzioni, legenda, larghezza: width}), `${nomeBase(mondo)}-pianta-${perFile(nome) || 'luogo'}.`, png && {width, height: DisegnoPianta.altezza(m, legenda) * 2});
+  });
   const disegna = () => {
     if (!vista.elemento.isConnected) return;
     const m = Pianta.crea(p), luoghi = {...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && P.nomiVillaggio[p.impianto]};
-    const testo = DisegnoPianta.disegna(m, {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi}, {nomi: scrittePianta, numeri: scrittePianta});
+    const testi = {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi}, opzioni = {nomi: scrittePianta, numeri: scrittePianta}, testo = DisegnoPianta.disegna(m, testi, opzioni);
+    vistaOra = {m, testi, opzioni};
+    for (const b of scarichi) b.disabled = false;
     vista.mostraDisegno(document.importNode(new DOMParser().parseFromString(testo, 'image/svg+xml').documentElement, true));
     elenco.replaceChildren(...Pianta.numerati(m).map(({o}) => h('li', {}, luoghi[o.t])));
     vista.stato.textContent = '';
@@ -2036,7 +2050,7 @@ function schedaPianta(v) {
     h('div', {class: 'filtri terra'}, campo(P.grandezza, grandezza), campo(P.impianto, scelta('impianto', IMPIANTI, P.impianti)), campo(P.acqua, scelta('acqua', ACQUE, P.acque)),
       campo(P.seme, seme), bottone(P.aCaso, () => { seme.value = nuovoSeme(); prova({seme: seme.value}); }),
       h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: scrittePianta, onchange: e => { scrittePianta = e.target.checked; disegna(); }}), P.scritte)),
-    h('div', {class: 'row'}, conferma, togli), stato,
+    h('div', {class: 'row'}, conferma, togli, scarichi), stato,
     h('div', {class: 'stato-mappa'}, vista.stato),
     h('div', {class: 'mappa pianta'}, vista.elemento, h('div', {class: 'lato'}, h('h3', {}, P.luoghi), elenco)));
 }
@@ -2422,7 +2436,8 @@ function moduloRelazione(v, r, fine) {
 
 /* ---------- file ---------- */
 
-const nomeBase = m => piega(m.titolo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'mondo';
+const perFile = testo => piega(testo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const nomeBase = m => perFile(m.titolo) || 'mondo';
 const nomeFile = m => `${nomeBase(m)}.orbis.json`;
 
 function scarica() {
