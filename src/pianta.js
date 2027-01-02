@@ -744,7 +744,9 @@ export const Pianta = (() => {
     return {...(impianto === 'rovina' ? consuma(intera, r) : intera), base, scelte};
   }
   // L'ordine dei luoghi notevoli nell'elenco, e quindi il loro numero
-  const ORDINE = ['castello', 'foro', 'tempio', 'palazzo', 'stazione', 'spazioporto', 'mercato', 'terme', 'teatro', 'anfiteatro', 'ospedale', 'scuola', 'fabbrica', 'gasometro', 'miniera', 'mulino', 'recinto', 'locale', 'voragine', 'bivacco'];
+  const ORDINE = ['castello', 'foro', 'tempio', 'palazzo', 'stazione', 'spazioporto', 'mercato', 'terme', 'teatro', 'anfiteatro', 'ospedale', 'scuola', 'fabbrica', 'gasometro', 'miniera', 'mulino', 'recinto', 'locale', 'voragine', 'bivacco',
+    // gli ambienti dei templi, da tempio.js
+    'altare', 'statua', 'cella', 'pronao', 'opistodomo', 'peristilio', 'nucleo', 'galleria', 'ingresso', 'coro', 'transetto', 'navata', 'laterale', 'nartece', 'portico', 'cripta', 'cappella', 'fonte', 'sacrestia', 'tesoro', 'torre', 'cerchio', 'focolare', 'sepoltura', 'viale', 'menhir', 'circolo', 'tumulo', 'capanna', 'propilei', 'recinto-sacro', 'bacino', 'stoa', 'offerte', 'banchetti', 'chiostro', 'giardino', 'pozzo', 'capitolo', 'biblioteca', 'refettorio', 'cucina', 'dormitorio', 'meditazione', 'consiglio', 'memoria', 'archivio', 'purificazione', 'alloggi', 'serra', 'osservatorio', 'eremo', 'approdo'];
   // La chiave di un edificio: `tempio-1` è il primo tempio, `casa-812` l'812ª casa. Vale finché non cambia il `generatore`.
   const casa = (m, i) => ({chiave: `casa-${i + 1}`, o: {...m.case[i], t: 'casa'}});
   // I luoghi notevoli, poi le case fra le chiavi di `edifici`

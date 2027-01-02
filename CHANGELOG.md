@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.14.0 – 2027-01-02
+
+- Piante dei templi, dalla scheda del luogo con «Crea la pianta». Quattro impianti: cerchio sacro, classico, a navate e futuribile; tre grandezze: cappella, tempio e santuario, che ha anche cortile e annessi. In basso c'è la scala in metri.
+- Gli ambienti sono numerati ed elencati, si collegano alle schede come gli edifici di una città e compaiono nella legenda di SVG e PNG.
+- L'app propone grandezza e impianto dal sottotipo (tempio, chiesa, santuario, abbazia…) e dall'epoca del mondo.
+- Nel formato `pianta.impianto` ammette quattro valori in più e `grandezza` tre; lo schema resta 1 e le piante esistenti non cambiano. La 1.13 conserva le piante dei templi, ma non le disegna.
+- L'app pesa circa 35 KB in più: geometria e disegno dei templi.
+
 ## 1.13.0 – 2027-01-02
 
 - Gli edifici di una pianta si collegano alle schede. Con un clic si sceglie un luogo notevole o una casa; poi si indica una scheda esistente o se ne crea una, che nasce già con la relazione «si trova in». Da tastiera si usano l'elenco e «Scegli la casa al centro».

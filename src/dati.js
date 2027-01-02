@@ -12,6 +12,9 @@ export const FORME = ['costa', 'orientale', 'continente', 'interno', 'arcipelago
 export const GENERATORE_PIANTA = 1; // vedi «Pianta» in FORMATO.md
 export const GRANDEZZE = ['villaggio', 'piccola', 'grande'];
 export const IMPIANTI = ['accampamento', 'antico', 'medievale', 'industriale', 'futuribile', 'rovina'];
+// Gli impianti dei templi, che hanno le loro grandezze e non hanno `acqua`
+export const TEMPLI = ['tempio-cerchio', 'tempio-classico', 'tempio-navate', 'tempio-futuribile'];
+export const GRANDEZZE_TEMPIO = ['cappella', 'tempio', 'santuario'];
 export const ACQUE = ['nessuna', 'fiume', 'mare'];
 export const VERITA = ['vero', 'falso', 'incerto'];
 
@@ -33,7 +36,7 @@ export function leggiMondo(testo) {
 }
 
 // Falso se viene da una versione più recente: si conserva, ma non si disegna
-export const piantaNota = p => p.generatore <= GENERATORE_PIANTA && IMPIANTI.includes(p.impianto);
+export const piantaNota = p => p.generatore <= GENERATORE_PIANTA && (IMPIANTI.includes(p.impianto) || TEMPLI.includes(p.impianto));
 
 const coppia = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && Math.abs(n) < 5000);
 // Limiti di `angolo`, in gradi, e di `curva`, in centesimi della lunghezza del nome
@@ -321,7 +324,7 @@ export function normalizza(grezzo, ora = adesso()) {
       // quella di una versione più recente resta com'è
       if (piantaNota(p)) {
         testo(p, 'seme', sua);
-        for (const [k, valori, base] of [['grandezza', GRANDEZZE, 'piccola'], ['acqua', ACQUE, 'nessuna']]) if (!valori.includes(p[k])) {
+        for (const [k, valori, base] of TEMPLI.includes(p.impianto) ? [['grandezza', GRANDEZZE_TEMPIO, 'tempio']] : [['grandezza', GRANDEZZE, 'piccola'], ['acqua', ACQUE, 'nessuna']]) if (!valori.includes(p[k])) {
           if (p[k] !== undefined && p[k] !== null) segnala('valore', sua, k, p[k]);
           p[k] = base;
         }

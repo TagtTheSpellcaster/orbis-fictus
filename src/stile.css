@@ -245,7 +245,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
 /* pianta di un luogo: l'elenco porta gli stessi numeri del disegno */
 .lato .notevoli{margin:0 0 16px;padding-left:28px}
 .lato .notevoli li{display:list-item}
-.lato .notevoli li>button{vertical-align:top}
+.lato .notevoli li>button{vertical-align:top;padding-top:0;line-height:inherit}
 .lato .notevoli li>button.scelto{font-weight:700}
 .edificio{margin-bottom:16px}
 .edificio .row{margin-top:8px}

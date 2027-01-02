@@ -130,6 +130,41 @@ export const DisegnoPianta = (() => {
     return o.forma === 'tonda' ? tondo(q, k * .28) + [0, 1, 2, 3].map(i => linea([polare(q, k * .28, i * PI / 2), polare(q, k, i * PI / 2)])).join('') : [0, 1, 2, 3].map(i => linea([polare(q, k, i * PI / 4), polare(q, k, i * PI / 4 + PI)])).join('');
   }
 
+  /* ---------- templi ---------- */
+
+  const APERTI = {cerchio: 'prato', viale: 'via', circolo: 'prato', 'recinto-sacro': 'prato', giardino: 'giardino', serra: 'giardino', peristilio: 'piazza', stoa: 'piazza', portico: 'piazza', pronao: 'piazza', chiostro: 'piazza', galleria: 'piazza'};
+  function disegnaTempio(m, t, voci, testi) {
+    const e = [], tratto = {fill: t.via, stroke: t.segno, 'stroke-width': .8}, tipo = k => m.linee.filter(l => l.tipo === k), gruppo = ({chiave, o}, d) => `<g data-k="${chiave}"><title>${esc(nomeDi({chiave, o}, testi))}</title>${d}</g>`;
+    e.push(via(m.boschi.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
+    for (const l of tipo('fosso')) e.push(via(linea(l.l), {fill: 'none', stroke: t.bordoVia, 'stroke-width': n1(l.w + 2), 'stroke-opacity': .6}), via(linea(l.l), {fill: 'none', stroke: t.prato, 'stroke-width': n1(l.w)}), via(linea(l.l), {fill: 'none', stroke: t.bordoVia, 'stroke-width': n1(l.w * .8), 'stroke-dasharray': '1 5', 'stroke-opacity': .7}));
+    for (const l of tipo('terra')) e.push(via(linea(l.l), {fill: t.giardino, stroke: t.bordoVia, 'stroke-width': 1.2}));
+    for (const g of m.gradini) e.push(via(chiusa(g.p), tratto));
+    for (const l of tipo('tubo')) e.push(via(linea(l.l), {stroke: t.via, 'stroke-width': n1(l.w)}));
+    for (const x of voci) if (x.o.stanza) e.push(gruppo(x, via([x.o.p, ...x.o.fori ?? []].map(chiusa).join(''), {fill: t[APERTI[x.o.t] ?? 'via'], ...APERTI[x.o.t] && {stroke: t.bordoVia, 'stroke-width': .8}})));
+    // ciò che sta sopra il pavimento lascia passare il puntatore
+    e.push('<g pointer-events="none">', via(tipo('volta').map(l => linea(l.l)).join(''), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .8, 'stroke-dasharray': '4 3'}));
+    e.push(via(m.arredi.map(a => a.p ? chiusa(a.p) : tondo(a.c, a.r)).join(''), {fill: t.isolato, stroke: t.bordoVia, 'stroke-width': .8}));
+    for (const w of new Set(m.muri.map(x => n1(x.w)))) e.push(via(m.muri.filter(x => n1(x.w) === w).map(x => x.chiuso ? chiusa(x.l) : linea(x.l)).join(''), {fill: 'none', stroke: t.segno, 'stroke-width': w, 'stroke-linejoin': 'miter', 'stroke-linecap': 'square'}));
+    for (const l of tipo('finestra')) e.push(via(linea(l.l), {fill: 'none', stroke: t.acqua, 'stroke-width': n1(l.w)}));
+    for (const p of m.porte) if (!p.aperto) { const q = rettangolo(p.c, p.l, p.w + 1.6, p.ang); e.push(via(chiusa(q), {fill: t.via}), via(linea([q[0], q[1]]) + linea([q[3], q[2]]), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .7})); }
+    e.push(via(m.colonne.map(c => c.quadra ? chiusa(rettangolo(c.c, c.r * 2, c.r * 2, PI / 4)) : tondo(c.c, max(1.6, c.r))).join(''), {fill: t.segno}), via(m.pietre.map(p => chiusa(p.p)).join(''), {fill: '#b9b4a6', stroke: t.segno, 'stroke-width': 1}), '</g>');
+    const forte = {fill: t.edificio, stroke: t.segno, 'stroke-width': 1.2, 'stroke-linejoin': 'round'};
+    for (const x of voci) if (!x.o.stanza) {
+      const {t: k, c, r, p} = x.o;
+      e.push(gruppo(x, {
+        fonte: () => via(tondo(c, r), {...forte, fill: t.acqua}) + via(tondo(c, r * .45), {fill: t.segno}), pozzo: () => via(tondo(c, r), {...forte, fill: t.acqua}), bacino: () => via(tondo(c, r), {...forte, fill: t.acqua}) + via(tondo(c, r * .7), {fill: 'none', stroke: t.riva, 'stroke-width': .8}),
+        statua: () => via(chiusa(p), {...forte, fill: t.piazza}) + via(tondo(c, r * .55), forte),
+        cripta: () => { const a = p[0], b = p[1], d = p[3]; return via(chiusa(p), {...forte, fill: t.isolato}) + via(Array.from({length: 7}, (_, i) => linea([mezzo(a, b, (i + 1) / 8), mezzo(d, p[2], (i + 1) / 8)])).join(''), {fill: 'none', stroke: t.segno, 'stroke-width': 1}); },
+        focolare: () => via(tondo(c, r), {...forte, fill: '#cfc6b2', 'stroke-dasharray': '3 1.6'}) + via(chiusa(Array.from({length: 10}, (_, i) => polare(c, r * (i % 2 ? .3 : .7), i * PI / 5))), {fill: '#d9682f'}),
+        sepoltura: () => via(tondo(c, r), {...forte, fill: t.via, 'stroke-dasharray': '3 2'}) + via(chiusa(rettangolo(c, r * .5, r * 1.1, .4)), {fill: t.segno}),
+      }[k]?.() ?? via(chiusa(p), forte)));
+    }
+    // la scala, in metri
+    const l = m.scala * 10, x = W - 40 - l;
+    e.push(via(`M${n1(x)} 800v6h${n1(l)}v-6M${n1(x + l / 2)} 803v3`, {fill: 'none', stroke: t.segno, 'stroke-width': 1.2}), `<text x="${n1(x + l / 2)}" y="820" font-size="12" text-anchor="middle" fill="${t.segno}">10 m</text>`);
+    return e;
+  }
+
   /* ---------- pianta ---------- */
 
   // La legenda va sotto il foglio, in colonne; con pochi luoghi basta una riga
@@ -141,9 +176,13 @@ export const DisegnoPianta = (() => {
   }
   const altezza = (m, testi, legenda) => H + (legenda && numerati(m, testi.edifici).length ? 62 + legendaDi(m, testi).righe * 22 : 0);
   /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}, edifici: {'tempio-1': 'nome della scheda', …}}. → testo SVG */
+  const COME = {'tempio-cerchio': 'accampamento', 'tempio-classico': 'antico', 'tempio-navate': 'medievale', 'tempio-futuribile': 'futuribile'};
   function disegna(m, testi, {nomi = true, numeri = true, legenda = null, larghezza = null} = {}) {
-    const {titolo, sotto, etichetta} = testi, {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = impianto === 'futuribile', vivo = impianto !== 'rovina';
+    const {titolo, sotto, etichetta} = testi, {impianto, seme} = m.scelte, t = TINTE[COME[impianto] ?? impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = t === TINTE.futuribile, vivo = impianto !== 'rovina';
     if (scuro) { let g = ''; for (let x = 0; x <= W; x += 60) g += `M${x} 0V${H}`; for (let y = 0; y <= H; y += 60) g += `M0 ${y}H${W}`; e.push(via(g, {stroke: t.case[0], 'stroke-width': .5, 'stroke-opacity': .5})); }
+    const voci = numerati(m, testi.edifici);
+    if (m.tempio) e.push(...disegnaTempio(m, t, voci, testi)); else citta();
+    function citta() {
     for (const k of m.crateri) e.push(via(tondo(k.c, k.r), {fill: t.prato, stroke: t.bordoVia, 'stroke-width': 1}), via(tondo([k.c[0] + k.r * .1, k.c[1] + k.r * .1], k.r * .72), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .6, 'stroke-opacity': .7}));
 
     // campagna
@@ -192,7 +231,6 @@ export const DisegnoPianta = (() => {
     e.push(via(m.torri.map(o => o.quadra !== undefined ? chiusa(rettangolo(o.p, 8.5, 8.5, o.quadra)) : tondo(o.p, o.vecchia ? 2.6 : impianto === 'accampamento' ? 3.4 : 4.6)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5}));
     for (const p of m.porte) e.push(p.vecchia ? via(tondo(p.p, 4.6), {fill: t.via, stroke: t.segno, 'stroke-width': 1}) : via(chiusa(rettangolo(p.p, 20, 10, p.ang)), {fill: t.segno}) + via(chiusa(rettangolo(p.p, 8, 11, p.ang)), {fill: t.via}));
 
-    const voci = numerati(m, testi.edifici);
     for (const {chiave, o} of voci) e.push(`<g data-k="${chiave}"><title>${esc(nomeDi({chiave, o}, testi))}</title>${o.t === 'casa' ? via(chiusa(o.p), {fill: t.edificio, stroke: t.segno, 'stroke-width': 1}) + (o.forma ? via(dettaglio(o), {fill: 'none', stroke: t.segno, 'stroke-width': .5}) : '') : notevole(o, m.base, t, vivo)}</g>`);
     e.push(via(m.verde.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
 
@@ -202,9 +240,11 @@ export const DisegnoPianta = (() => {
     for (const a of arredi('fontana')) e.push(via(tondo(a.c, 5), {fill: t.acqua, stroke: t.segno, 'stroke-width': 1.3}), via(tondo(a.c, 1.4), {fill: t.segno}));
     for (const a of arredi('fuoco')) e.push(via(tondo(a.c, a.r), {fill: '#cfc6b2', stroke: t.segno, 'stroke-width': 1.2, 'stroke-dasharray': '3 1.6'}), via(chiusa(Array.from({length: 10}, (_, i) => polare(a.c, a.r * (i % 2 ? .3 : .68), i * PI / 5))), {fill: '#d9682f'}));
 
+    }
+
     // scritte
-    if (nomi) for (const q of m.etichette) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
-    if (numeri) for (const {n, o, chiave} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<g data-k="${chiave}"><circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text></g>`); }
+    if (nomi) for (const q of m.etichette ?? []) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
+    if (numeri) for (const {n, o, chiave} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), [x, y] = o.n ?? [max(12, min(W - 12, o.c[0] + d * .75)), max(12, o.c[1] - d * .75)]; e.push(`<g data-k="${chiave}"><circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text></g>`); }
     // un nome lungo si scrive più piccolo; da un certo punto si stringe
     const lettere = [...titolo].length, corpo = max(13, min(26, 620 / max(1, lettere))), largo = round(min(440, max(150, lettere * corpo * .58 + 40)));
     e.push(`<rect x="24" y="24" width="${largo}" height="58" fill="${t.carta}" stroke="${t.segno}" stroke-width="1.4"/><rect x="28" y="28" width="${largo - 8}" height="50" fill="none" stroke="${t.segno}" stroke-width=".6"/><text x="${24 + largo / 2}" y="54" font-size="${n1(corpo)}" text-anchor="middle" fill="${t.titolo}"${lettere * corpo * .58 > largo - 24 ? ` textLength="${largo - 24}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(titolo)}</text><text x="${24 + largo / 2}" y="71" font-size="11.5" text-anchor="middle" fill="${t.segno}">${esc(sotto)}</text>`);

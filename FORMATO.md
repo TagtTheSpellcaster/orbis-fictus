@@ -278,7 +278,7 @@ Nella voce di un luogo, `posizione` indica dove si trova sulla mappa:
 
 ## Pianta
 
-Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una città o di un accampamento:
+Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una città, di un accampamento o di un tempio:
 
 ```json
 "pianta": {"generatore": 1, "seme": "k7", "grandezza": "piccola", "impianto": "medievale", "acqua": "fiume"}
@@ -288,12 +288,12 @@ Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una citt
 |---|---|---|
 | `generatore` | intero da 1 in su | La versione dell'algoritmo che ricava la pianta. Predefinita: 1 |
 | `seme` | stringa | Con lo stesso seme e le stesse scelte la pianta è la stessa |
-| `grandezza` | `"villaggio"`, `"piccola"`, `"grande"` | Predefinita: `"piccola"` |
-| `impianto` | `"accampamento"`, `"antico"`, `"medievale"`, `"industriale"`, `"futuribile"`, `"rovina"` | Predefinito: `"medievale"`. Per `"rovina"` il seme decide se la città era antica, medievale o industriale |
-| `acqua` | `"nessuna"`, `"fiume"`, `"mare"` | Predefinita: `"nessuna"` |
+| `grandezza` | `"villaggio"`, `"piccola"`, `"grande"`; per un tempio `"cappella"`, `"tempio"`, `"santuario"` | Predefinita: `"piccola"`, per un tempio `"tempio"` |
+| `impianto` | `"accampamento"`, `"antico"`, `"medievale"`, `"industriale"`, `"futuribile"`, `"rovina"`; per un tempio `"tempio-cerchio"`, `"tempio-classico"`, `"tempio-navate"`, `"tempio-futuribile"` | Predefinito: `"medievale"`. Per `"rovina"` il seme decide se la città era antica, medievale o industriale |
+| `acqua` | `"nessuna"`, `"fiume"`, `"mare"` | Predefinita: `"nessuna"`. Non vale per un tempio |
 | `edifici` | oggetto | Facoltativo. Gli edifici collegati a una scheda: `{"tempio-1": {"voce": "id della voce"}, "casa-812": {"voce": "id della voce"}}` |
 
-- La chiave di un edificio è il suo tipo seguito da un numero, a partire da 1: `tempio-1` è il primo tempio, `casa-812` l'812ª casa nell'ordine in cui il generatore le produce. Vale per quel `generatore` e quelle scelte.
+- La chiave di un edificio è il suo tipo seguito da un numero, a partire da 1: `tempio-1` è il primo tempio, `casa-812` l'812ª casa nell'ordine in cui il generatore le produce. In un tempio sono gli ambienti: `cripta-1`, `cappella-3`. Vale per quel `generatore` e quelle scelte.
 - Una chiave che non corrisponde a un edificio, o una `voce` che non esiste, si conserva e non si mostra. Un valore non valido si segnala e si scarta. I campi sconosciuti restano.
 - L'app collega solo voci di tipo luogo, e ciascuna a un solo edificio per pianta.
 - Quando l'autore cambia le scelte della pianta, restano i collegamenti dei luoghi notevoli che ci sono ancora; quelli delle case si tolgono.

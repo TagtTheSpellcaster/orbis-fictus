@@ -1,5 +1,5 @@
 // Luoghi sulla mappa: quali vi compaiono, dove stanno i nomi, come si spostano. Nessun accesso al browser.
-import {GENERATORE, FORME, piantaNota} from './dati.js';
+import {GENERATORE, FORME, TEMPLI, piantaNota} from './dati.js';
 import {Calcolo} from './calcolo.js';
 import {Terreno} from './terreno.js';
 import {Disegno} from './disegno.js';
@@ -135,10 +135,15 @@ export const pianteCon = (mondo, id) => mondo.voci.filter(v => v.tipo === 'luogo
 const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;
 // Un luogo di cui ha senso disegnare la pianta. `collegato`: è già una città della mappa.
 // Un porto può essere una città o una sua parte: ha una pianta, ma sulla mappa non conta come centro abitato.
-export const conPianta = (v, collegato = false) => v.tipo === 'luogo' && (!!v.pianta || collegato || ABITATO.test(v.sottotipo.trim()) || /^(?:porto|roccaforte|rovine|ruderi)(?![\p{L}])/iu.test(v.sottotipo.trim()));
+const TEMPIO = /^(?:(?:grande|piccol[ao]|antic[ao]) )?(?:tempi(?:o|etto)|santuario|chies(?:a|etta)|cattedrale|basilica|duomo|cappella|oratorio|abbazia|monastero|convento|certosa|eremo|pieve|moschea|sinagoga|pagoda|oracolo|cerchio (?:sacro|di pietre|megalitico)|luogo sacro)(?![\p{L}])/iu;
+export const conPianta = (v, collegato = false) => v.tipo === 'luogo' && (!!v.pianta || collegato || TEMPIO.test(v.sottotipo.trim()) || ABITATO.test(v.sottotipo.trim()) || /^(?:porto|roccaforte|rovine|ruderi)(?![\p{L}])/iu.test(v.sottotipo.trim()));
 // Le scelte proposte per una pianta nuova. `fascia`: l'epoca del mondo come in TECNOLOGIE, o null se non si sa
 export function proponiPianta(sottotipo, fascia = null) {
   const s = sottotipo.trim(), campo = /^(grande )?accampamento/i.test(s);
+  if (TEMPIO.test(s)) return {
+    grandezza: /^piccol|^(?:tempietto|chiesetta|cappella|oratorio|eremo|pieve)/i.test(s) ? 'cappella' : /^grande|^(?:santuario|cattedrale|basilica|duomo|abbazia|monastero|convento|certosa)/i.test(s) ? 'santuario' : 'tempio',
+    impianto: TEMPLI[/cerchio/i.test(s) ? 0 : [0, 1, 2, 2, 3][fascia] ?? (/temp|santuario|oracolo|luogo/i.test(s) ? 1 : 2)],
+  };
   return {
     grandezza: /^(?:grande|metropoli|megalopoli|capitale|capoluogo|citt[àa]-)/i.test(s) ? 'grande' : /^(?:villaggio|paes|borgata|avamposto|insediamento|approdo|castello|forte|roccaforte|riparo)/i.test(s) ? 'villaggio' : 'piccola',
     impianto: /rovin|ruder|diroccat|abbandonat|distrutt|fantasma|(?<!\p{L})mort[ao]/iu.test(s) ? 'rovina' : campo || fascia === 0 ? 'accampamento' : ['accampamento', 'antico', 'medievale', 'industriale', 'futuribile'][fascia ?? 2],
