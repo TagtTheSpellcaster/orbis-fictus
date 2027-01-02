@@ -3,6 +3,7 @@ import {GENERATORE, FORME} from './dati.js';
 import {Calcolo} from './calcolo.js';
 import {Terreno} from './terreno.js';
 import {Disegno} from './disegno.js';
+import {eLocale} from './tabellelocali.js';
 
 export const FOGLIO = {l: 1200, a: 840}; // le stesse misure di terreno.js
 export const nuovaMappa = (campi = {}) => ({generatore: GENERATORE, seme: '', forma: FORME[0], montagne: 5, foreste: 5, acqua: 5, stile: 'tolkien', nomi: true, modifiche: {}, ...campi});
@@ -156,13 +157,20 @@ export function assegnaSchede(terreno, mondo, modifiche = {}) {
   return esito;
 }
 
-// → {posti: [{voce, area}], liberi: [voce]}, in ordine alfabetico. È un'area chi contiene altri luoghi.
+// → {posti: [{voce, area}], liberi: [voce], interni}, in ordine alfabetico. È un'area chi contiene altri luoghi.
 // Chi è collegato a una città si vede come città: la sua posizione si conserva, ma non si mostra.
+// Locali, templi e quartieri di un centro abitato, a questa scala, stanno nel suo punto: non ne fanno un'area e non sono
+// da collocare. `interni` dice quanti sono; chi ne ha già messo uno sulla mappa continua a vederlo.
 export function luoghiMappa(mondo, schede = schedeMappa(mondo)) {
-  const collegate = new Set([...schede.values()].map(v => v.id)), luoghi = new Map(mondo.voci.filter(v => v.tipo === 'luogo').map(v => [v.id, v])), aree = new Set();
-  for (const r of mondo.relazioni) if (!r.libera && r.rel === 'si trova in' && r.verita !== 'falso' && r.a !== r.b && luoghi.has(r.a)) aree.add(r.b);
-  const ordinati = [...luoghi.values()].filter(v => !collegate.has(v.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'it'));
-  return {posti: ordinati.filter(v => v.posizione).map(voce => ({voce, area: aree.has(voce.id)})), liberi: ordinati.filter(v => !v.posizione)};
+  const collegate = new Set([...schede.values()].map(v => v.id)), luoghi = new Map(mondo.voci.filter(v => v.tipo === 'luogo').map(v => [v.id, v])), aree = new Set(), contenuti = new Map();
+  const centro = v => collegate.has(v.id) || ABITATO.test(v.sottotipo.trim());
+  for (const r of mondo.relazioni) if (!r.libera && r.rel === 'si trova in' && r.verita !== 'falso' && r.a !== r.b && luoghi.has(r.a) && luoghi.has(r.b)) contenuti.set(r.b, [...contenuti.get(r.b) ?? [], luoghi.get(r.a)]);
+  const interni = new Set(), daVedere = [...luoghi.values()].filter(centro);
+  // anche ciò che sta in un quartiere; un centro dentro un altro resta un centro
+  for (let v; (v = daVedere.pop());) for (const x of contenuti.get(v.id) ?? []) if (!centro(x) && !interni.has(x.id)) { interni.add(x.id); daVedere.push(x); }
+  for (const [id, dentro] of contenuti) if (dentro.some(x => !interni.has(x.id) && !eLocale(x))) aree.add(id);
+  const ordinati = [...luoghi.values()].filter(v => !collegate.has(v.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'it')), liberi = ordinati.filter(v => !v.posizione);
+  return {posti: ordinati.filter(v => v.posizione).map(voce => ({voce, area: aree.has(voce.id)})), liberi: liberi.filter(v => !interni.has(v.id)), interni: liberi.filter(v => interni.has(v.id)).length};
 }
 
 // Un luogo collocato a mano, descritto come le città del disegno: si sceglie e si sposta allo stesso modo

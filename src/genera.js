@@ -62,7 +62,7 @@ export function insolita(genere, tecnologia) {
 const maiuscola = t => t[0].toUpperCase() + t.slice(1);
 const VOCALE = /[aeiouy]/;
 
-function creaLingua(c, suono) {
+export function creaLingua(c, suono) {
   const [attacchi, vocali, code, finali] = SUONI[suono].slice(0, 4).map(x => x.split(' '));
   return {suono, attacchi: c.alcuni(attacchi, Math.ceil(attacchi.length * .7)), vocali, code: c.alcuni(code, Math.ceil(code.length * .7)), finali: c.alcuni(finali, Math.max(3, finali.length - 2))};
 }
@@ -89,7 +89,7 @@ function parola(c, l, sillabe) {
 }
 
 // Nomi tutti diversi nello stesso mondo e, finché si può, con un inizio diverso: sono più facili da distinguere
-function creaNomi(c) {
+export function creaNomi(c) {
   const usati = new Set(), inizi = new Set();
   const nuovo = componi => {
     for (let i = 0; ; i++) {

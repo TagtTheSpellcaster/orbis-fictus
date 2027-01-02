@@ -76,6 +76,9 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 1.6 | Collegamento tra città e stati della mappa e schede, con «Crea la scheda» |
 | 1.7 | Inclinazione e curvatura dei nomi sulla mappa |
 | 1.8 | Dimensione dei nomi sulla mappa |
+| 1.9 | Generatore di locali (senza piante); i centri abitati restano punti sulla mappa |
+
+Proposte, da confermare una per volta: un prototipo separato delle mappe di villaggi e città; poi 1.10 impianti di accampamento, antico e medievale, 1.11 industriale, futuribile e in rovina, 1.12 edifici collegati alle schede, 1.13 piante dei templi.
 
 Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, distanze sulla mappa, coste, rilievi e confini modificabili a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 

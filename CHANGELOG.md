@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.9.0 – 2027-01-02
+
+- «Genera locali», nella scheda di un luogo, inventa taverne, alberghi, empori, botteghe, ambulatori e altri locali: nome, livello da miserabile a di lusso, che cosa si trova, clientela, atmosfera, gestione e una particolarità. Si scelgono tipo di mondo, livello tecnologico, tipo di locale, livello e quantità.
+- Nell'anteprima si sceglie quali tenere e si sostituiscono uno per uno. Diventano schede collegate al luogo con «si trova in», e si annullano in blocco.
+- Nei mondi generati il tipo di mondo e il livello tecnologico sono già proposti.
+- Sulla mappa, una città collocata a mano che contiene locali, templi o quartieri resta un punto: prima diventava un'area. Ciò che sta in un centro abitato non compare più tra i luoghi da collocare, e si può ancora collocare dalla sua scheda. Chi è già sulla mappa vi resta.
+- Il formato dei dati non cambia e il lettore per Arcana Narrativa non va rigenerato. L'app pesa circa 53 KB in più, quasi tutti testi.
+
 ## 1.8.0 – 2027-01-01
 
 - Il cursore «Dimensione» rimpicciolisce fino alla metà o ingrandisce fino al doppio ogni nome sulla mappa, compresi i luoghi collocati a mano; resta fuori solo il titolo. Il simbolo non cambia: quello di una città dipende da «Importanza».

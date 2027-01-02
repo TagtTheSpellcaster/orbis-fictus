@@ -15,6 +15,8 @@ import {adatta, limita, ingrandisci, spostaVista} from './vista.js';
 import {FOGLIO, nuovaMappa, mappaAttuale, costeCambiate, conScelte, chiaveGeografia, creaTerreno, disegnaMappa, suTerra, conModifica, conCitta, senzaCitta, nomeCitta, nelFoglio, spostaElemento, lineaNome, tipoScheda, schedeMappa, conScheda, ritocchiDi, senzaRitocchi, elementoLuogo, daAssegnare, assegnaSchede, luoghiMappa, posizioneDa, spostata, disponiNomi, segnoLuogo, scriviSvg} from './mappa.js';
 import {BIOMI, DIMENSIONI, GENERI, SETTIMANE, TECNOLOGIE} from './tabelle.js';
 import {esatta, genera, insolita, nuovoSeme} from './genera.js';
+import {LIVELLI, TIPI_LOCALE, eLocale} from './tabellelocali.js';
+import {ambienteScritto, creaLocali, sintesiLocale, componiLocali} from './locali.js';
 import {Indice, piega} from './ricerca.js';
 import {leggiImportazione, confronta, componiImportazione} from './importa.js';
 import {markdown} from './markdown.js';
@@ -332,6 +334,56 @@ async function generaMondo() {
   scheda.querySelector('h2')?.focus();
 }
 
+const ambienti = new Map(); // id del mondo → {genere, tecnologia} dell'ultima generazione, fino alla chiusura della pagina
+async function generaLocali(luogo) {
+  const L = T.locali, m = mondo, ricordato = (preferenza.leggi('locali') ?? '').split('/');
+  const proposto = ambienti.get(m.id) ?? ambienteScritto(m) ?? {genere: ricordato[0], tecnologia: ricordato[1]};
+  const casella = (tabella, scelto) => h('select', {onchange: aggiorna}, opzioni(Object.entries(tabella).map(([k, x]) => [k, x.nome ?? x]), scelto));
+  const conCaso = tabella => casella({caso: L.caso, ...tabella}, 'caso');
+  const genere = casella(GENERI, Object.hasOwn(GENERI, proposto.genere) ? proposto.genere : 'high'), tecnologia = casella(TECNOLOGIE, Object.hasOwn(TECNOLOGIE, proposto.tecnologia) ? proposto.tecnologia : 'medioevo');
+  const tipo = conCaso(TIPI_LOCALE), livello = h('select', {onchange: aggiorna}, opzioni([['caso', L.caso], ...LIVELLI.map((x, i) => [String(i), x[0].toUpperCase() + x.slice(1)])], 'caso')); // non in una tabella: le chiavi numeriche verrebbero prima di «A caso»
+  const quanti = h('select', {onchange: aggiorna}, opzioni([1, 2, 3, 5, 8, 12].map(n => [String(n), n]), '5'));
+  genere.setAttribute('autofocus', '');
+  const avviso = h('p', {class: 'avviso', role: 'status'}), conta = h('p', {class: 'mut', role: 'status'}), righe = h('ul', {class: 'locali'});
+  let semi = Array.from({length: 12}, nuovoSeme), locali = [];
+  const esclusi = new Set(); // posti dell'elenco senza spunta
+  const scelti = () => locali.filter((_, i) => !esclusi.has(i));
+  const contaScelti = () => { conta.textContent = L.scelti(scelti().length, locali.length); };
+
+  const scelte = () => ({genere: genere.value, tecnologia: tecnologia.value, tipo: tipo.value, livello: livello.value});
+  function aggiorna() {
+    locali = creaLocali(semi.slice(0, Number(quanti.value)), scelte(), m.voci.map(v => v.nome));
+    mostra();
+  }
+  function mostra() {
+    avviso.textContent = insolita(genere.value, tecnologia.value) ? T.genera.insolita(GENERI[genere.value].nome, TECNOLOGIE[tecnologia.value].nome) : '';
+    righe.replaceChildren(...locali.map((l, i) => h('li', {},
+      h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: !esclusi.has(i), onchange: e => { if (e.target.checked) esclusi.delete(i); else esclusi.add(i); contaScelti(); }}),
+        h('span', {}, h('strong', {}, l.nome), h('span', {class: 'mut'}, ` · ${l.sottotipo}`), h('br'), sintesiLocale(l))),
+      bottone(L.altro, () => {
+        semi[i] = nuovoSeme();
+        const altri = locali.filter(x => x !== l); // restano come sono
+        [locali[i]] = creaLocali([semi[i]], scelte(), [...m.voci, l, ...altri].map(x => x.nome), altri.map(x => x.particolarita));
+        mostra();
+        righe.children[i].querySelector('button').focus();
+        annuncia(L.sostituito(locali[i].nome));
+      }, {'aria-label': L.altroAl(l.nome)}))));
+    contaScelti();
+  }
+  aggiorna();
+  const si = await chiedi(L.titolo(nomeDi(luogo)), h('div', {class: 'genera'},
+    h('p', {}, L.spiegazione),
+    h('div', {class: 'g2'}, campo(L.genere, genere), campo(L.tecnologia, tecnologia), campo(L.tipo, tipo), campo(L.livello, livello), campo(L.quanti, quanti)),
+    avviso, h('div', {class: 'row'}, bottone(L.rigenera, () => { semi = semi.map(nuovoSeme); aggiorna(); }), conta), righe), [['si', L.conferma], ['', T.annulla]]);
+  const presi = scelti();
+  if (!si || !presi.length || mondo !== m || !indice.voci.has(luogo.id)) return;
+  ambienti.set(m.id, {genere: genere.value, tecnologia: tecnologia.value});
+  preferenza.scrivi('locali', `${genere.value}/${tecnologia.value}`);
+  const {voci, relazioni} = componiLocali(presi, luogo);
+  aggiunte(importa(m, voci, relazioni), 'locali', voci);
+  annuncia(L.fatto(voci.length));
+}
+
 async function eliminaMondoAperto() {
   const m = mondo;
   const si = await chiedi(T.confermaMondo(titoloDi(m)), h('p', {}, T.confermaMondoDettagli(m.voci.length, m.relazioni.length)), [['si', T.elimina], ['', T.annulla]]);
@@ -355,7 +407,7 @@ async function eliminaMondoAperto() {
 function mostraPila() {
   const ultima = pila.at(-1);
   bottoneAnnulla.hidden = !ultima;
-  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T.importa.annulla(ultima.cosa) : ['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
+  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T[ultima.testi].annulla(ultima.cosa) : ['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
 }
 
 async function annullaUltima() {
@@ -395,8 +447,8 @@ async function annullaUltima() {
 }
 
 async function annullaUltimaImportazione(x) {
-  const m = mondo;
-  if (importazioneModificata(m, x) && !await chiedi(T.importa.confermaAnnulla(x.cosa), h('p', {}, T.importa.confermaAnnullaTesto), [['si', T.importa.togli], ['', T.importa.conserva]])) return;
+  const m = mondo, I = T[x.testi];
+  if (importazioneModificata(m, x) && !await chiedi(I.confermaAnnulla(x.cosa), h('p', {}, I.confermaAnnullaTesto), [['si', T.importa.togli], ['', T.importa.conserva]])) return;
   if (mondo !== m || pila.at(-1) !== x) return;
   pila.pop();
   annullaImportazione(m, x);
@@ -405,7 +457,7 @@ async function annullaUltimaImportazione(x) {
   cambiato();
   if (x.voci.has(rotta().id)) naviga('');
   mostraPila(); mostraElenco(); mostraScheda(true);
-  annuncia(T.importa.annullata(x.cosa));
+  annuncia(I.annullata(x.cosa));
 }
 
 function togliVoce(v) {
@@ -1804,7 +1856,7 @@ function schedaMappa(v) {
   let mossa = null; // mossa: {voce, posizione} mentre si colloca
 
   const mostra = () => {
-    const {posti, liberi} = luoghiMappa(mondo);
+    const {posti, liberi, interni} = luoghiMappa(mondo);
     const disegno = vista.mostraSegni(segniLuoghi(posti.filter(p => p.voce !== mossa?.voce), mondo.mappa, vista.scritte, vista.disegno ? null : voce => ({href: `#v/${voce.id}`}))); // senza disegno non c'è il pannello: il nome apre la scheda
     ritocchi.luoghi(posti.filter(p => p.voce !== mossa?.voce));
     vista.foglio.classList.toggle('mossa', !!mossa);
@@ -1820,11 +1872,12 @@ function schedaMappa(v) {
       });
       dove.textContent = M.dove(mossa.posizione, vista.inMare(mossa.posizione));
     }
-    luoghi.replaceChildren(
+    luoghi.replaceChildren(...[
       h('h3', {}, M.liberi(liberi.length)),
       liberi.length ? h('ul', {}, liberi.map(x => h('li', {}, bottone(nomeDi(x), () => comincia(x), {'aria-label': M.colloca(nomeDi(x)), 'data-libero': true})))) : h('p', {class: 'mut'}, posti.length || schedeMappa(mondo).size ? M.tutti : M.nessuno),
+      interni > 0 && h('p', {class: 'mut'}, M.interni(interni)),
       ...!posti.length ? [] : [h('h3', {}, M.collocati(posti.length)), h('ul', {}, posti.map(({voce: x}) => h('li', {}, vista.disegno ? bottone(nomeDi(x), () => { if (mossa) { finisci(); mostra(); } ritocchi.mostra(elementoLuogo(x).chiave); }, {class: 'nudo', 'data-luogo': x.id}) : h('a', {href: `#v/${x.id}`}, nomeDi(x)), vista.inMare(x.posizione) && h('span', {class: 'segno'}, M.inMare),
-        h('span', {class: 'azioni'}, bottone(M.spostaBreve, () => comincia(x), {'aria-label': M.sposta(nomeDi(x))}), bottone('×', () => cambia(x, null), {'aria-label': M.togli(nomeDi(x))})))))]);
+        h('span', {class: 'azioni'}, bottone(M.spostaBreve, () => comincia(x), {'aria-label': M.sposta(nomeDi(x))}), bottone('×', () => cambia(x, null), {'aria-label': M.togli(nomeDi(x))})))))]].filter(Boolean));
     return disegno;
   };
   const comincia = voce => {
@@ -1981,7 +2034,7 @@ function schedaLettura(v) {
   return [
     h('article', {class: 'card'},
       h('div', {class: 'row'}, indietro(), h('h2', {tabindex: '-1'}, nomeDi(v)), segno(v),
-        h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), bottone(T.elimina, () => togliVoce(v))),
+        h('a', {class: 'bottone', href: `#m/${v.id}`}, T.modifica), v.tipo === 'luogo' && !eLocale(v) && bottone(T.locali.bottone, () => generaLocali(v)), bottone(T.elimina, () => togliVoce(v))),
       h('p', {class: 'mut'}, [T.tipi[v.tipo], v.sottotipo].filter(Boolean).join(' · ')),
       avvisiControllo(controllaVoce(v, mondo.calendario)),
       v.sintesi && h('p', {class: 'sintesi'}, v.sintesi),
@@ -2405,6 +2458,15 @@ function scegliImportazione() {
   h('input', {type: 'file', accept: '.json,application/json', onchange: e => { if (e.target.files[0]) importaDaFile(e.target.files[0]); }}).click();
 }
 
+// Dopo importa(): `testi` è la sezione di testi.js con le parole per annullare
+function aggiunte(x, testi, voci) {
+  Object.assign(x, {testi, cosa: T[testi].cosa(voci.length)});
+  pila.push(x);
+  for (const v of voci) indice.aggiorna(v);
+  cambiato();
+  mostraPila(); mostraElenco(); mostraScheda();
+}
+
 async function importaDaFile(file) {
   const I = T.importa, m = mondo;
   let c;
@@ -2438,11 +2500,7 @@ async function importaDaFile(file) {
   if (mondo !== m) return avverti(I.nonRiuscita(file.name), I.mondoCambiato);
   const {voci, relazioni, omesse, cicli} = componiImportazione(m, c, scelti);
   const x = importa(m, voci, relazioni);
-  x.cosa = I.cosa(voci.length);
-  pila.push(x);
-  for (const v of voci) indice.aggiorna(v);
-  cambiato();
-  mostraPila(); mostraElenco(); mostraScheda();
+  aggiunte(x, 'importa', voci);
   annuncia(I.fatta(voci.length, relazioni.length));
   const ciclo = r => [...r.voci, r.voci[0]].map(nomeId).join(' → ') + ` (${r.rel})`;
   if (omesse.length || cicli.length) await chiedi(I.fatta(voci.length, relazioni.length), [
