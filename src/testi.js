@@ -645,6 +645,15 @@ export const T = {
     eliminata: nome => `La pianta di ${nome} è stata tolta. Si può annullare.`,
     cosa: nome => `pianta di «${nome}»`,
     luoghi: 'Luoghi notevoli',
+    casa: {accampamento: 'Tenda', antico: 'Casa', medievale: 'Casa', industriale: 'Casa', futuribile: 'Edificio', rovina: 'Edificio'},
+    siStaccano: n => n === 1 ? 'Una scheda collegata a un edificio si staccherà.' : `${n} schede collegate agli edifici si staccheranno.`,
+    sulla: nome => `Sulla pianta di ${nome}`,
+    edifici: {
+      titolo: 'Edificio', aiuto: 'Fai clic su un edificio, o sceglilo dall’elenco, per collegarlo a una scheda.', primaSalva: 'Per collegare gli edifici alle schede, prima salva la pianta.',
+      centrale: 'Scegli la casa al centro', lascia: 'Lascia la scelta', numero: (n, nome) => `${n}. ${nome}`, conTipo: (nome, tipo) => `${nome} (${tipo.toLowerCase()})`, scelto: nome => `Scelto: ${nome}.`,
+      qui: 'In questo luogo', altrove: 'Altri luoghi', nome: 'Nome della nuova scheda', nomeNuova: (tipo, luogo) => `${tipo} di ${luogo}`,
+      schedaResta: nome => `La scheda «${nome}» era già stata modificata e resta: è solo staccata dalla pianta.`,
+    },
     nomi: {
       accampamento: {castello: 'Tenda del capo', tempio: 'Cerchio sacro', palazzo: 'Tenda del consiglio', mercato: 'Luogo degli scambi', recinto: 'Recinto degli animali'},
       antico: {foro: 'Foro', tempio: 'Tempio', palazzo: 'Basilica', mercato: 'Mercato', terme: 'Terme', teatro: 'Teatro', anfiteatro: 'Anfiteatro', mulino: 'Mulino', locale: 'Taverna'},

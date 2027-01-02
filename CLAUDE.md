@@ -81,8 +81,9 @@ Le app dello stesso account condividono l'origine `*.github.io`, quindi anche lo
 | 1.10 | Piante di villaggi, città e accampamenti nella scheda del luogo: impianti accampamento, antico e medievale |
 | 1.11 | Impianti industriale, futuribile e in rovina |
 | 1.12 | Esportazione delle piante in SVG e PNG, con la legenda |
+| 1.13 | Edifici delle piante collegati alle schede dei luoghi |
 
-Proposte, da confermare una per volta: 1.13 edifici delle piante collegati alle schede, 1.14 piante dei templi.
+Proposta, da confermare: 1.14 piante dei templi.
 
 Fuori dal piano finché l'autore non lo chiede: più mappe per mondo, distanze sulla mappa, coste, rilievi e confini modificabili a mano, simulazioni climatiche o ecologiche, economia quantitativa, altri generatori, grafo di tutto il mondo, funzioni di IA.
 

@@ -133,10 +133,16 @@ export const DisegnoPianta = (() => {
   /* ---------- pianta ---------- */
 
   // La legenda va sotto il foglio, in colonne; con pochi luoghi basta una riga
-  const COLONNE = 5, righe = m => Math.ceil(m.notevoli.length / COLONNE), altezza = (m, legenda) => H + (legenda && m.notevoli.length ? 62 + righe(m) * 22 : 0);
-  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}}. → testo SVG */
-  function disegna(m, {titolo, sotto, etichetta, luoghi}, {nomi = true, numeri = true, legenda = null, larghezza = null} = {}) {
-    const {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = impianto === 'futuribile', vivo = impianto !== 'rovina';
+  const nomeDi = ({chiave, o}, {luoghi, edifici = {}}) => edifici[chiave] ?? luoghi[o.t];
+  // Con nomi lunghi le colonne sono meno; oltre, il nome si stringe
+  function legendaDi(m, testi) {
+    const nomi = numerati(m, testi.edifici).map(x => nomeDi(x, testi)), lungo = max(0, ...nomi.map(x => [...x].length)), colonne = lungo > 46 ? 2 : lungo > 26 ? 3 : 5;
+    return {nomi, righe: Math.ceil(nomi.length / colonne), passo: (W - 48) / colonne};
+  }
+  const altezza = (m, testi, legenda) => H + (legenda && numerati(m, testi.edifici).length ? 62 + legendaDi(m, testi).righe * 22 : 0);
+  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}, edifici: {'tempio-1': 'nome della scheda', …}}. → testo SVG */
+  function disegna(m, testi, {nomi = true, numeri = true, legenda = null, larghezza = null} = {}) {
+    const {titolo, sotto, etichetta} = testi, {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = impianto === 'futuribile', vivo = impianto !== 'rovina';
     if (scuro) { let g = ''; for (let x = 0; x <= W; x += 60) g += `M${x} 0V${H}`; for (let y = 0; y <= H; y += 60) g += `M0 ${y}H${W}`; e.push(via(g, {stroke: t.case[0], 'stroke-width': .5, 'stroke-opacity': .5})); }
     for (const k of m.crateri) e.push(via(tondo(k.c, k.r), {fill: t.prato, stroke: t.bordoVia, 'stroke-width': 1}), via(tondo([k.c[0] + k.r * .1, k.c[1] + k.r * .1], k.r * .72), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .6, 'stroke-opacity': .7}));
 
@@ -186,8 +192,8 @@ export const DisegnoPianta = (() => {
     e.push(via(m.torri.map(o => o.quadra !== undefined ? chiusa(rettangolo(o.p, 8.5, 8.5, o.quadra)) : tondo(o.p, o.vecchia ? 2.6 : impianto === 'accampamento' ? 3.4 : 4.6)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5}));
     for (const p of m.porte) e.push(p.vecchia ? via(tondo(p.p, 4.6), {fill: t.via, stroke: t.segno, 'stroke-width': 1}) : via(chiusa(rettangolo(p.p, 20, 10, p.ang)), {fill: t.segno}) + via(chiusa(rettangolo(p.p, 8, 11, p.ang)), {fill: t.via}));
 
-    const voci = numerati(m);
-    for (const {n, o} of voci) e.push(`<g data-n="${n}"><title>${esc(luoghi[o.t])}</title>${notevole(o, m.base, t, vivo)}</g>`);
+    const voci = numerati(m, testi.edifici);
+    for (const {chiave, o} of voci) e.push(`<g data-k="${chiave}"><title>${esc(nomeDi({chiave, o}, testi))}</title>${o.t === 'casa' ? via(chiusa(o.p), {fill: t.edificio, stroke: t.segno, 'stroke-width': 1}) + (o.forma ? via(dettaglio(o), {fill: 'none', stroke: t.segno, 'stroke-width': .5}) : '') : notevole(o, m.base, t, vivo)}</g>`);
     e.push(via(m.verde.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
 
     // fontane, banchi, colonne, fuochi
@@ -198,14 +204,15 @@ export const DisegnoPianta = (() => {
 
     // scritte
     if (nomi) for (const q of m.etichette) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
-    if (numeri) for (const {n, o} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text>`); }
+    if (numeri) for (const {n, o, chiave} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<g data-k="${chiave}"><circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text></g>`); }
     // un nome lungo si scrive più piccolo; da un certo punto si stringe
     const lettere = [...titolo].length, corpo = max(13, min(26, 620 / max(1, lettere))), largo = round(min(440, max(150, lettere * corpo * .58 + 40)));
     e.push(`<rect x="24" y="24" width="${largo}" height="58" fill="${t.carta}" stroke="${t.segno}" stroke-width="1.4"/><rect x="28" y="28" width="${largo - 8}" height="50" fill="none" stroke="${t.segno}" stroke-width=".6"/><text x="${24 + largo / 2}" y="54" font-size="${n1(corpo)}" text-anchor="middle" fill="${t.titolo}"${lettere * corpo * .58 > largo - 24 ? ` textLength="${largo - 24}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(titolo)}</text><text x="${24 + largo / 2}" y="71" font-size="11.5" text-anchor="middle" fill="${t.segno}">${esc(sotto)}</text>`);
-    const alto = altezza(m, legenda);
+    const alto = altezza(m, testi, legenda);
     if (alto > H) {
+      const {nomi: scritti, righe, passo} = legendaDi(m, testi);
       e.push(`<rect y="${H}" width="${W}" height="${alto - H}" fill="${t.carta}"/><path d="M0 ${H}H${W}" stroke="${t.segno}" stroke-width="1.4"/><text x="32" y="${H + 30}" font-size="18" fill="${t.titolo}">${esc(legenda)}</text>`);
-      voci.forEach(({n, o}, i) => { const x = 40 + Math.floor(i / righe(m)) * (W - 48) / COLONNE, y = H + 52 + i % righe(m) * 22; e.push(`<circle cx="${n1(x)}" cy="${y}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${y + 3.5}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text><text x="${n1(x + 15)}" y="${y + 4.5}" font-size="14" fill="${t.segno}">${esc(luoghi[o.t])}</text>`); });
+      voci.forEach(({n}, i) => { const x = 40 + Math.floor(i / righe) * passo, y = H + 52 + i % righe * 22, l = passo - 34; e.push(`<circle cx="${n1(x)}" cy="${y}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${y + 3.5}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text><text x="${n1(x + 15)}" y="${y + 4.5}" font-size="14" fill="${t.segno}"${[...scritti[i]].length * 7.6 > l ? ` textLength="${n1(l)}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(scritti[i])}</text>`); });
     }
     return `<svg xmlns="http://www.w3.org/2000/svg"${larghezza ? ` width="${larghezza}" height="${round(larghezza * alto / W)}"` : ''} viewBox="0 0 ${W} ${alto}" role="img" aria-label="${esc(etichetta)}" font-family="${scuro ? CHIARO : FONT}">${larghezza ? `<title>${esc(etichetta)}</title>` : ''}${e.join('')}</svg>`;
   }

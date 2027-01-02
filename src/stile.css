@@ -177,7 +177,7 @@ button:disabled{opacity:.4;cursor:default}
 .mappa .foglio [data-k]{cursor:pointer}
 .foglio .via{visibility:hidden}
 .scelta{pointer-events:none;overflow:visible}
-.scelta rect{fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
+.scelta :is(rect,path,circle){fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
 .posa,.posa .foglio [data-k]{cursor:crosshair}
 .posa .segni [data-k]{pointer-events:none;opacity:.6}
 .posare{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:6px 14px;background:var(--pan);border:1px solid var(--bordo);border-radius:6px}
@@ -245,3 +245,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
 /* pianta di un luogo: l'elenco porta gli stessi numeri del disegno */
 .lato .notevoli{margin:0 0 16px;padding-left:28px}
 .lato .notevoli li{display:list-item}
+.lato .notevoli li>button{vertical-align:top}
+.lato .notevoli li>button.scelto{font-weight:700}
+.edificio{margin-bottom:16px}
+.edificio .row{margin-top:8px}

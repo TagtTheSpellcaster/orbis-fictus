@@ -1,5 +1,5 @@
 // Luoghi sulla mappa: quali vi compaiono, dove stanno i nomi, come si spostano. Nessun accesso al browser.
-import {GENERATORE, FORME} from './dati.js';
+import {GENERATORE, FORME, piantaNota} from './dati.js';
 import {Calcolo} from './calcolo.js';
 import {Terreno} from './terreno.js';
 import {Disegno} from './disegno.js';
@@ -112,6 +112,24 @@ export function conScheda(p, chiave, id, nome) {
 // Le modifiche fatte a mano, senza i collegamenti alle schede
 export const ritocchiDi = modifiche => Object.values(modifiche).filter(m => Object.keys(m).some(k => k !== 'voce')).length;
 export const senzaRitocchi = modifiche => Object.fromEntries(Object.entries(modifiche).filter(([k, m]) => m.voce !== undefined && !k.startsWith(Terreno.AGGIUNTA)).map(([k, {voce}]) => [k, {voce}]));
+
+/* edifici di una pianta collegati alle schede: `edifici` è {chiave: {voce}} */
+// → Map: chiave → voce. Una voce che non c'è più non vale, ma resta nel file: può tornare annullando.
+export function schedeEdifici(mondo, edifici = {}) {
+  const voci = new Map(mondo.voci.map(v => [v.id, v]));
+  return new Map(Object.entries(edifici).filter(([, e]) => voci.has(e.voce)).map(([k, e]) => [k, voci.get(e.voce)]));
+}
+// → la pianta con l'edificio collegato alla voce; con `id` null è staccato. Una voce sta in un solo edificio per pianta.
+export function conEdificio(pianta, chiave, id) {
+  const {edifici: prima = {}, ...resto} = pianta, edifici = {...prima};
+  for (const [k, {voce, ...altro}] of Object.entries(prima)) if (k === chiave || id !== null && voce === id) { if (Object.keys(altro).length) edifici[k] = altro; else delete edifici[k]; }
+  if (id !== null) edifici[chiave] = {...edifici[chiave], voce: id};
+  return Object.keys(edifici).length ? {...resto, edifici} : resto;
+}
+// Cambiando pianta, il tempio resta il tempio se c'è ancora; una casa invece non è più la stessa
+export const edificiRimasti = (edifici, numerati) => Object.fromEntries(Object.entries(edifici ?? {}).filter(([k]) => numerati.some(x => x.chiave === k)));
+// I luoghi sulla cui pianta c'è un edificio collegato alla voce
+export const pianteCon = (mondo, id) => mondo.voci.filter(v => v.tipo === 'luogo' && v.pianta && piantaNota(v.pianta) && Object.values(v.pianta.edifici ?? {}).some(e => e.voce === id));
 
 // Il sottotipo è testo libero: si riconosce dalla prima parola
 const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;

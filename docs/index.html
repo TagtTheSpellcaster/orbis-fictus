@@ -4,7 +4,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-asZH7K/hpA14Eu5QC0CaryqzG1L2e+V8foNNfQI1MDc='; style-src 'sha256-cO7tkc81XDcAs/u+wwTdHeggm8dkqWd2CG76+nxNKRI='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9MrHKuDcG9Imrl5ByX9J8594YYYvVo/dI6aZhal/t1M='; style-src 'sha256-Zdd+uKpMW6vmJeLfsqDULpcPd5Y2kS1NGLJP5tLnZ/8='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Orbis Fictus</title>
@@ -189,7 +189,7 @@ button:disabled{opacity:.4;cursor:default}
 .mappa .foglio [data-k]{cursor:pointer}
 .foglio .via{visibility:hidden}
 .scelta{pointer-events:none;overflow:visible}
-.scelta rect{fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
+.scelta :is(rect,path,circle){fill:#1f4f9e1f;stroke:var(--segno);stroke-width:2px;vector-effect:non-scaling-stroke}
 .posa,.posa .foglio [data-k]{cursor:crosshair}
 .posa .segni [data-k]{pointer-events:none;opacity:.6}
 .posare{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:6px 14px;background:var(--pan);border:1px solid var(--bordo);border-radius:6px}
@@ -257,6 +257,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;pa
 /* pianta di un luogo: l'elenco porta gli stessi numeri del disegno */
 .lato .notevoli{margin:0 0 16px;padding-left:28px}
 .lato .notevoli li{display:list-item}
+.lato .notevoli li>button{vertical-align:top}
+.lato .notevoli li>button.scelto{font-weight:700}
+.edificio{margin-bottom:16px}
+.edificio .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -909,6 +913,15 @@ const T = {
     eliminata: nome => `La pianta di ${nome} è stata tolta. Si può annullare.`,
     cosa: nome => `pianta di «${nome}»`,
     luoghi: 'Luoghi notevoli',
+    casa: {accampamento: 'Tenda', antico: 'Casa', medievale: 'Casa', industriale: 'Casa', futuribile: 'Edificio', rovina: 'Edificio'},
+    siStaccano: n => n === 1 ? 'Una scheda collegata a un edificio si staccherà.' : `${n} schede collegate agli edifici si staccheranno.`,
+    sulla: nome => `Sulla pianta di ${nome}`,
+    edifici: {
+      titolo: 'Edificio', aiuto: 'Fai clic su un edificio, o sceglilo dall’elenco, per collegarlo a una scheda.', primaSalva: 'Per collegare gli edifici alle schede, prima salva la pianta.',
+      centrale: 'Scegli la casa al centro', lascia: 'Lascia la scelta', numero: (n, nome) => `${n}. ${nome}`, conTipo: (nome, tipo) => `${nome} (${tipo.toLowerCase()})`, scelto: nome => `Scelto: ${nome}.`,
+      qui: 'In questo luogo', altrove: 'Altri luoghi', nome: 'Nome della nuova scheda', nomeNuova: (tipo, luogo) => `${tipo} di ${luogo}`,
+      schedaResta: nome => `La scheda «${nome}» era già stata modificata e resta: è solo staccata dalla pianta.`,
+    },
     nomi: {
       accampamento: {castello: 'Tenda del capo', tempio: 'Cerchio sacro', palazzo: 'Tenda del consiglio', mercato: 'Luogo degli scambi', recinto: 'Recinto degli animali'},
       antico: {foro: 'Foro', tempio: 'Tempio', palazzo: 'Basilica', mercato: 'Mercato', terme: 'Terme', teatro: 'Teatro', anfiteatro: 'Anfiteatro', mulino: 'Mulino', locale: 'Taverna'},
@@ -1765,12 +1778,12 @@ const dimensioneValida = v => Number.isFinite(v) && v >= DIMENSIONE_MINIMA && v 
 const finoA = limite => v => Number.isFinite(v) && Math.abs(v) <= limite;
 const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), dimensione: dimensioneValida, voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
-function modificheMappa(dati, scarta) {
+function modificheMappa(dati, scarta, regole = REGOLE_MAPPA) {
   if (dati === undefined || dati === null) return {};
   if (!oggetto(dati)) { scarta('', dati); return {}; }
   return Object.fromEntries(Object.entries(dati).flatMap(([chiave, m]) => {
     if (!oggetto(m)) { scarta(chiave, m); return []; }
-    const buone = Object.entries(m).filter(([k, v]) => !Object.hasOwn(REGOLE_MAPPA, k) || REGOLE_MAPPA[k](v) || (scarta(`${chiave}.${k}`, v), false));
+    const buone = Object.entries(m).filter(([k, v]) => !Object.hasOwn(regole, k) || regole[k](v) || (scarta(`${chiave}.${k}`, v), false));
     return buone.length ? [[chiave, Object.fromEntries(buone)]] : [];
   }));
 }
@@ -2046,6 +2059,8 @@ function normalizza(grezzo, ora = adesso()) {
           if (p[k] !== undefined && p[k] !== null) segnala('valore', sua, k, p[k]);
           p[k] = base;
         }
+        if (p.edifici === null) delete p.edifici;
+        else if (p.edifici !== undefined) p.edifici = modificheMappa(p.edifici, (chiave, x) => segnala('valore', sua, chiave ? `edifici.${chiave}` : 'edifici', x), {voce: idValido});
       }
     }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);
@@ -2251,6 +2266,12 @@ const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 'posizi
 const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
 // Le scelte della sua pianta; null la toglie
 const cambiaPianta = (mondo, voce, pianta) => cambiaLuogo(mondo, voce, 'pianta', pianta);
+// Una voce nuova, già collegata a un edificio della pianta di `luogo` e con la relazione che dice dove si trova
+function creaDaPianta(mondo, luogo, pianta, voce, relazione) {
+  aggiungiVoce(mondo, voce);
+  aggiungiRelazione(mondo, relazione);
+  return {...cambiaPianta(mondo, luogo, pianta), genere: 'daPianta', nuova: voce.id, creata: voce.modificato, legame: relazione.id, comEra: JSON.stringify(relazione)};
+}
 function cambiaLuogo(mondo, voce, campo, valore) {
   const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
   imponi(voce, campo, valore);
@@ -2272,11 +2293,12 @@ function rinominaVoce(mondo, voce, nome) {
 // Una voce nuova, già collegata alla mappa
 function creaDaMappa(mondo, voce, mappa) {
   aggiungiVoce(mondo, voce);
-  return {...cambiaMappa(mondo, mappa), genere: 'daMappa', idVoce: voce.id, creata: voce.modificato};
+  return {...cambiaMappa(mondo, mappa), genere: 'daMappa', idVoce: voce.id, nuova: voce.id, creata: voce.modificato};
 }
 // Se intanto l'autore l'ha scritta o collegata ad altro, annullando la voce resta
-const daMappaIntatta = (mondo, {idVoce, creata}) => mondo.voci.find(v => v.id === idVoce)?.modificato === creata
-  && !mondo.relazioni.some(r => r.a === idVoce || r.b === idVoce || r.secondo.includes(idVoce)) && !mondo.voci.some(v => v.secondo.includes(idVoce)) && !(mondo.festivita ?? []).some(f => f.voci.includes(idVoce));
+const creataIntatta = (mondo, {nuova, creata, legame, comEra}) => mondo.voci.find(v => v.id === nuova)?.modificato === creata
+  && (!legame || JSON.stringify(mondo.relazioni.find(r => r.id === legame)) === comEra)
+  && !mondo.relazioni.some(r => r.id !== legame && (r.a === nuova || r.b === nuova || r.secondo.includes(nuova))) && !mondo.voci.some(v => v.secondo.includes(nuova)) && !(mondo.festivita ?? []).some(f => f.voci.includes(nuova));
 const imponi = (o, k, v) => { if (v === null) delete o[k]; else o[k] = v; };
 
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
@@ -2299,13 +2321,16 @@ function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
   if (tolta.genere === 'luna') (mondo.lune ??= []).splice(tolta.indice, 0, tolta.luna);
   if (tolta.genere === 'sole') mondo.secondoSole = tolta.sole;
-  if (tolta.genere === 'daMappa' && daMappaIntatta(mondo, tolta)) mondo.voci = mondo.voci.filter(v => v.id !== tolta.idVoce);
+  if (tolta.nuova && creataIntatta(mondo, tolta)) {
+    mondo.voci = mondo.voci.filter(v => v.id !== tolta.nuova);
+    mondo.relazioni = mondo.relazioni.filter(r => r.id !== tolta.legame);
+  }
   if (['mappa', 'daMappa'].includes(tolta.genere)) imponi(mondo, 'mappa', tolta.prima);
   if (tolta.genere === 'nomeVoce') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce?.nome === tolta.dopo) modificaVoce(mondo, voce, {nome: tolta.prima}); // se intanto è cambiato dalla scheda, resta
   }
-  if (tolta.genere === 'posizione') {
+  if (['posizione', 'daPianta'].includes(tolta.genere)) {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce) { imponi(voce, tolta.campo, tolta.prima); modificaVoce(mondo, voce, {}); }
   }
@@ -4549,9 +4574,27 @@ const Pianta = (() => {
   }
   // L'ordine dei luoghi notevoli nell'elenco, e quindi il loro numero
   const ORDINE = ['castello', 'foro', 'tempio', 'palazzo', 'stazione', 'spazioporto', 'mercato', 'terme', 'teatro', 'anfiteatro', 'ospedale', 'scuola', 'fabbrica', 'gasometro', 'miniera', 'mulino', 'recinto', 'locale', 'voragine', 'bivacco'];
-  const numerati = m => [...m.notevoli].sort((a, b) => ORDINE.indexOf(a.t) - ORDINE.indexOf(b.t)).map((o, i) => ({n: i + 1, o}));
+  // La chiave di un edificio: `tempio-1` è il primo tempio, `casa-812` l'812ª casa. Vale finché non cambia il `generatore`.
+  const casa = (m, i) => ({chiave: `casa-${i + 1}`, o: {...m.case[i], t: 'casa'}});
+  // I luoghi notevoli, poi le case fra le chiavi di `edifici`
+  function numerati(m, edifici = {}) {
+    const quanti = {}, notevoli = [...m.notevoli].sort((a, b) => ORDINE.indexOf(a.t) - ORDINE.indexOf(b.t)).map(o => ({chiave: `${o.t}-${quanti[o.t] = (quanti[o.t] ?? 0) + 1}`, o}));
+    const case_ = Object.keys(edifici).filter(k => /^casa-[1-9]\d*$/.test(k) && m.case[k.slice(5) - 1]).map(k => k.slice(5) - 1).sort((a, b) => a - b).map(i => casa(m, i));
+    return [...notevoli, ...case_].map((x, i) => ({n: i + 1, ...x}));
+  }
+  const edificio = (m, chiave) => numerati(m, {[chiave]: 1}).find(x => x.chiave === chiave) ?? null;
+  // La casa più vicina a un punto, entro `oltre` dal suo bordo → la chiave, o null
+  function casaVicina(m, p, oltre = Infinity) {
+    let meglio = null, d = oltre;
+    for (const [i, o] of m.case.entries()) {
+      if (dist(o.c, p) > d + 60) continue;
+      const k = dentro(p, o.p) ? 0 : daBordo(p, o.p);
+      if (k < d || k === 0) { d = k; meglio = i; if (!k) break; }
+    }
+    return meglio === null ? null : casa(m, meglio).chiave;
+  }
 
-  return {W, H, ORDINE, crea, numerati, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare};
+  return {W, H, ORDINE, crea, numerati, edificio, casaVicina, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare};
 })();
 
 // Disegna in SVG la pianta di pianta.js. Restituisce testo, senza stili in linea; i nomi che riceve sono trattati con escape.
@@ -4687,10 +4730,16 @@ const DisegnoPianta = (() => {
   /* ---------- pianta ---------- */
 
   // La legenda va sotto il foglio, in colonne; con pochi luoghi basta una riga
-  const COLONNE = 5, righe = m => Math.ceil(m.notevoli.length / COLONNE), altezza = (m, legenda) => H + (legenda && m.notevoli.length ? 62 + righe(m) * 22 : 0);
-  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}}. → testo SVG */
-  function disegna(m, {titolo, sotto, etichetta, luoghi}, {nomi = true, numeri = true, legenda = null, larghezza = null} = {}) {
-    const {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = impianto === 'futuribile', vivo = impianto !== 'rovina';
+  const nomeDi = ({chiave, o}, {luoghi, edifici = {}}) => edifici[chiave] ?? luoghi[o.t];
+  // Con nomi lunghi le colonne sono meno; oltre, il nome si stringe
+  function legendaDi(m, testi) {
+    const nomi = numerati(m, testi.edifici).map(x => nomeDi(x, testi)), lungo = max(0, ...nomi.map(x => [...x].length)), colonne = lungo > 46 ? 2 : lungo > 26 ? 3 : 5;
+    return {nomi, righe: Math.ceil(nomi.length / colonne), passo: (W - 48) / colonne};
+  }
+  const altezza = (m, testi, legenda) => H + (legenda && numerati(m, testi.edifici).length ? 62 + legendaDi(m, testi).righe * 22 : 0);
+  /** testi: {titolo, sotto, etichetta, luoghi: {tempio: 'Tempio', …}, edifici: {'tempio-1': 'nome della scheda', …}}. → testo SVG */
+  function disegna(m, testi, {nomi = true, numeri = true, legenda = null, larghezza = null} = {}) {
+    const {titolo, sotto, etichetta} = testi, {impianto, seme} = m.scelte, t = TINTE[impianto], r = creaCaso(`${seme}/disegno`), e = [`<rect width="${W}" height="${H}" fill="${t.carta}"/>`], scuro = impianto === 'futuribile', vivo = impianto !== 'rovina';
     if (scuro) { let g = ''; for (let x = 0; x <= W; x += 60) g += `M${x} 0V${H}`; for (let y = 0; y <= H; y += 60) g += `M0 ${y}H${W}`; e.push(via(g, {stroke: t.case[0], 'stroke-width': .5, 'stroke-opacity': .5})); }
     for (const k of m.crateri) e.push(via(tondo(k.c, k.r), {fill: t.prato, stroke: t.bordoVia, 'stroke-width': 1}), via(tondo([k.c[0] + k.r * .1, k.c[1] + k.r * .1], k.r * .72), {fill: 'none', stroke: t.bordoVia, 'stroke-width': .6, 'stroke-opacity': .7}));
 
@@ -4740,8 +4789,8 @@ const DisegnoPianta = (() => {
     e.push(via(m.torri.map(o => o.quadra !== undefined ? chiusa(rettangolo(o.p, 8.5, 8.5, o.quadra)) : tondo(o.p, o.vecchia ? 2.6 : impianto === 'accampamento' ? 3.4 : 4.6)).join(''), {fill: t.carta, stroke: t.segno, 'stroke-width': 1.5}));
     for (const p of m.porte) e.push(p.vecchia ? via(tondo(p.p, 4.6), {fill: t.via, stroke: t.segno, 'stroke-width': 1}) : via(chiusa(rettangolo(p.p, 20, 10, p.ang)), {fill: t.segno}) + via(chiusa(rettangolo(p.p, 8, 11, p.ang)), {fill: t.via}));
 
-    const voci = numerati(m);
-    for (const {n, o} of voci) e.push(`<g data-n="${n}"><title>${esc(luoghi[o.t])}</title>${notevole(o, m.base, t, vivo)}</g>`);
+    const voci = numerati(m, testi.edifici);
+    for (const {chiave, o} of voci) e.push(`<g data-k="${chiave}"><title>${esc(nomeDi({chiave, o}, testi))}</title>${o.t === 'casa' ? via(chiusa(o.p), {fill: t.edificio, stroke: t.segno, 'stroke-width': 1}) + (o.forma ? via(dettaglio(o), {fill: 'none', stroke: t.segno, 'stroke-width': .5}) : '') : notevole(o, m.base, t, vivo)}</g>`);
     e.push(via(m.verde.map(a => tondo(a.c, a.r)).join(''), {fill: t.albero, stroke: t.segno, 'stroke-width': .6, 'stroke-opacity': .7}));
 
     // fontane, banchi, colonne, fuochi
@@ -4752,14 +4801,15 @@ const DisegnoPianta = (() => {
 
     // scritte
     if (nomi) for (const q of m.etichette) { const l = q.nome.length * 8.2 + 14; e.push(`<rect x="${n1(q.c[0] - l / 2)}" y="${n1(q.c[1] - 12)}" width="${n1(l)}" height="23" rx="4" fill="${t.carta}" fill-opacity=".86"/><text x="${n1(q.c[0])}" y="${n1(q.c[1] + 5)}" font-size="18" font-style="italic" text-anchor="middle" fill="${t.segno}">${esc(q.nome)}</text>`); }
-    if (numeri) for (const {n, o} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text>`); }
+    if (numeri) for (const {n, o, chiave} of voci) { const d = o.t === 'foro' ? 0 : o.t === 'castello' && m.base === 'medievale' ? 24 : min(44, max(11, o.r ?? 0)), x = max(12, min(W - 12, o.c[0] + d * .75)), y = max(12, o.c[1] - d * .75); e.push(`<g data-k="${chiave}"><circle cx="${n1(x)}" cy="${n1(y)}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${n1(y + 3.5)}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text></g>`); }
     // un nome lungo si scrive più piccolo; da un certo punto si stringe
     const lettere = [...titolo].length, corpo = max(13, min(26, 620 / max(1, lettere))), largo = round(min(440, max(150, lettere * corpo * .58 + 40)));
     e.push(`<rect x="24" y="24" width="${largo}" height="58" fill="${t.carta}" stroke="${t.segno}" stroke-width="1.4"/><rect x="28" y="28" width="${largo - 8}" height="50" fill="none" stroke="${t.segno}" stroke-width=".6"/><text x="${24 + largo / 2}" y="54" font-size="${n1(corpo)}" text-anchor="middle" fill="${t.titolo}"${lettere * corpo * .58 > largo - 24 ? ` textLength="${largo - 24}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(titolo)}</text><text x="${24 + largo / 2}" y="71" font-size="11.5" text-anchor="middle" fill="${t.segno}">${esc(sotto)}</text>`);
-    const alto = altezza(m, legenda);
+    const alto = altezza(m, testi, legenda);
     if (alto > H) {
+      const {nomi: scritti, righe, passo} = legendaDi(m, testi);
       e.push(`<rect y="${H}" width="${W}" height="${alto - H}" fill="${t.carta}"/><path d="M0 ${H}H${W}" stroke="${t.segno}" stroke-width="1.4"/><text x="32" y="${H + 30}" font-size="18" fill="${t.titolo}">${esc(legenda)}</text>`);
-      voci.forEach(({n, o}, i) => { const x = 40 + Math.floor(i / righe(m)) * (W - 48) / COLONNE, y = H + 52 + i % righe(m) * 22; e.push(`<circle cx="${n1(x)}" cy="${y}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${y + 3.5}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text><text x="${n1(x + 15)}" y="${y + 4.5}" font-size="14" fill="${t.segno}">${esc(luoghi[o.t])}</text>`); });
+      voci.forEach(({n}, i) => { const x = 40 + Math.floor(i / righe) * passo, y = H + 52 + i % righe * 22, l = passo - 34; e.push(`<circle cx="${n1(x)}" cy="${y}" r="8" fill="${t.carta}" stroke="${t.titolo}" stroke-width="1.3"/><text x="${n1(x)}" y="${y + 3.5}" font-size="${n > 9 ? 9.5 : 10.5}" font-weight="bold" text-anchor="middle" fill="${t.titolo}">${n}</text><text x="${n1(x + 15)}" y="${y + 4.5}" font-size="14" fill="${t.segno}"${[...scritti[i]].length * 7.6 > l ? ` textLength="${n1(l)}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(scritti[i])}</text>`); });
     }
     return `<svg xmlns="http://www.w3.org/2000/svg"${larghezza ? ` width="${larghezza}" height="${round(larghezza * alto / W)}"` : ''} viewBox="0 0 ${W} ${alto}" role="img" aria-label="${esc(etichetta)}" font-family="${scuro ? CHIARO : FONT}">${larghezza ? `<title>${esc(etichetta)}</title>` : ''}${e.join('')}</svg>`;
   }
@@ -5312,6 +5362,24 @@ function conScheda(p, chiave, id, nome) {
 // Le modifiche fatte a mano, senza i collegamenti alle schede
 const ritocchiDi = modifiche => Object.values(modifiche).filter(m => Object.keys(m).some(k => k !== 'voce')).length;
 const senzaRitocchi = modifiche => Object.fromEntries(Object.entries(modifiche).filter(([k, m]) => m.voce !== undefined && !k.startsWith(Terreno.AGGIUNTA)).map(([k, {voce}]) => [k, {voce}]));
+
+/* edifici di una pianta collegati alle schede: `edifici` è {chiave: {voce}} */
+// → Map: chiave → voce. Una voce che non c'è più non vale, ma resta nel file: può tornare annullando.
+function schedeEdifici(mondo, edifici = {}) {
+  const voci = new Map(mondo.voci.map(v => [v.id, v]));
+  return new Map(Object.entries(edifici).filter(([, e]) => voci.has(e.voce)).map(([k, e]) => [k, voci.get(e.voce)]));
+}
+// → la pianta con l'edificio collegato alla voce; con `id` null è staccato. Una voce sta in un solo edificio per pianta.
+function conEdificio(pianta, chiave, id) {
+  const {edifici: prima = {}, ...resto} = pianta, edifici = {...prima};
+  for (const [k, {voce, ...altro}] of Object.entries(prima)) if (k === chiave || id !== null && voce === id) { if (Object.keys(altro).length) edifici[k] = altro; else delete edifici[k]; }
+  if (id !== null) edifici[chiave] = {...edifici[chiave], voce: id};
+  return Object.keys(edifici).length ? {...resto, edifici} : resto;
+}
+// Cambiando pianta, il tempio resta il tempio se c'è ancora; una casa invece non è più la stessa
+const edificiRimasti = (edifici, numerati) => Object.fromEntries(Object.entries(edifici ?? {}).filter(([k]) => numerati.some(x => x.chiave === k)));
+// I luoghi sulla cui pianta c'è un edificio collegato alla voce
+const pianteCon = (mondo, id) => mondo.voci.filter(v => v.tipo === 'luogo' && v.pianta && piantaNota(v.pianta) && Object.values(v.pianta.edifici ?? {}).some(e => e.voce === id));
 
 // Il sottotipo è testo libero: si riconosce dalla prima parola
 const ABITATO = /^(?:citt[àa]|cittadin[ae]|cittadella|metropoli|megalopoli|capitale|capoluogo|borg(?:o|ata)|villaggio|paes(?:e|ino)|accampamento|grande accampamento|coloni[ae]|avamposto|insediamento|arcologia|spazioporto|distretto|approdo|castello|forte|riparo)(?![\p{L}])/iu;
@@ -7542,7 +7610,7 @@ async function chiediPermesso(archivio, id) {
 
 // Interfaccia. I testi entrano nella pagina solo come nodi di testo o attributi: niente innerHTML.
 
-const VERSIONE = '1.12.0';
+const VERSIONE = '1.13.0';
 
 /* ---------- elementi ---------- */
 
@@ -7927,7 +7995,7 @@ async function eliminaMondoAperto() {
 function mostraPila() {
   const ultima = pila.at(-1);
   bottoneAnnulla.hidden = !ultima;
-  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T[ultima.testi].annulla(ultima.cosa) : ['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
+  bottoneAnnulla.textContent = !ultima ? '' : ultima.genere === 'importazione' ? T[ultima.testi].annulla(ultima.cosa) : ['mappa', 'posizione', 'nomeVoce', 'daMappa', 'daPianta'].includes(ultima.genere) ? T.mappa.annulla(ultima.cosa) : T.annullaEliminazione(ultima.cosa);
 }
 
 async function annullaUltima() {
@@ -7949,10 +8017,10 @@ async function annullaUltima() {
     if (x.mondo !== mondo?.id) await vaiAlMondo(x.mondo);
     if (x.mondo !== mondo?.id || pila.at(-1) !== x) return;
     if (x.genere === 'importazione') return annullaUltimaImportazione(x);
-    const resta = x.genere === 'daMappa' && !daMappaIntatta(mondo, x) && indice.voci.has(x.idVoce);
+    const resta = x.nuova && !creataIntatta(mondo, x) && indice.voci.has(x.nuova);
     pila.pop();
     annullaEliminazione(mondo, x);
-    if (x.genere === 'daMappa' && !resta) indice.rimuovi(x.idVoce);
+    if (x.nuova && !resta) indice.rimuovi(x.nuova);
     if (x.voce) indice.aggiorna(x.voce);
     cambiato();
     if (x.voce) naviga(`v/${x.voce.id}`);
@@ -7961,7 +8029,7 @@ async function annullaUltima() {
     if (x.campo === 'pianta') naviga(`pianta/${x.idVoce}`);
     else if (['mappa', 'posizione', 'nomeVoce', 'daMappa'].includes(x.genere)) naviga('mappa');
     mostraElenco(); mostraScheda(true);
-    if (resta) { mostraPila(); return annuncia(T.mappa.ritocchi.schedaResta(nomeId(x.idVoce))); }
+    if (resta) { mostraPila(); return annuncia((x.campo === 'pianta' ? T.pianta.edifici : T.mappa.ritocchi).schedaResta(nomeId(x.nuova))); }
   }
   mostraPila();
   annuncia(T.ripristinata(x.cosa));
@@ -8096,8 +8164,8 @@ const elencoTraPoco = () => { clearTimeout(timerElenco); timerElenco = setTimeou
 
 // #v/<id> lettura, #m/<id> modifica, #nuova, #mondo[/<id di una festività>], #controlli, #calendario, #cronologia[/<id>], #grafo/<id>, #mappa[/<id>], #terreno, #pianta/<id>; vuoto = elenco
 function rotta() {
-  const [vista, id = ''] = location.hash.slice(1).split('/');
-  return {vista, id};
+  const [vista, id = '', parte = ''] = location.hash.slice(1).split('/');
+  return {vista, id, parte};
 }
 // Cambia l'indirizzo senza ridisegnare: lo fa chi chiama.
 function naviga(dove) {
@@ -8110,7 +8178,7 @@ function titoloPagina() {
 }
 
 function mostraScheda(fuoco = false) {
-  const {vista, id} = rotta();
+  const {vista, id, parte} = rotta();
   if (vista !== 'nuova') bozza = null;
   let contenuto;
   if (!mondo) contenuto = schedaBenvenuto();
@@ -8122,7 +8190,7 @@ function mostraScheda(fuoco = false) {
   else if (vista === 'grafo' && indice.voci.has(id)) contenuto = grafoVoce(indice.voci.get(id));
   else if (vista === 'mappa' && mondo.mappa) contenuto = schedaMappa(indice.voci.get(id));
   else if (vista === 'mappa' || vista === 'terreno') contenuto = schedaTerreno();
-  else if (vista === 'pianta' && indice.voci.get(id)?.tipo === 'luogo') contenuto = schedaPianta(indice.voci.get(id));
+  else if (vista === 'pianta' && indice.voci.get(id)?.tipo === 'luogo') contenuto = schedaPianta(indice.voci.get(id), parte);
   else contenuto = schedaMondo();
   principale.classList.toggle('larga', !!mondo && ['cronologia', 'calendario', 'grafo', 'mappa', 'terreno', 'pianta'].includes(vista));
   principale.dataset.vista = !mondo || ['nuova', 'v', 'm', 'mondo', 'controlli', 'calendario', 'cronologia', 'grafo', 'mappa', 'terreno', 'pianta'].includes(vista) ? 'scheda' : 'elenco';
@@ -9519,7 +9587,8 @@ function schedaTerreno() {
 let scrittePianta = true; // nomi e numeri: vale finché la pagina è aperta
 const ambientePianta = () => { const a = ambienteScritto(mondo); return a ? TECNOLOGIE[a.tecnologia].fascia : null; };
 // La pianta di un luogo, con le scelte. Nulla cambia prima di «Usa questa pianta».
-function schedaPianta(v) {
+// `daMostrare`: l'id di una voce collegata a un edificio
+function schedaPianta(v, daMostrare = '') {
   const P = T.pianta, salvata = v.pianta ?? null, nome = nomeDi(v), testata = h('div', {class: 'row testata'}, indietro(), h('h2', {tabindex: '-1'}, P.di(nome)), h('a', {class: 'bottone', href: `#v/${v.id}`}, T.scheda));
   const usa = nuova => {
     const x = cambiaPianta(mondo, v, nuova);
@@ -9535,32 +9604,89 @@ function schedaPianta(v) {
   const fascia = ambientePianta(), seme0 = nuovoSeme();
   let p = salvata ?? {generatore: GENERATORE_PIANTA, seme: seme0, ...proponiPianta(v.sottotipo, fascia), acqua: Pianta.creaCaso(seme0).uno(ACQUE)}, attesa = 0, vistaOra = null; // vistaOra: ciò che è disegnato, anche se non salvato
   const vista = foglioMappa(() => {}, false, P), elenco = h('ol', {class: 'notevoli'}), stato = h('p', {class: 'mut', role: 'status'});
-  const conferma = bottone(P.usa, () => usa({...p}), {class: 'pri'}), grandezza = h('select', {onchange: e => prova({grandezza: e.target.value})});
+  const E = P.edifici, pannello = h('div', {class: 'edificio'});
+  let scelto = null; // la chiave di un edificio
+  const CHIAVI = ['generatore', 'seme', 'grandezza', 'impianto', 'acqua'], uguale = () => !!v.pianta && CHIAVI.every(k => v.pianta[k] === p[k]);
+  const legami = m => uguale() ? v.pianta.edifici : edificiRimasti(v.pianta?.edifici, Pianta.numerati(m));
+  const conferma = bottone(P.usa, () => {
+    const {edifici, ...nuova} = p, rimasti = edifici ? edificiRimasti(edifici, Pianta.numerati(Pianta.crea(p))) : {};
+    usa(Object.keys(rimasti).length ? {...nuova, edifici: rimasti} : nuova);
+  }, {class: 'pri'}), grandezza = h('select', {onchange: e => prova({grandezza: e.target.value})});
   // Con i numeri il file ha anche la legenda. Il PNG è il doppio del foglio.
   const scarichi = pulsantiScarica(vista.stato, P.scaricata, png => {
     const {m, testi, opzioni} = vistaOra, legenda = opzioni.numeri ? P.luoghi : null, width = Pianta.W * (png ? 2 : 1);
-    return scaricaDisegno(DisegnoPianta.disegna(m, testi, {...opzioni, legenda, larghezza: width}), `${nomeBase(mondo)}-pianta-${perFile(nome) || 'luogo'}.`, png && {width, height: DisegnoPianta.altezza(m, legenda) * 2});
+    return scaricaDisegno(DisegnoPianta.disegna(m, testi, {...opzioni, legenda, larghezza: width}), `${nomeBase(mondo)}-pianta-${perFile(nome) || 'luogo'}.`, png && {width, height: DisegnoPianta.altezza(m, testi, legenda) * 2});
   });
   const disegna = () => {
     if (!vista.elemento.isConnected) return;
-    const m = Pianta.crea(p), luoghi = {...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && P.nomiVillaggio[p.impianto]};
-    const testi = {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi}, opzioni = {nomi: scrittePianta, numeri: scrittePianta}, testo = DisegnoPianta.disegna(m, testi, opzioni);
-    vistaOra = {m, testi, opzioni};
+    const m = Pianta.crea(p), edifici = legami(m), schede = schedeEdifici(mondo, edifici), luoghi = {casa: P.casa[p.impianto], ...P.nomi[p.impianto], ...p.grandezza === 'villaggio' && P.nomiVillaggio[p.impianto]};
+    const testi = {titolo: nome, sotto: P.sotto(p), etichetta: P.di(nome), luoghi, edifici: Object.fromEntries([...schede].map(([k, x]) => [k, nomeDi(x)]))}, opzioni = {nomi: scrittePianta, numeri: scrittePianta}, testo = DisegnoPianta.disegna(m, testi, opzioni);
+    vistaOra = {m, testi, opzioni, schede};
+    vista.riquadro.dataset.stile = p.impianto === 'futuribile' ? 'futura' : '';
     for (const b of scarichi) b.disabled = false;
     vista.mostraDisegno(document.importNode(new DOMParser().parseFromString(testo, 'image/svg+xml').documentElement, true));
-    elenco.replaceChildren(...Pianta.numerati(m).map(({o}) => h('li', {}, luoghi[o.t])));
     vista.stato.textContent = '';
+    if (v.pianta && !uguale()) { const n = schedeEdifici(mondo, v.pianta.edifici).size - schede.size; stato.textContent = [P.cambiata, n > 0 && P.siStaccano(n)].filter(Boolean).join(' '); }
+    if (scelto && !Pianta.edificio(m, scelto)) scelto = null;
+    if (daMostrare) { const k = [...schede].find(([, x]) => x.id === daMostrare)?.[0]; daMostrare = ''; if (k) return scegli(k, true); }
+    mostraEdificio();
   };
+
+  /* edifici e schede */
+  const tipoDi = x => vistaOra.testi.luoghi[x.o.t], nomeEdificio = x => vistaOra.testi.edifici[x.chiave] ?? tipoDi(x);
+  function scegli(chiave, mostra = false) {
+    scelto = chiave;
+    const x = chiave && Pianta.edificio(vistaOra.m, chiave);
+    if (x) annuncia(E.scelto(nomeEdificio(x)));
+    if (x && mostra) vista.centra({x: x.o.c[0] / Pianta.W, y: x.o.c[1] / Pianta.H});
+    mostraEdificio();
+  }
+  function collega(id, nuova = null) {
+    const R = T.mappa.ritocchi, pianta = conEdificio(v.pianta, scelto, id), staccata = vistaOra.schede.get(scelto);
+    const x = nuova ? creaDaPianta(mondo, v, pianta, nuova, nuovaRelazione({a: nuova.id, rel: 'si trova in', b: v.id})) : cambiaPianta(mondo, v, pianta);
+    if (nuova) { indice.aggiorna(nuova); mostraElenco(); }
+    x.cosa = nuova ? R.cosa.creata(nomeDi(nuova)) : id ? R.cosa.collegata(nomeId(id)) : R.cosa.staccata(nomeDi(staccata));
+    pila.push(x);
+    cambiato(); mostraPila();
+    p = v.pianta;
+    disegna();
+    annuncia(R.fatto(x.cosa));
+  }
+  function collegamento(x) {
+    const R = T.mappa.ritocchi, sua = vistaOra.schede.get(x.chiave);
+    if (sua) return [h('p', {}, `${R.scheda}: `, h('a', {href: `#v/${sua.id}`, 'data-f': 'scheda'}, nomeDi(sua))), uguale() && bottone(R.stacca, () => collega(null), {'data-f': 'stacca'})];
+    if (!uguale()) return [h('p', {class: 'mut'}, E.primaSalva)];
+    const prese = new Set(vistaOra.schede.values()), ordine = new Intl.Collator('it'), qui = new Set(relazioniDi(mondo, v.id).filter(r => r.rel === 'si trova in' && r.b === v.id).map(r => r.a));
+    const libere = mondo.voci.filter(y => y.tipo === 'luogo' && y !== v && !prese.has(y)).sort((a, b) => ordine.compare(nomeDi(a), nomeDi(b)));
+    const gruppo = (etichetta, voci) => voci.length > 0 && h('optgroup', {label: etichetta}, opzioni(voci.map(y => [y.id, y.sottotipo ? `${nomeDi(y)} (${y.sottotipo})` : nomeDi(y)])));
+    const nuovo = h('input', {value: E.nomeNuova(tipoDi(x), nome), autocomplete: 'off', 'data-f': 'nome'});
+    return [libere.length > 0 && campo(R.scheda, h('select', {'data-f': 'scheda', onchange: e => e.target.value && collega(e.target.value)}, h('option', {value: ''}, R.nessunaScheda), gruppo(E.qui, libere.filter(y => qui.has(y.id))), gruppo(E.altrove, libere.filter(y => !qui.has(y.id))))),
+      campo(E.nome, nuovo), bottone(R.creaScheda, () => { const n = nuovaVoce({tipo: 'luogo', nome: nuovo.value.trim() || tipoDi(x), sottotipo: tipoDi(x).toLowerCase()}); collega(n.id, n); }, {'data-f': 'crea'})];
+  }
+  function mostraEdificio() {
+    const {m, testi} = vistaOra, x = scelto && Pianta.edificio(m, scelto), attivo = document.activeElement, dove = pannello.contains(attivo) ? [pannello, attivo.dataset.f] : elenco.contains(attivo) ? [elenco, attivo.dataset.f] : null;
+    const voci = Pianta.numerati(m, testi.edifici), n = voci.find(y => y.chiave === scelto)?.n;
+    vista.mostraSegni(x && svg('g', {class: 'scelta'}, x.o.p?.length ? svg('path', {d: `M${x.o.p.map(q => q.join(' ')).join('L')}Z`}) : svg('circle', {cx: x.o.c[0], cy: x.o.c[1], r: x.o.r ?? 24})));
+    pannello.replaceChildren(...[h('h3', {}, E.titolo),
+      ...x ? [h('p', {}, h('strong', {}, n ? E.numero(n, nomeEdificio(x)) : nomeEdificio(x))), ...collegamento(x)] : [h('p', {class: 'mut'}, uguale() ? E.aiuto : E.primaSalva)],
+      h('div', {class: 'row'}, bottone(E.centrale, () => { const {l, a} = vista.misure, w = vista.vista; if (w) scegli(Pianta.casaVicina(m, [(l / 2 - w.x) / w.k, (a / 2 - w.y) / w.k])); }, {'data-f': 'centrale'}), x && bottone(E.lascia, () => scegli(null), {'data-f': 'lascia'}))].filter(Boolean));
+    elenco.replaceChildren(...voci.map(y => h('li', {}, bottone(testi.edifici[y.chiave] ? E.conTipo(nomeEdificio(y), tipoDi(y)) : tipoDi(y), () => scegli(y.chiave, true), {class: y.chiave === scelto ? 'nudo scelto' : 'nudo', 'aria-pressed': String(y.chiave === scelto), 'data-f': y.chiave}))));
+    if (dove) (dove[0].querySelector(`[data-f="${dove[1]}"]`) ?? pannello.querySelector('[data-f]')).focus({preventScroll: true});
+  }
+  vista.riquadro.addEventListener('click', e => {
+    if (!vistaOra || !vista.vista) return;
+    const [x, y] = vista.punto(e), w = vista.vista, chiave = e.target.closest('[data-k]')?.dataset.k ?? Pianta.casaVicina(vistaOra.m, [(x - w.x) / w.k, (y - w.y) / w.k], 8 / w.k);
+    if (chiave || scelto) scegli(chiave);
+  });
   const aggiorna = (ritardo = 30) => {
-    const uguale = salvata && ['seme', 'grandezza', 'impianto', 'acqua'].every(k => salvata[k] === p[k]);
-    conferma.disabled = !!uguale;
-    stato.textContent = uguale ? '' : salvata ? P.cambiata : P.nuova;
+    conferma.disabled = uguale();
+    stato.textContent = uguale() ? '' : salvata ? P.cambiata : P.nuova;
     grandezza.replaceChildren(...opzioni(GRANDEZZE.map(k => [k, P[p.impianto === 'accampamento' ? 'grandezzeCampo' : 'grandezze'][k]]), p.grandezza));
     vista.stato.textContent = P.attesa;
     clearTimeout(attesa);
     attesa = setTimeout(disegna, ritardo);
   };
-  const prova = (campi, ritardo) => { p = {...p, ...campi}; aggiorna(ritardo); };
+  const prova = (campi, ritardo) => { p = {...p, ...campi}; if (scelto?.startsWith('casa-')) scelto = null; aggiorna(ritardo); }; // un'altra pianta ha altre case
   const scelta = (k, valori, nomi) => h('select', {onchange: e => prova({[k]: e.target.value})}, opzioni(valori.map(x => [x, nomi[x]]), p[k]));
   const seme = h('input', {value: p.seme, maxlength: 60, spellcheck: 'false', autocomplete: 'off', oninput: () => seme.value.trim() && prova({seme: seme.value.trim()}, 400)});
   aggiorna();
@@ -9570,7 +9696,7 @@ function schedaPianta(v) {
       h('label', {class: 'spunta'}, h('input', {type: 'checkbox', checked: scrittePianta, onchange: e => { scrittePianta = e.target.checked; disegna(); }}), P.scritte)),
     h('div', {class: 'row'}, conferma, togli, scarichi), stato,
     h('div', {class: 'stato-mappa'}, vista.stato),
-    h('div', {class: 'mappa pianta'}, vista.elemento, h('div', {class: 'lato'}, h('h3', {}, P.luoghi), elenco)));
+    h('div', {class: 'mappa pianta'}, vista.elemento, h('div', {class: 'lato'}, pannello, h('h3', {}, P.luoghi), elenco)));
 }
 
 /* ---------- lettura ---------- */
@@ -9582,6 +9708,7 @@ function collegamentiViste(v) {
     relazioni.some(r => r.a !== r.b) && h('a', {href: `#grafo/${v.id}`}, T.grafo.linkVoce),
     mondo.mappa && (v.tipo === 'luogo' || sullaMappa) && h('a', {href: `#mappa/${v.id}`}, v.posizione || sullaMappa ? T.mappa.mostra : T.mappa.collocaVoce),
     conPianta(v, !!sullaMappa) && !eLocale(v) && h('a', {href: `#pianta/${v.id}`}, v.pianta ? T.pianta.mostra : T.pianta.crea),
+    ...pianteCon(mondo, v.id).map(l => h('a', {href: `#pianta/${l.id}/${v.id}`}, T.pianta.sulla(nomeDi(l)))),
   ].filter(Boolean);
   return viste.length > 0 && h('p', {}, viste.map((x, i) => [i > 0 && ' · ', x]));
 }

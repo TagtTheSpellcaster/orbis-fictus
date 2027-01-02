@@ -291,7 +291,12 @@ Nella voce di un luogo, `pianta` descrive la pianta di un villaggio, di una citt
 | `grandezza` | `"villaggio"`, `"piccola"`, `"grande"` | Predefinita: `"piccola"` |
 | `impianto` | `"accampamento"`, `"antico"`, `"medievale"`, `"industriale"`, `"futuribile"`, `"rovina"` | Predefinito: `"medievale"`. Per `"rovina"` il seme decide se la città era antica, medievale o industriale |
 | `acqua` | `"nessuna"`, `"fiume"`, `"mare"` | Predefinita: `"nessuna"` |
+| `edifici` | oggetto | Facoltativo. Gli edifici collegati a una scheda: `{"tempio-1": {"voce": "id della voce"}, "casa-812": {"voce": "id della voce"}}` |
 
+- La chiave di un edificio è il suo tipo seguito da un numero, a partire da 1: `tempio-1` è il primo tempio, `casa-812` l'812ª casa nell'ordine in cui il generatore le produce. Vale per quel `generatore` e quelle scelte.
+- Una chiave che non corrisponde a un edificio, o una `voce` che non esiste, si conserva e non si mostra. Un valore non valido si segnala e si scarta. I campi sconosciuti restano.
+- L'app collega solo voci di tipo luogo, e ciascuna a un solo edificio per pianta.
+- Quando l'autore cambia le scelte della pianta, restano i collegamenti dei luoghi notevoli che ci sono ancora; quelli delle case si tolgono.
 - Strade, edifici e nomi dei quartieri si calcolano e non si salvano. Una modifica che li sposti richiede un nuovo numero di `generatore`.
 - Una pianta con un `generatore` o un `impianto` sconosciuto va conservata così com'è, e non si disegna.
 - Gli altri valori non validi vengono segnalati e sostituiti da quelli predefiniti.

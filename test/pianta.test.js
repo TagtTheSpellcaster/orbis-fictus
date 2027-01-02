@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 import {Pianta} from '../src/pianta.js';
 import {DisegnoPianta} from '../src/disegnopianta.js';
 import {normalizza, leggiMondo, scriviMondo, piantaNota, ACQUE, GRANDEZZE, IMPIANTI} from '../src/dati.js';
-import {nuovoMondo, nuovaVoce, aggiungiVoce, cambiaPianta, annullaEliminazione} from '../src/operazioni.js';
-import {conPianta, proponiPianta} from '../src/mappa.js';
+import {nuovoMondo, nuovaVoce, aggiungiVoce, cambiaPianta, creaDaPianta, creataIntatta, modificaVoce, modificaRelazione, nuovaRelazione, eliminaVoce, annullaEliminazione} from '../src/operazioni.js';
+import {conPianta, proponiPianta, schedeEdifici, conEdificio, edificiRimasti, pianteCon} from '../src/mappa.js';
 import {T} from '../src/testi.js';
 
 const scelte = semi => IMPIANTI.flatMap(impianto => GRANDEZZE.flatMap(grandezza => ACQUE.flatMap(acqua => semi.map(seme => ({impianto, grandezza, acqua, seme})))));
@@ -14,7 +14,7 @@ const piante = scelte(['a', 'b']).map(s => Pianta.crea(s));
 const nome = ({impianto, grandezza, acqua, seme}) => [impianto, grandezza, acqua, seme].join('/');
 const daSegmento = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], q = x * x + y * y, t = q ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / q)) : 0; return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); };
 const daLinea = (p, l) => Math.min(...l.slice(1).map((b, i) => daSegmento(p, l[i], b)));
-const testi = m => ({titolo: 'Prova', sotto: 'x', etichetta: 'y', luoghi: T.pianta.nomi[m.scelte.impianto]});
+const testi = m => ({edifici: {}, titolo: 'Prova', sotto: 'x', etichetta: 'y', luoghi: {casa: T.pianta.casa[m.scelte.impianto], ...T.pianta.nomi[m.scelte.impianto]}});
 
 test('le stesse scelte danno la stessa pianta; un altro seme un’altra', () => {
   for (const s of scelte(['a'])) {
@@ -94,7 +94,7 @@ test('in rovina: muri aperti, niente campi né botteghe, e chi si è accampato',
 
 test('esportazione: misure, titolo e legenda con tutti i luoghi, solo se richiesta', () => {
   for (const m of piante) {
-    const c = nome(m.scelte), n = m.notevoli.length, a = DisegnoPianta.altezza(m, 'Luoghi'), t = DisegnoPianta.disegna(m, {...testi(m), etichetta: 'A & B'}, {legenda: 'Luoghi', larghezza: 2400});
+    const c = nome(m.scelte), n = m.notevoli.length, a = DisegnoPianta.altezza(m, testi(m), 'Luoghi'), t = DisegnoPianta.disegna(m, {...testi(m), etichetta: 'A & B'}, {legenda: 'Luoghi', larghezza: 2400});
     assert.ok(a > Pianta.H && t.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="${a * 2}" viewBox="0 0 1200 ${a}"`), c);
     assert.ok(t.includes('<title>A &#38; B</title>') && !/NaN|undefined/.test(t), c);
     const fascia = t.slice(t.indexOf('>Luoghi</text>')), y = [...fascia.matchAll(/ y="([\d.]+)"/g)].map(x => +x[1]), x = [...fascia.matchAll(/ x="([\d.]+)"/g)].map(x => +x[1]);
@@ -102,7 +102,7 @@ test('esportazione: misure, titolo e legenda con tutti i luoghi, solo se richies
     for (const o of m.notevoli) assert.ok(fascia.includes(`>${T.pianta.nomi[m.scelte.impianto][o.t]}</text>`), c);
     assert.ok(Math.max(...y) < a - 4 && Math.max(...x) < 1010, c); // l'ultima colonna ha spazio per il nome
   }
-  assert.equal(DisegnoPianta.altezza(piante[0], null), Pianta.H);
+  assert.equal(DisegnoPianta.altezza(piante[0], testi(piante[0]), null), Pianta.H);
   assert.doesNotMatch(DisegnoPianta.disegna(piante[0], testi(piante[0])), /^<svg[^>]* width=/);
 });
 
@@ -126,6 +126,86 @@ test('formato: i valori guasti si segnalano, le piante più recenti restano com�
     const n = normalizza(mondoCon(p));
     assert.deepEqual([n.mondo.voci[0].pianta, n.problemi, piantaNota(n.mondo.voci[0].pianta)], [p, [], false]);
   }
+});
+
+test('edifici: ogni chiave indica un solo edificio, e le case collegate seguono i luoghi notevoli', () => {
+  for (const m of piante) {
+    const c = nome(m.scelte), ultima = `casa-${m.case.length}`, voci = Pianta.numerati(m, {[ultima]: {}, 'casa-2': {}, 'casa-0': {}, 'casa-02': {}, [`casa-${m.case.length + 1}`]: {}, 'boh-1': {}});
+    assert.equal(new Set(voci.map(x => x.chiave)).size, voci.length, c);
+    assert.deepEqual(voci.map(x => x.n), voci.map((_, i) => i + 1), c);
+    assert.deepEqual(voci.slice(m.notevoli.length).map(x => x.chiave), ['casa-2', ultima], c);
+    for (const x of voci) assert.deepEqual(Pianta.edificio(m, x.chiave).o, x.o, c);
+    assert.equal(Pianta.edificio(m, 'casa-999999'), null);
+    const o = m.case[1], q = Pianta.centro(o.p); // un punto dentro una casa la trova; uno lontano no
+    if (Pianta.dentro(q, o.p)) assert.ok(Pianta.dentro(q, Pianta.edificio(m, Pianta.casaVicina(m, q, 1)).o.p), c);
+    assert.equal(Pianta.casaVicina(m, [-500, -500], 5), null);
+    assert.ok(Pianta.casaVicina(m, [-500, -500]), c);
+  }
+});
+
+test('edifici: nel disegno e nella legenda c’è il nome della scheda, con escape', () => {
+  for (const m of piante) {
+    const c = nome(m.scelte), t = {...testi(m), edifici: {'casa-1': 'Casa <di> Ada', 'tempio-1': 'Santuario del Sole & della Luna, sulla collina di mezzogiorno'}}, s = DisegnoPianta.disegna(m, t, {legenda: 'Luoghi', larghezza: 1200});
+    assert.ok(s.includes('<g data-k="casa-1"><title>Casa &#60;di&#62; Ada</title>') && !/NaN|undefined|<di>/.test(s), c);
+    const fascia = s.slice(s.indexOf('>Luoghi</text>')), a = DisegnoPianta.altezza(m, t, 'Luoghi');
+    assert.equal(fascia.match(/<circle/g).length, m.notevoli.length + 1, c);
+    assert.ok(fascia.includes('Casa &#60;di&#62; Ada') && fascia.includes('Santuario del Sole &#38; della Luna'), c);
+    assert.ok(Math.max(...[...fascia.matchAll(/ y="([\d.]+)"/g)].map(x => +x[1])) < a - 4, c);
+  }
+});
+
+test('edifici: collegare, staccare, cambiare pianta', () => {
+  const base = {generatore: 1, seme: 'a', grandezza: 'piccola', impianto: 'medievale', acqua: 'nessuna'};
+  const uno = conEdificio(base, 'tempio-1', 'x'), due = conEdificio(uno, 'casa-3', 'x');
+  assert.ok(!('edifici' in base));
+  assert.deepEqual(uno.edifici, {'tempio-1': {voce: 'x'}});
+  assert.deepEqual(due.edifici, {'casa-3': {voce: 'x'}}); // una voce sta in un solo edificio
+  assert.deepEqual(conEdificio(due, 'casa-3', null), base);
+  const altro = {...base, edifici: {'casa-3': {voce: 'x', nota: 1}}}; // i campi sconosciuti restano
+  assert.deepEqual(conEdificio(altro, 'casa-3', 'y').edifici, {'casa-3': {voce: 'y', nota: 1}});
+  assert.deepEqual(conEdificio(altro, 'casa-3', null).edifici, {'casa-3': {nota: 1}});
+  const m = Pianta.crea(base);
+  assert.deepEqual(edificiRimasti({'tempio-1': {voce: 'x'}, 'casa-3': {voce: 'y'}, 'miniera-1': {voce: 'z'}}, Pianta.numerati(m)), {'tempio-1': {voce: 'x'}});
+  assert.deepEqual(edificiRimasti(undefined, Pianta.numerati(m)), {});
+});
+
+test('edifici: formato', () => {
+  const buona = {generatore: 1, seme: 'k', grandezza: 'piccola', impianto: 'antico', acqua: 'mare', edifici: {'tempio-1': {voce: 'a', nota: 'n'}, 'ponte-7': {voce: 'z'}}};
+  const r = leggiMondo(scriviMondo(normalizza(mondoCon(buona)).mondo));
+  assert.deepEqual([r.mondo.voci[0].pianta, r.problemi], [buona, []]);
+  const g = normalizza(mondoCon({...buona, edifici: {'casa-1': 4, 'casa-2': {voce: 7}, 'casa-3': {voce: 'a'}}}));
+  assert.deepEqual(g.mondo.voci[0].pianta.edifici, {'casa-3': {voce: 'a'}});
+  assert.deepEqual(g.problemi.map(p => p.campo), ['edifici.casa-1', 'edifici.casa-2.voce']);
+  assert.equal(normalizza(mondoCon({...buona, edifici: 'x'})).problemi[0].campo, 'edifici');
+  assert.ok(!('edifici' in normalizza(mondoCon({...buona, edifici: null})).mondo.voci[0].pianta));
+});
+
+test('edifici: la scheda creata dalla pianta si annulla, ma non se intanto è stata usata', () => {
+  const prepara = () => {
+    const m = nuovoMondo('M'), v = nuovaVoce({tipo: 'luogo', nome: 'A', pianta: {generatore: 1, seme: '1', impianto: 'medievale', grandezza: 'piccola', acqua: 'nessuna'}}), n = nuovaVoce({tipo: 'luogo', nome: 'Tempio'});
+    aggiungiVoce(m, v);
+    const r = nuovaRelazione({a: n.id, rel: 'si trova in', b: v.id});
+    return {m, v, n, r, x: creaDaPianta(m, v, conEdificio(v.pianta, 'tempio-1', n.id), n, r)};
+  };
+  const a = prepara();
+  assert.equal(schedeEdifici(a.m, a.v.pianta.edifici).get('tempio-1'), a.n);
+  assert.deepEqual(pianteCon(a.m, a.n.id), [a.v]);
+  assert.ok(creataIntatta(a.m, a.x));
+  annullaEliminazione(a.m, a.x);
+  assert.deepEqual([a.m.voci.length, a.m.relazioni.length, 'edifici' in a.v.pianta], [1, 0, false]);
+  const b = prepara();
+  b.n.modificato = ''; modificaVoce(b.m, b.n, {nome: 'B', modificato: 'dopo'}); b.n.modificato = 'dopo';
+  annullaEliminazione(b.m, b.x);
+  assert.deepEqual([b.m.voci.length, b.m.relazioni.length, 'edifici' in b.v.pianta], [2, 1, false]);
+  const c = prepara();
+  modificaRelazione(c.m, c.r, {note: 'mia'});
+  annullaEliminazione(c.m, c.x);
+  assert.deepEqual([c.m.voci.length, c.m.relazioni.length], [2, 1]);
+  // eliminando la scheda il collegamento resta nel file, e torna a valere annullando
+  const d = prepara(), tolta = eliminaVoce(d.m, d.n.id);
+  assert.equal(schedeEdifici(d.m, d.v.pianta.edifici).size, 0);
+  annullaEliminazione(d.m, tolta);
+  assert.equal(schedeEdifici(d.m, d.v.pianta.edifici).size, 1);
 });
 
 test('cambiare e togliere la pianta si annulla', () => {

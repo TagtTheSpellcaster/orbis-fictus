@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.13.0 – 2027-01-02
+
+- Gli edifici di una pianta si collegano alle schede. Con un clic si sceglie un luogo notevole o una casa; poi si indica una scheda esistente o se ne crea una, che nasce già con la relazione «si trova in». Da tastiera si usano l'elenco e «Scegli la casa al centro».
+- Il nome della scheda prende il posto di quello generico nell'elenco e nella legenda dei file SVG e PNG. Le case collegate sono evidenziate e numerate.
+- Dalla scheda di un edificio, «Sulla pianta di…» lo mostra sulla pianta. Collegare, staccare e creare si annullano.
+- Cambiando le scelte di una pianta restano i collegamenti dei luoghi notevoli che ci sono ancora; le case si staccano, e l'app lo dice prima.
+- Nel formato c'è il campo facoltativo `pianta.edifici`; lo schema resta 1 e le piante esistenti non cambiano. L'app pesa circa 11 KB in più.
+
 ## 1.12.0 – 2027-01-02
 
 - «Scarica SVG» e «Scarica PNG» nella pagina di una pianta. Il file contiene ciò che si vede, anche se la pianta non è ancora salvata. Il PNG è largo 2400 pixel.

@@ -44,12 +44,12 @@ const dimensioneValida = v => Number.isFinite(v) && v >= DIMENSIONE_MINIMA && v 
 const finoA = limite => v => Number.isFinite(v) && Math.abs(v) <= limite;
 const REGOLE_MAPPA = {nome: v => typeof v === 'string' && v.length <= 60, punto: coppia, scritta: coppia, rango: v => [0, 1, 2].includes(v), tolta: v => v === true, angolo: finoA(ANGOLO_MASSIMO), curva: finoA(CURVA_MASSIMA), dimensione: dimensioneValida, voce: idValido};
 // Le modifiche a mano della mappa: si scartano solo le parti non valide, i campi sconosciuti restano.
-function modificheMappa(dati, scarta) {
+function modificheMappa(dati, scarta, regole = REGOLE_MAPPA) {
   if (dati === undefined || dati === null) return {};
   if (!oggetto(dati)) { scarta('', dati); return {}; }
   return Object.fromEntries(Object.entries(dati).flatMap(([chiave, m]) => {
     if (!oggetto(m)) { scarta(chiave, m); return []; }
-    const buone = Object.entries(m).filter(([k, v]) => !Object.hasOwn(REGOLE_MAPPA, k) || REGOLE_MAPPA[k](v) || (scarta(`${chiave}.${k}`, v), false));
+    const buone = Object.entries(m).filter(([k, v]) => !Object.hasOwn(regole, k) || regole[k](v) || (scarta(`${chiave}.${k}`, v), false));
     return buone.length ? [[chiave, Object.fromEntries(buone)]] : [];
   }));
 }
@@ -325,6 +325,8 @@ export function normalizza(grezzo, ora = adesso()) {
           if (p[k] !== undefined && p[k] !== null) segnala('valore', sua, k, p[k]);
           p[k] = base;
         }
+        if (p.edifici === null) delete p.edifici;
+        else if (p.edifici !== undefined) p.edifici = modificheMappa(p.edifici, (chiave, x) => segnala('valore', sua, chiave ? `edifici.${chiave}` : 'edifici', x), {voce: idValido});
       }
     }
     istante(v, 'creato', dove); istante(v, 'modificato', dove);

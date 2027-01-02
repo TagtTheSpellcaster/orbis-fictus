@@ -128,6 +128,12 @@ export const collocaVoce = (mondo, voce, posizione) => cambiaLuogo(mondo, voce, 
 export const dimensionaVoce = (mondo, voce, dimensione) => cambiaLuogo(mondo, voce, 'dimensione', dimensione);
 // Le scelte della sua pianta; null la toglie
 export const cambiaPianta = (mondo, voce, pianta) => cambiaLuogo(mondo, voce, 'pianta', pianta);
+// Una voce nuova, già collegata a un edificio della pianta di `luogo` e con la relazione che dice dove si trova
+export function creaDaPianta(mondo, luogo, pianta, voce, relazione) {
+  aggiungiVoce(mondo, voce);
+  aggiungiRelazione(mondo, relazione);
+  return {...cambiaPianta(mondo, luogo, pianta), genere: 'daPianta', nuova: voce.id, creata: voce.modificato, legame: relazione.id, comEra: JSON.stringify(relazione)};
+}
 function cambiaLuogo(mondo, voce, campo, valore) {
   const fatta = {genere: 'posizione', campo, mondo: mondo.id, idVoce: voce.id, prima: voce[campo] ?? null, relazioni: []};
   imponi(voce, campo, valore);
@@ -149,11 +155,12 @@ export function rinominaVoce(mondo, voce, nome) {
 // Una voce nuova, già collegata alla mappa
 export function creaDaMappa(mondo, voce, mappa) {
   aggiungiVoce(mondo, voce);
-  return {...cambiaMappa(mondo, mappa), genere: 'daMappa', idVoce: voce.id, creata: voce.modificato};
+  return {...cambiaMappa(mondo, mappa), genere: 'daMappa', idVoce: voce.id, nuova: voce.id, creata: voce.modificato};
 }
 // Se intanto l'autore l'ha scritta o collegata ad altro, annullando la voce resta
-export const daMappaIntatta = (mondo, {idVoce, creata}) => mondo.voci.find(v => v.id === idVoce)?.modificato === creata
-  && !mondo.relazioni.some(r => r.a === idVoce || r.b === idVoce || r.secondo.includes(idVoce)) && !mondo.voci.some(v => v.secondo.includes(idVoce)) && !(mondo.festivita ?? []).some(f => f.voci.includes(idVoce));
+export const creataIntatta = (mondo, {nuova, creata, legame, comEra}) => mondo.voci.find(v => v.id === nuova)?.modificato === creata
+  && (!legame || JSON.stringify(mondo.relazioni.find(r => r.id === legame)) === comEra)
+  && !mondo.relazioni.some(r => r.id !== legame && (r.a === nuova || r.b === nuova || r.secondo.includes(nuova))) && !mondo.voci.some(v => v.secondo.includes(nuova)) && !(mondo.festivita ?? []).some(f => f.voci.includes(nuova));
 const imponi = (o, k, v) => { if (v === null) delete o[k]; else o[k] = v; };
 
 // Un mese, oppure un giorno della settimana. `calendario` è l'id di un calendario aggiuntivo; null indica quello del mondo.
@@ -176,13 +183,16 @@ export function annullaEliminazione(mondo, tolta) {
   if (tolta.genere === 'calendario') (mondo.calendari ??= []).splice(tolta.indice, 0, tolta.calendario);
   if (tolta.genere === 'luna') (mondo.lune ??= []).splice(tolta.indice, 0, tolta.luna);
   if (tolta.genere === 'sole') mondo.secondoSole = tolta.sole;
-  if (tolta.genere === 'daMappa' && daMappaIntatta(mondo, tolta)) mondo.voci = mondo.voci.filter(v => v.id !== tolta.idVoce);
+  if (tolta.nuova && creataIntatta(mondo, tolta)) {
+    mondo.voci = mondo.voci.filter(v => v.id !== tolta.nuova);
+    mondo.relazioni = mondo.relazioni.filter(r => r.id !== tolta.legame);
+  }
   if (['mappa', 'daMappa'].includes(tolta.genere)) imponi(mondo, 'mappa', tolta.prima);
   if (tolta.genere === 'nomeVoce') {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce?.nome === tolta.dopo) modificaVoce(mondo, voce, {nome: tolta.prima}); // se intanto è cambiato dalla scheda, resta
   }
-  if (tolta.genere === 'posizione') {
+  if (['posizione', 'daPianta'].includes(tolta.genere)) {
     const voce = mondo.voci.find(v => v.id === tolta.idVoce);
     if (voce) { imponi(voce, tolta.campo, tolta.prima); modificaVoce(mondo, voce, {}); }
   }

@@ -745,7 +745,25 @@ export const Pianta = (() => {
   }
   // L'ordine dei luoghi notevoli nell'elenco, e quindi il loro numero
   const ORDINE = ['castello', 'foro', 'tempio', 'palazzo', 'stazione', 'spazioporto', 'mercato', 'terme', 'teatro', 'anfiteatro', 'ospedale', 'scuola', 'fabbrica', 'gasometro', 'miniera', 'mulino', 'recinto', 'locale', 'voragine', 'bivacco'];
-  const numerati = m => [...m.notevoli].sort((a, b) => ORDINE.indexOf(a.t) - ORDINE.indexOf(b.t)).map((o, i) => ({n: i + 1, o}));
+  // La chiave di un edificio: `tempio-1` è il primo tempio, `casa-812` l'812ª casa. Vale finché non cambia il `generatore`.
+  const casa = (m, i) => ({chiave: `casa-${i + 1}`, o: {...m.case[i], t: 'casa'}});
+  // I luoghi notevoli, poi le case fra le chiavi di `edifici`
+  function numerati(m, edifici = {}) {
+    const quanti = {}, notevoli = [...m.notevoli].sort((a, b) => ORDINE.indexOf(a.t) - ORDINE.indexOf(b.t)).map(o => ({chiave: `${o.t}-${quanti[o.t] = (quanti[o.t] ?? 0) + 1}`, o}));
+    const case_ = Object.keys(edifici).filter(k => /^casa-[1-9]\d*$/.test(k) && m.case[k.slice(5) - 1]).map(k => k.slice(5) - 1).sort((a, b) => a - b).map(i => casa(m, i));
+    return [...notevoli, ...case_].map((x, i) => ({n: i + 1, ...x}));
+  }
+  const edificio = (m, chiave) => numerati(m, {[chiave]: 1}).find(x => x.chiave === chiave) ?? null;
+  // La casa più vicina a un punto, entro `oltre` dal suo bordo → la chiave, o null
+  function casaVicina(m, p, oltre = Infinity) {
+    let meglio = null, d = oltre;
+    for (const [i, o] of m.case.entries()) {
+      if (dist(o.c, p) > d + 60) continue;
+      const k = dentro(p, o.p) ? 0 : daBordo(p, o.p);
+      if (k < d || k === 0) { d = k; meglio = i; if (!k) break; }
+    }
+    return meglio === null ? null : casa(m, meglio).chiave;
+  }
 
-  return {W, H, ORDINE, crea, numerati, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare};
+  return {W, H, ORDINE, crea, numerati, edificio, casaVicina, creaCaso, rettangolo, cerchio, dist, verso, giro, centro, area, mezzo, daBordo, dentro, polare};
 })();
